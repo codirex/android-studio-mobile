@@ -4,4 +4,7 @@
     <string name="sync_done">Gradle sync finished; the Java server was restarted</string>
     <string name="sync_failed">Gradle sync failed</string>
     <string name="sync_details">Details</string>
+    <string name="sync_bar_message">Gradle files changed</string>
+    <string name="sync_now">Sync now</string>
+    <string name="sync_dismiss">Dismiss</string>
 </resources>

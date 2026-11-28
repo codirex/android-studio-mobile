@@ -17,4 +17,7 @@ public interface EditorNavigator {
 
   /** The user asked to see a Gradle task run on the build screen (the details of a failed sync). */
   void showBuild(String task);
+
+  /** A background task of the editor (the Gradle sync) started or ended; the toolbar shows it. */
+  void taskChanged(String task, boolean running);
 }

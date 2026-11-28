@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="action_run">Run</string>
+    <string name="action_stop">Stop</string>
+    <string name="progress_running">A task is running</string>
 </resources>

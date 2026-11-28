@@ -34,10 +34,26 @@
             android:visibility="gone" />
     </com.google.android.material.appbar.MaterialToolbar>
 
-    <View
+    <!-- The line under the toolbar; it runs while a task (build, Gradle sync) is working. -->
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="?attr/colorOutlineVariant" />
+        android:layout_height="3dp">
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_gravity="bottom"
+            android:background="?attr/colorOutlineVariant" />
+
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/toolbar_progress"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:contentDescription="@string/progress_running"
+            android:indeterminate="true"
+            android:visibility="invisible"
+            app:trackThickness="3dp" />
+    </FrameLayout>
 
     <androidx.fragment.app.FragmentContainerView
         android:id="@+id/container"

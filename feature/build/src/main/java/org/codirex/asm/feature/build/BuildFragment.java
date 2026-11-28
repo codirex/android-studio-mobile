@@ -64,8 +64,18 @@ public final class BuildFragment extends Fragment {
     viewModel.start(requireArguments().getString(ARG_DIRECTORY, ""), task);
   }
 
+  /** Stops the build that runs on this screen (the Run button, shown as Stop, asks for it). */
+  public void stopBuild() {
+    if (viewModel != null) {
+      viewModel.stop();
+    }
+  }
+
   @Override
   public void onDestroyView() {
+    if (getActivity() instanceof BuildNavigator) {
+      ((BuildNavigator) getActivity()).buildRunning(false);
+    }
     binding = null;
     super.onDestroyView();
   }
@@ -73,6 +83,7 @@ public final class BuildFragment extends Fragment {
   private void render(BuildState state) {
     BuildReport report = state.report();
     boolean running = !state.isFinished();
+    ((BuildNavigator) requireActivity()).buildRunning(running);
     binding.progress.setVisibility(running ? View.VISIBLE : View.GONE);
     binding.stop.setVisibility(running ? View.VISIBLE : View.GONE);
 

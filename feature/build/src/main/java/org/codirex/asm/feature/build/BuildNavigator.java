@@ -10,4 +10,7 @@ public interface BuildNavigator {
    * @param line the 1-based line of the problem
    */
   void openBuildFile(String absolutePath, int line);
+
+  /** The build of the screen started or ended (the toolbar shows it and turns Run into Stop). */
+  void buildRunning(boolean running);
 }

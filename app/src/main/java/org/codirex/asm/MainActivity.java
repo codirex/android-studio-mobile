@@ -1,5 +1,6 @@
 package org.codirex.asm;
 
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.View;
@@ -7,10 +8,13 @@ import android.view.MenuItem;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.content.res.AppCompatResources;
 import androidx.fragment.app.Fragment;
 import dagger.hilt.android.AndroidEntryPoint;
 import java.io.File;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 import org.codirex.asm.databinding.ActivityMainBinding;
 import org.codirex.asm.domain.project.ProjectName;
@@ -43,7 +47,12 @@ public final class MainActivity extends AppCompatActivity
         BuildNavigator,
         CommandPaletteFragment.Host {
 
+  private static final String TASK_BUILD = "build";
+
   private ActivityMainBinding binding;
+
+  /** The tasks that are working now (a build, a Gradle sync); the toolbar runs while there is one. */
+  private final Set<String> busy = new HashSet<>();
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
@@ -83,6 +92,7 @@ public final class MainActivity extends AppCompatActivity
     MenuItem run = menu.findItem(R.id.action_run);
     if (run != null) {
       run.setVisible(workspace() != null);
+      showRunState(run);
     }
     // Gradle tasks run in the folder of the open project, like the terminal.
     MenuItem gradle = menu.findItem(R.id.action_gradle);
@@ -124,7 +134,12 @@ public final class MainActivity extends AppCompatActivity
       return true;
     }
     if (item.getItemId() == R.id.action_run) {
-      runProject();
+      Fragment current = getSupportFragmentManager().findFragmentById(R.id.container);
+      if (busy.contains(TASK_BUILD) && current instanceof BuildFragment) {
+        ((BuildFragment) current).stopBuild();
+      } else {
+        runProject();
+      }
       return true;
     }
     if (item.getItemId() == R.id.action_gradle) {
@@ -266,6 +281,33 @@ public final class MainActivity extends AppCompatActivity
     WorkspaceFragment workspace = workspace();
     if (workspace != null) {
       workspace.pathRenamed(oldPath, newPath);
+    }
+  }
+
+  @Override
+  public void buildRunning(boolean running) {
+    taskChanged(TASK_BUILD, running);
+  }
+
+  @Override
+  public void taskChanged(String task, boolean running) {
+    boolean changed = running ? busy.add(task) : busy.remove(task);
+    if (!changed) {
+      return;
+    }
+    binding.toolbarProgress.setVisibility(busy.isEmpty() ? View.INVISIBLE : View.VISIBLE);
+    invalidateOptionsMenu();
+  }
+
+  /** The Run button is checked, and a red square, while a build runs: it then stops the build. */
+  private void showRunState(MenuItem run) {
+    boolean building = busy.contains(TASK_BUILD);
+    run.setChecked(building);
+    run.setTitle(building ? R.string.action_stop : R.string.action_run);
+    Drawable icon = AppCompatResources.getDrawable(this, R.drawable.ic_action_run);
+    if (icon != null) {
+      icon.setState(building ? new int[] {android.R.attr.state_checked} : new int[0]);
+      run.setIcon(icon.getCurrent());
     }
   }
 

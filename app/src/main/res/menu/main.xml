@@ -13,6 +13,7 @@
     <!-- Builds the debug APK of the open project (the green button of the design). -->
     <item
         android:id="@+id/action_run"
+        android:checkable="true"
         android:icon="@drawable/ic_action_run"
         android:title="@string/action_run"
         android:visible="false"

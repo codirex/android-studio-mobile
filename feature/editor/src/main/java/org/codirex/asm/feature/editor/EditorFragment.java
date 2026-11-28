@@ -242,6 +242,13 @@ public final class EditorFragment extends Fragment {
     CompletionStyle.colors(requireContext(), binding.editor.getColorScheme());
     CompletionStyle.install(binding.editor);
     binding.editor.subscribeAlways(ContentChangeEvent.class, this::onContentChanged);
+    binding.syncDismiss.setOnClickListener(v -> binding.syncBar.setVisibility(View.GONE));
+    binding.syncNow.setOnClickListener(
+        v -> {
+          snapshotCurrent();
+          binding.syncBar.setVisibility(View.GONE);
+          startSync(true);
+        });
     binding.editor.registerDiagnosticProvider(diagnosticProvider);
     android.graphics.Typeface mono =
         androidx.core.content.res.ResourcesCompat.getFont(
@@ -306,6 +313,9 @@ public final class EditorFragment extends Fragment {
       return;
     }
     viewModel.onEdited(currentPath);
+    if (GradleSync.isInput(currentPath)) {
+      binding.syncBar.setVisibility(View.VISIBLE);
+    }
     handler.removeCallbacks(autoSave);
     handler.postDelayed(autoSave, AUTO_SAVE_DELAY_MS);
     if (serverFor(currentPath) != null) {
@@ -705,6 +715,8 @@ public final class EditorFragment extends Fragment {
       return;
     }
     if (!GradleSync.isRunning(projectDirectory)) {
+      binding.syncBar.setVisibility(View.GONE);
+      reportTask(true);
       GradleSync.start(
           requireContext(),
           projectDirectory,
@@ -713,7 +725,15 @@ public final class EditorFragment extends Fragment {
     updateStatus();
   }
 
+  /** Tells the toolbar that the Gradle sync works or has ended. */
+  private void reportTask(boolean running) {
+    if (getActivity() instanceof EditorNavigator) {
+      ((EditorNavigator) getActivity()).taskChanged("sync", running);
+    }
+  }
+
   private void onSyncFinished(boolean ok) {
+    reportTask(false);
     if (binding == null) {
       return;
     }

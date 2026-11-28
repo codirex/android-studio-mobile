@@ -4,4 +4,7 @@
     <string name="sync_done">اكتملت مزامنة Gradle وأُعيد تشغيل خادم Java</string>
     <string name="sync_failed">فشلت مزامنة Gradle</string>
     <string name="sync_details">التفاصيل</string>
+    <string name="sync_bar_message">تغيّرت ملفات Gradle</string>
+    <string name="sync_now">زامن الآن</string>
+    <string name="sync_dismiss">إخفاء</string>
 </resources>

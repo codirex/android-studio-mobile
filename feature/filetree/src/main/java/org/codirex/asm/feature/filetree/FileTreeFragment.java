@@ -16,6 +16,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 import dagger.hilt.android.AndroidEntryPoint;
+import java.io.File;
 import java.util.List;
 import java.util.function.Consumer;
 import org.codirex.asm.domain.filetree.EntryNames;
@@ -67,7 +68,9 @@ public final class FileTreeFragment extends Fragment {
     project = ProjectName.of(requireArguments().getString(FileTreeViewModel.ARG_PROJECT));
     viewModel = new ViewModelProvider(this).get(FileTreeViewModel.class);
 
-    FileTreeAdapter adapter = new FileTreeAdapter(this::onRowClicked, this::showMenu);
+    File root = new File(requireContext().getFilesDir(), "projects/" + project.value());
+    FileTreeAdapter adapter =
+        new FileTreeAdapter(requireContext(), root, this::onRowClicked, this::showMenu);
     binding.list.setLayoutManager(new LinearLayoutManager(requireContext()));
     binding.list.setAdapter(adapter);
 
@@ -92,9 +95,29 @@ public final class FileTreeFragment extends Fragment {
     super.onDestroyView();
   }
 
+  /** Makes the list as wide as the longest name, or as the panel when that is wider. */
+  private void widenList(List<FileTree.Row> rows) {
+    int panel = binding.hscroll.getWidth();
+    if (panel == 0) {
+      binding.hscroll.post(() -> {
+        if (binding != null) {
+          widenList(rows);
+        }
+      });
+      return;
+    }
+    int wanted = Math.max(panel, FileTreeAdapter.widestRowPx(requireContext(), rows));
+    ViewGroup.LayoutParams params = binding.list.getLayoutParams();
+    if (params.width != wanted) {
+      params.width = wanted;
+      binding.list.setLayoutParams(params);
+    }
+  }
+
   private void render(FileTreeAdapter adapter, FileTreeState state) {
     List<FileTree.Row> rows = state.tree().rows();
     adapter.submitList(rows);
+    widenList(rows);
     boolean loading = state.isLoading();
     binding.progress.setVisibility(loading ? View.VISIBLE : View.GONE);
     binding.empty.setVisibility(

@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp"
-    android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-    <path android:fillColor="?attr/colorPrimary" android:pathData="M8,5.5v13l11,-6.5z" />
-</vector>
+<!-- The Run button: a green arrow, and a red square while it is checked (a build is running). -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/ic_action_run_stop" android:state_checked="true" />
+    <item android:drawable="@drawable/ic_action_run_play" />
+</selector>

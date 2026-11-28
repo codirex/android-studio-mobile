@@ -58,6 +58,52 @@ final class GradleSync {
 
   private GradleSync() {}
 
+  /** Whether editing this file changes what a sync would read (a Gradle script or its settings). */
+  static boolean isInput(String path) {
+    if (path == null) {
+      return false;
+    }
+    String name = path.substring(path.lastIndexOf('/') + 1);
+    return INPUTS.contains(name) || name.endsWith(".gradle") || name.endsWith(".gradle.kts");
+  }
+
+  /**
+   * Keeps the files of the sync out of version control: {@code .project} and {@code .classpath} sit
+   * in the project root because that is the only place the Java server reads them from, so they are
+   * listed in {@code .gitignore} instead of being moved.
+   */
+  static void ignoreGenerated(File project) {
+    File file = new File(project, ".gitignore");
+    try {
+      String text = "";
+      if (file.isFile()) {
+        text = new String(java.nio.file.Files.readAllBytes(file.toPath()), java.nio.charset.StandardCharsets.UTF_8);
+      }
+      StringBuilder add = new StringBuilder();
+      for (String entry : new String[] {".project", ".classpath", ".settings/", ".asm/"}) {
+        boolean present = false;
+        for (String line : text.split("\\r?\\n")) {
+          if (line.trim().equals(entry) || line.trim().equals("/" + entry)) {
+            present = true;
+          }
+        }
+        if (!present) {
+          add.append(entry).append('\n');
+        }
+      }
+      if (add.length() > 0) {
+        String prefix = text.isEmpty() || text.endsWith("\n") ? "" : "\n";
+        java.nio.file.Files.write(
+            file.toPath(),
+            (prefix + (text.isEmpty() ? "" : "# Written by the Gradle sync of the IDE\n") + add).getBytes(java.nio.charset.StandardCharsets.UTF_8),
+            java.nio.file.StandardOpenOption.CREATE,
+            java.nio.file.StandardOpenOption.APPEND);
+      }
+    } catch (java.io.IOException e) {
+      Log.w(TAG, "could not update .gitignore", e);
+    }
+  }
+
   /** Whether a sync of this project is running now. */
   static boolean isRunning(File project) {
     synchronized (RUNNING) {
@@ -116,6 +162,7 @@ final class GradleSync {
             () -> {
               Result result = new Result();
               try {
+                ignoreGenerated(project);
                 run(app, project, result);
               } catch (Throwable e) {
                 Log.w(TAG, "the sync failed", e);
