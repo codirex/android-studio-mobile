@@ -1,0 +1,21 @@
+name: ui-once
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply the patch
+        run: |
+          echo "45c30e1120153a4c62a12f3c623543e0058bc4a780ae3d376f3b1639e3b43f88  tools/ui.patch" | sha256sum -c -
+          git apply --unidiff-zero tools/ui.patch
+          rm tools/ui.patch
+      - name: Commit
+        run: |
+          git config user.name asm-bot
+          git config user.email asm-bot@users.noreply.github.com
+          git add -A
+          git commit -m "feat: toolbar progress, Run/Stop button, file tree icons and sideways scroll, Gradle sync bar" -m "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>" -m "Claude-Session: https://claude.ai/code/session_01F7fjto5o3b3MMLCyXNFeJr"
+          git push
