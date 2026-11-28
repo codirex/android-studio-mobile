@@ -1,0 +1,851 @@
+diff --git a/app/src/main/java/org/codirex/asm/MainActivity.java b/app/src/main/java/org/codirex/asm/MainActivity.java
+index 5fe041e..abb36df 100644
+--- a/app/src/main/java/org/codirex/asm/MainActivity.java
++++ b/app/src/main/java/org/codirex/asm/MainActivity.java
+@@ -2,0 +3 @@ package org.codirex.asm;
++import android.graphics.drawable.Drawable;
+@@ -9,0 +11 @@ import androidx.appcompat.app.AppCompatActivity;
++import androidx.appcompat.content.res.AppCompatResources;
+@@ -13,0 +16,2 @@ import java.util.ArrayList;
++import java.util.HashSet;
++import java.util.Set;
+@@ -45,0 +50,2 @@ public final class MainActivity extends AppCompatActivity
++  private static final String TASK_BUILD = "build";
++
+@@ -47,0 +54,3 @@ public final class MainActivity extends AppCompatActivity
++  /** The tasks that are working now (a build, a Gradle sync); the toolbar runs while there is one. */
++  private final Set<String> busy = new HashSet<>();
++
+@@ -85,0 +95 @@ public final class MainActivity extends AppCompatActivity
++      showRunState(run);
+@@ -127 +137,6 @@ public final class MainActivity extends AppCompatActivity
+-      runProject();
++      Fragment current = getSupportFragmentManager().findFragmentById(R.id.container);
++      if (busy.contains(TASK_BUILD) && current instanceof BuildFragment) {
++        ((BuildFragment) current).stopBuild();
++      } else {
++        runProject();
++      }
+@@ -271,0 +287,27 @@ public final class MainActivity extends AppCompatActivity
++  @Override
++  public void buildRunning(boolean running) {
++    taskChanged(TASK_BUILD, running);
++  }
++
++  @Override
++  public void taskChanged(String task, boolean running) {
++    boolean changed = running ? busy.add(task) : busy.remove(task);
++    if (!changed) {
++      return;
++    }
++    binding.toolbarProgress.setVisibility(busy.isEmpty() ? View.INVISIBLE : View.VISIBLE);
++    invalidateOptionsMenu();
++  }
++
++  /** The Run button is checked, and a red square, while a build runs: it then stops the build. */
++  private void showRunState(MenuItem run) {
++    boolean building = busy.contains(TASK_BUILD);
++    run.setChecked(building);
++    run.setTitle(building ? R.string.action_stop : R.string.action_run);
++    Drawable icon = AppCompatResources.getDrawable(this, R.drawable.ic_action_run);
++    if (icon != null) {
++      icon.setState(building ? new int[] {android.R.attr.state_checked} : new int[0]);
++      run.setIcon(icon.getCurrent());
++    }
++  }
++
+diff --git a/app/src/main/res/drawable/ic_action_run.xml b/app/src/main/res/drawable/ic_action_run.xml
+index 76abbc5..2898d22 100644
+--- a/app/src/main/res/drawable/ic_action_run.xml
++++ b/app/src/main/res/drawable/ic_action_run.xml
+@@ -2,7 +2,5 @@
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:width="24dp"
+-    android:height="24dp"
+-    android:viewportWidth="24"
+-    android:viewportHeight="24">
+-    <path android:fillColor="?attr/colorPrimary" android:pathData="M8,5.5v13l11,-6.5z" />
+-</vector>
++<!-- The Run button: a green arrow, and a red square while it is checked (a build is running). -->
++<selector xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:drawable="@drawable/ic_action_run_stop" android:state_checked="true" />
++    <item android:drawable="@drawable/ic_action_run_play" />
++</selector>
+diff --git a/app/src/main/res/drawable/ic_action_run_play.xml b/app/src/main/res/drawable/ic_action_run_play.xml
+new file mode 100644
+index 0000000..f84920b
+--- /dev/null
++++ b/app/src/main/res/drawable/ic_action_run_play.xml
+@@ -0,0 +1,8 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp"
++    android:height="24dp"
++    android:viewportWidth="24"
++    android:viewportHeight="24">
++    <path android:fillColor="#3DDC84" android:pathData="M8,5.5v13l11,-6.5z" />
++</vector>
+diff --git a/app/src/main/res/drawable/ic_action_run_stop.xml b/app/src/main/res/drawable/ic_action_run_stop.xml
+new file mode 100644
+index 0000000..9d3c646
+--- /dev/null
++++ b/app/src/main/res/drawable/ic_action_run_stop.xml
+@@ -0,0 +1,8 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp"
++    android:height="24dp"
++    android:viewportWidth="24"
++    android:viewportHeight="24">
++    <path android:fillColor="#F2555A" android:pathData="M7,7h10v10H7z" />
++</vector>
+diff --git a/app/src/main/res/layout/activity_main.xml b/app/src/main/res/layout/activity_main.xml
+index 61303b9..6e5fdb0 100644
+--- a/app/src/main/res/layout/activity_main.xml
++++ b/app/src/main/res/layout/activity_main.xml
+@@ -37 +37,2 @@
+-    <View
++    <!-- The line under the toolbar; it runs while a task (build, Gradle sync) is working. -->
++    <FrameLayout
+@@ -39,2 +40,17 @@
+-        android:layout_height="1dp"
+-        android:background="?attr/colorOutlineVariant" />
++        android:layout_height="3dp">
++
++        <View
++            android:layout_width="match_parent"
++            android:layout_height="1dp"
++            android:layout_gravity="bottom"
++            android:background="?attr/colorOutlineVariant" />
++
++        <com.google.android.material.progressindicator.LinearProgressIndicator
++            android:id="@+id/toolbar_progress"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:contentDescription="@string/progress_running"
++            android:indeterminate="true"
++            android:visibility="invisible"
++            app:trackThickness="3dp" />
++    </FrameLayout>
+diff --git a/app/src/main/res/menu/main.xml b/app/src/main/res/menu/main.xml
+index b888cae..c232e34 100644
+--- a/app/src/main/res/menu/main.xml
++++ b/app/src/main/res/menu/main.xml
+@@ -15,0 +16 @@
++        android:checkable="true"
+diff --git a/app/src/main/res/values-ar/strings_run.xml b/app/src/main/res/values-ar/strings_run.xml
+index 87c426b..8a550c3 100644
+--- a/app/src/main/res/values-ar/strings_run.xml
++++ b/app/src/main/res/values-ar/strings_run.xml
+@@ -3,0 +4,2 @@
++    <string name="action_stop">إيقاف</string>
++    <string name="progress_running">مهمة قيد التشغيل</string>
+diff --git a/app/src/main/res/values/strings_run.xml b/app/src/main/res/values/strings_run.xml
+index 3124f2e..1f62d22 100644
+--- a/app/src/main/res/values/strings_run.xml
++++ b/app/src/main/res/values/strings_run.xml
+@@ -3,0 +4,2 @@
++    <string name="action_stop">Stop</string>
++    <string name="progress_running">A task is running</string>
+diff --git a/domain/filetree/src/main/java/org/codirex/asm/domain/filetree/FileKind.java b/domain/filetree/src/main/java/org/codirex/asm/domain/filetree/FileKind.java
+new file mode 100644
+index 0000000..08e8a86
+--- /dev/null
++++ b/domain/filetree/src/main/java/org/codirex/asm/domain/filetree/FileKind.java
+@@ -0,0 +1,19 @@
++package org.codirex.asm.domain.filetree;
++
++/** What a file of a project is, for the icon of the file tree. */
++public enum FileKind {
++  GENERIC,
++  JAVA_CLASS,
++  JAVA_INTERFACE,
++  JAVA_ENUM,
++  JAVA_ANNOTATION,
++  JAVA_RECORD,
++  KOTLIN_FILE,
++  KOTLIN_CLASS,
++  KOTLIN_INTERFACE,
++  KOTLIN_OBJECT,
++  KOTLIN_ENUM,
++  XML,
++  GRADLE,
++  GRADLE_KTS
++}
+diff --git a/domain/filetree/src/main/java/org/codirex/asm/domain/filetree/FileKinds.java b/domain/filetree/src/main/java/org/codirex/asm/domain/filetree/FileKinds.java
+new file mode 100644
+index 0000000..8f32784
+--- /dev/null
++++ b/domain/filetree/src/main/java/org/codirex/asm/domain/filetree/FileKinds.java
+@@ -0,0 +1,82 @@
++package org.codirex.asm.domain.filetree;
++
++import java.util.regex.Matcher;
++import java.util.regex.Pattern;
++
++/** Tells what a file is from its name and, for Java and Kotlin sources, from its first lines. */
++public final class FileKinds {
++
++  private FileKinds() {}
++
++  /** Whether the kind of a file with this name depends on what is written in it. */
++  public static boolean needsContent(String name) {
++    return name.endsWith(".java") || name.endsWith(".kt");
++  }
++
++  /** The kind by name alone; a source file is the plain class (Java) or file (Kotlin) kind. */
++  public static FileKind byName(String name) {
++    if (name.endsWith(".java")) {
++      return FileKind.JAVA_CLASS;
++    }
++    if (name.endsWith(".kt")) {
++      return FileKind.KOTLIN_FILE;
++    }
++    if (name.endsWith(".xml")) {
++      return FileKind.XML;
++    }
++    if (name.endsWith(".gradle.kts")) {
++      return FileKind.GRADLE_KTS;
++    }
++    if (name.endsWith(".gradle")) {
++      return FileKind.GRADLE;
++    }
++    return FileKind.GENERIC;
++  }
++
++  /** The kind of a source file after reading its start; other files are told by name. */
++  public static FileKind byContent(String name, String head) {
++    FileKind byName = byName(name);
++    if (byName != FileKind.JAVA_CLASS && byName != FileKind.KOTLIN_FILE) {
++      return byName;
++    }
++    String base = name.substring(0, name.lastIndexOf('.'));
++    String q = Pattern.quote(base);
++    if (byName == FileKind.JAVA_CLASS) {
++      Matcher m =
++          Pattern.compile("(?m)^[^\\n/*\"]*?(@interface|interface|enum|record|class)\\s+" + q + "\\b")
++              .matcher(head);
++      if (m.find()) {
++        switch (m.group(1)) {
++          case "@interface":
++            return FileKind.JAVA_ANNOTATION;
++          case "interface":
++            return FileKind.JAVA_INTERFACE;
++          case "enum":
++            return FileKind.JAVA_ENUM;
++          case "record":
++            return FileKind.JAVA_RECORD;
++          default:
++            return FileKind.JAVA_CLASS;
++        }
++      }
++      return FileKind.JAVA_CLASS;
++    }
++    Matcher m =
++        Pattern.compile("(?m)^[^\\n/*\"]*?(enum\\s+class|annotation\\s+class|interface|object|class)\\s+" + q + "\\b")
++            .matcher(head);
++    if (m.find()) {
++      String word = m.group(1);
++      if (word.startsWith("enum")) {
++        return FileKind.KOTLIN_ENUM;
++      }
++      if (word.equals("interface")) {
++        return FileKind.KOTLIN_INTERFACE;
++      }
++      if (word.equals("object")) {
++        return FileKind.KOTLIN_OBJECT;
++      }
++      return FileKind.KOTLIN_CLASS;
++    }
++    return FileKind.KOTLIN_FILE;
++  }
++}
+diff --git a/domain/filetree/src/test/java/org/codirex/asm/domain/filetree/FileKindsTest.java b/domain/filetree/src/test/java/org/codirex/asm/domain/filetree/FileKindsTest.java
+new file mode 100644
+index 0000000..b683bc6
+--- /dev/null
++++ b/domain/filetree/src/test/java/org/codirex/asm/domain/filetree/FileKindsTest.java
+@@ -0,0 +1,46 @@
++package org.codirex.asm.domain.filetree;
++
++import static org.junit.Assert.assertEquals;
++import static org.junit.Assert.assertFalse;
++import static org.junit.Assert.assertTrue;
++
++import org.junit.Test;
++
++public class FileKindsTest {
++
++  @Test
++  public void namesDecideForNonSources() {
++    assertEquals(FileKind.XML, FileKinds.byName("activity_main.xml"));
++    assertEquals(FileKind.GRADLE, FileKinds.byName("build.gradle"));
++    assertEquals(FileKind.GRADLE_KTS, FileKinds.byName("build.gradle.kts"));
++    assertEquals(FileKind.GRADLE_KTS, FileKinds.byName("settings.gradle.kts"));
++    assertEquals(FileKind.GENERIC, FileKinds.byName("README.md"));
++    assertTrue(FileKinds.needsContent("Main.java"));
++    assertFalse(FileKinds.needsContent("a.xml"));
++  }
++
++  @Test
++  public void javaDeclarations() {
++    assertEquals(FileKind.JAVA_CLASS, FileKinds.byContent("Main.java", "package a;\n\npublic class Main extends B {}"));
++    assertEquals(FileKind.JAVA_INTERFACE, FileKinds.byContent("Api.java", "package a;\npublic interface Api {}"));
++    assertEquals(FileKind.JAVA_ENUM, FileKinds.byContent("Mode.java", "enum Mode { A }"));
++    assertEquals(FileKind.JAVA_ANNOTATION, FileKinds.byContent("Tag.java", "public @interface Tag {}"));
++    assertEquals(FileKind.JAVA_RECORD, FileKinds.byContent("P.java", "public record P(int x) {}"));
++  }
++
++  @Test
++  public void commentsAndOtherClassesDoNotCount() {
++    String head = "/**\n * This class Api is nice.\n */\npublic final class Api {}";
++    assertEquals(FileKind.JAVA_CLASS, FileKinds.byContent("Api.java", head));
++    assertEquals(FileKind.JAVA_CLASS, FileKinds.byContent("Other.java", "interface Api {}"));
++  }
++
++  @Test
++  public void kotlinDeclarations() {
++    assertEquals(FileKind.KOTLIN_CLASS, FileKinds.byContent("A.kt", "data class A(val x: Int)"));
++    assertEquals(FileKind.KOTLIN_INTERFACE, FileKinds.byContent("A.kt", "fun interface A { fun f() }"));
++    assertEquals(FileKind.KOTLIN_OBJECT, FileKinds.byContent("A.kt", "object A"));
++    assertEquals(FileKind.KOTLIN_ENUM, FileKinds.byContent("A.kt", "enum class A { X }"));
++    assertEquals(FileKind.KOTLIN_FILE, FileKinds.byContent("Utils.kt", "fun helper() {}"));
++  }
++}
+diff --git a/feature/build/src/main/java/org/codirex/asm/feature/build/BuildFragment.java b/feature/build/src/main/java/org/codirex/asm/feature/build/BuildFragment.java
+index 48ce148..c59e674 100644
+--- a/feature/build/src/main/java/org/codirex/asm/feature/build/BuildFragment.java
++++ b/feature/build/src/main/java/org/codirex/asm/feature/build/BuildFragment.java
+@@ -66,0 +67,7 @@ public final class BuildFragment extends Fragment {
++  /** Stops the build that runs on this screen (the Run button, shown as Stop, asks for it). */
++  public void stopBuild() {
++    if (viewModel != null) {
++      viewModel.stop();
++    }
++  }
++
+@@ -68,0 +76,3 @@ public final class BuildFragment extends Fragment {
++    if (getActivity() instanceof BuildNavigator) {
++      ((BuildNavigator) getActivity()).buildRunning(false);
++    }
+@@ -75,0 +86 @@ public final class BuildFragment extends Fragment {
++    ((BuildNavigator) requireActivity()).buildRunning(running);
+diff --git a/feature/build/src/main/java/org/codirex/asm/feature/build/BuildNavigator.java b/feature/build/src/main/java/org/codirex/asm/feature/build/BuildNavigator.java
+index 979a0c7..3092c17 100644
+--- a/feature/build/src/main/java/org/codirex/asm/feature/build/BuildNavigator.java
++++ b/feature/build/src/main/java/org/codirex/asm/feature/build/BuildNavigator.java
+@@ -12,0 +13,3 @@ public interface BuildNavigator {
++
++  /** The build of the screen started or ended (the toolbar shows it and turns Run into Stop). */
++  void buildRunning(boolean running);
+diff --git a/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorFragment.java b/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorFragment.java
+index 6bf9aa5..3b3b63e 100644
+--- a/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorFragment.java
++++ b/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorFragment.java
+@@ -244,0 +245,7 @@ public final class EditorFragment extends Fragment {
++    binding.syncDismiss.setOnClickListener(v -> binding.syncBar.setVisibility(View.GONE));
++    binding.syncNow.setOnClickListener(
++        v -> {
++          snapshotCurrent();
++          binding.syncBar.setVisibility(View.GONE);
++          startSync(true);
++        });
+@@ -308,0 +316,3 @@ public final class EditorFragment extends Fragment {
++    if (GradleSync.isInput(currentPath)) {
++      binding.syncBar.setVisibility(View.VISIBLE);
++    }
+@@ -707,0 +718,2 @@ public final class EditorFragment extends Fragment {
++      binding.syncBar.setVisibility(View.GONE);
++      reportTask(true);
+@@ -715,0 +728,7 @@ public final class EditorFragment extends Fragment {
++  /** Tells the toolbar that the Gradle sync works or has ended. */
++  private void reportTask(boolean running) {
++    if (getActivity() instanceof EditorNavigator) {
++      ((EditorNavigator) getActivity()).taskChanged("sync", running);
++    }
++  }
++
+@@ -716,0 +736 @@ public final class EditorFragment extends Fragment {
++    reportTask(false);
+diff --git a/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorNavigator.java b/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorNavigator.java
+index 73227ff..1e22592 100644
+--- a/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorNavigator.java
++++ b/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorNavigator.java
+@@ -19,0 +20,3 @@ public interface EditorNavigator {
++
++  /** A background task of the editor (the Gradle sync) started or ended; the toolbar shows it. */
++  void taskChanged(String task, boolean running);
+diff --git a/feature/editor/src/main/java/org/codirex/asm/feature/editor/GradleSync.java b/feature/editor/src/main/java/org/codirex/asm/feature/editor/GradleSync.java
+index 3060dd1..8dc0609 100644
+--- a/feature/editor/src/main/java/org/codirex/asm/feature/editor/GradleSync.java
++++ b/feature/editor/src/main/java/org/codirex/asm/feature/editor/GradleSync.java
+@@ -60,0 +61,46 @@ final class GradleSync {
++  /** Whether editing this file changes what a sync would read (a Gradle script or its settings). */
++  static boolean isInput(String path) {
++    if (path == null) {
++      return false;
++    }
++    String name = path.substring(path.lastIndexOf('/') + 1);
++    return INPUTS.contains(name) || name.endsWith(".gradle") || name.endsWith(".gradle.kts");
++  }
++
++  /**
++   * Keeps the files of the sync out of version control: {@code .project} and {@code .classpath} sit
++   * in the project root because that is the only place the Java server reads them from, so they are
++   * listed in {@code .gitignore} instead of being moved.
++   */
++  static void ignoreGenerated(File project) {
++    File file = new File(project, ".gitignore");
++    try {
++      String text = "";
++      if (file.isFile()) {
++        text = new String(java.nio.file.Files.readAllBytes(file.toPath()), java.nio.charset.StandardCharsets.UTF_8);
++      }
++      StringBuilder add = new StringBuilder();
++      for (String entry : new String[] {".project", ".classpath", ".settings/", ".asm/"}) {
++        boolean present = false;
++        for (String line : text.split("\\r?\\n")) {
++          if (line.trim().equals(entry) || line.trim().equals("/" + entry)) {
++            present = true;
++          }
++        }
++        if (!present) {
++          add.append(entry).append('\n');
++        }
++      }
++      if (add.length() > 0) {
++        String prefix = text.isEmpty() || text.endsWith("\n") ? "" : "\n";
++        java.nio.file.Files.write(
++            file.toPath(),
++            (prefix + (text.isEmpty() ? "" : "# Written by the Gradle sync of the IDE\n") + add).getBytes(java.nio.charset.StandardCharsets.UTF_8),
++            java.nio.file.StandardOpenOption.CREATE,
++            java.nio.file.StandardOpenOption.APPEND);
++      }
++    } catch (java.io.IOException e) {
++      Log.w(TAG, "could not update .gitignore", e);
++    }
++  }
++
+@@ -118,0 +165 @@ final class GradleSync {
++                ignoreGenerated(project);
+diff --git a/feature/editor/src/main/res/drawable/ic_sync_dismiss.xml b/feature/editor/src/main/res/drawable/ic_sync_dismiss.xml
+new file mode 100644
+index 0000000..ec48532
+--- /dev/null
++++ b/feature/editor/src/main/res/drawable/ic_sync_dismiss.xml
+@@ -0,0 +1,11 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp"
++    android:height="24dp"
++    android:tint="?attr/colorOnSecondaryContainer"
++    android:viewportWidth="24"
++    android:viewportHeight="24">
++    <path
++        android:fillColor="@android:color/white"
++        android:pathData="M19,6.41L17.59,5 12,10.59 6.41,5 5,6.41 10.59,12 5,17.59 6.41,19 12,13.41 17.59,19 19,17.59 13.41,12z" />
++</vector>
+diff --git a/feature/editor/src/main/res/layout/fragment_editor.xml b/feature/editor/src/main/res/layout/fragment_editor.xml
+index 0d17c88..b68db3e 100644
+--- a/feature/editor/src/main/res/layout/fragment_editor.xml
++++ b/feature/editor/src/main/res/layout/fragment_editor.xml
+@@ -59,0 +60,36 @@
++    <!-- Offered when a Gradle file was edited: the project has to be synced to see the change. -->
++    <LinearLayout
++        android:id="@+id/sync_bar"
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:background="?attr/colorSecondaryContainer"
++        android:gravity="center_vertical"
++        android:orientation="horizontal"
++        android:paddingStart="12dp"
++        android:paddingEnd="4dp"
++        android:visibility="gone">
++
++        <TextView
++            android:layout_width="0dp"
++            android:layout_height="wrap_content"
++            android:layout_weight="1"
++            android:text="@string/sync_bar_message"
++            android:textAppearance="?attr/textAppearanceBodyMedium"
++            android:textColor="?attr/colorOnSecondaryContainer" />
++
++        <com.google.android.material.button.MaterialButton
++            android:id="@+id/sync_now"
++            style="@style/Widget.Material3.Button.TextButton"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:text="@string/sync_now" />
++
++        <ImageButton
++            android:id="@+id/sync_dismiss"
++            android:layout_width="40dp"
++            android:layout_height="40dp"
++            android:background="?attr/selectableItemBackgroundBorderless"
++            android:contentDescription="@string/sync_dismiss"
++            android:src="@drawable/ic_sync_dismiss" />
++    </LinearLayout>
++
+diff --git a/feature/editor/src/main/res/values-ar/strings_sync.xml b/feature/editor/src/main/res/values-ar/strings_sync.xml
+index f89730b..4387d8e 100644
+--- a/feature/editor/src/main/res/values-ar/strings_sync.xml
++++ b/feature/editor/src/main/res/values-ar/strings_sync.xml
+@@ -6,0 +7,3 @@
++    <string name="sync_bar_message">تغيّرت ملفات Gradle</string>
++    <string name="sync_now">زامن الآن</string>
++    <string name="sync_dismiss">إخفاء</string>
+diff --git a/feature/editor/src/main/res/values/strings_sync.xml b/feature/editor/src/main/res/values/strings_sync.xml
+index f8bb5d2..99dca30 100644
+--- a/feature/editor/src/main/res/values/strings_sync.xml
++++ b/feature/editor/src/main/res/values/strings_sync.xml
+@@ -6,0 +7,3 @@
++    <string name="sync_bar_message">Gradle files changed</string>
++    <string name="sync_now">Sync now</string>
++    <string name="sync_dismiss">Dismiss</string>
+diff --git a/feature/filetree/src/main/java/org/codirex/asm/feature/filetree/FileTreeAdapter.java b/feature/filetree/src/main/java/org/codirex/asm/feature/filetree/FileTreeAdapter.java
+index cc1ed28..d30e297 100644
+--- a/feature/filetree/src/main/java/org/codirex/asm/feature/filetree/FileTreeAdapter.java
++++ b/feature/filetree/src/main/java/org/codirex/asm/feature/filetree/FileTreeAdapter.java
+@@ -3,0 +4 @@ import android.content.Context;
++import android.graphics.Paint;
+@@ -10,0 +12,2 @@ import androidx.recyclerview.widget.RecyclerView;
++import java.io.File;
++import java.util.List;
+@@ -35 +38,8 @@ final class FileTreeAdapter extends ListAdapter<FileTree.Row, FileTreeAdapter.Ho
+-  FileTreeAdapter(Consumer<FileTree.Row> onClick, BiConsumer<View, FileTree.Row> onLongClick) {
++  private final File projectRoot;
++  private final TreeIcons icons;
++
++  FileTreeAdapter(
++      Context context,
++      File projectRoot,
++      Consumer<FileTree.Row> onClick,
++      BiConsumer<View, FileTree.Row> onLongClick) {
+@@ -38,0 +49,26 @@ final class FileTreeAdapter extends ListAdapter<FileTree.Row, FileTreeAdapter.Ho
++    this.projectRoot = projectRoot;
++    this.icons = new TreeIcons(context.getApplicationContext(), this::notifyKindsLearned);
++  }
++
++  private void notifyKindsLearned() {
++    notifyItemRangeChanged(0, getItemCount());
++  }
++
++  /**
++   * The width the rows need to show every name whole, so the list can be wider than the screen and
++   * scroll sideways. Counts the same parts as the row: padding, indent, chevron, icon, gap, name.
++   */
++  static int widestRowPx(Context context, List<FileTree.Row> rows) {
++    float density = context.getResources().getDisplayMetrics().density;
++    Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
++    paint.setTextSize(16 * context.getResources().getConfiguration().fontScale * density);
++    int indent = context.getResources().getDimensionPixelSize(R.dimen.tree_indent);
++    float widest = 0;
++    for (FileTree.Row row : rows) {
++      float width =
++          (8 + 24 + 4 + 24 + 12 + 16) * density
++              + indent * row.depth()
++              + paint.measureText(row.node().name());
++      widest = Math.max(widest, width);
++    }
++    return (int) Math.ceil(widest);
+@@ -50 +86 @@ final class FileTreeAdapter extends ListAdapter<FileTree.Row, FileTreeAdapter.Ho
+-    holder.bind(getItem(position), onClick, onLongClick);
++    holder.bind(getItem(position), onClick, onLongClick, projectRoot, icons);
+@@ -65 +101,3 @@ final class FileTreeAdapter extends ListAdapter<FileTree.Row, FileTreeAdapter.Ho
+-        BiConsumer<View, FileTree.Row> onLongClick) {
++        BiConsumer<View, FileTree.Row> onLongClick,
++        File projectRoot,
++        TreeIcons icons) {
+@@ -75 +113,6 @@ final class FileTreeAdapter extends ListAdapter<FileTree.Row, FileTreeAdapter.Ho
+-      binding.icon.setImageResource(directory ? R.drawable.ic_tree_folder : R.drawable.ic_tree_file);
++      if (directory) {
++        binding.icon.setImageResource(R.drawable.ic_tree_folder);
++      } else {
++        binding.icon.setImageDrawable(
++            icons.iconOf(new File(projectRoot, row.node().path()), row.node().name()));
++      }
+diff --git a/feature/filetree/src/main/java/org/codirex/asm/feature/filetree/FileTreeFragment.java b/feature/filetree/src/main/java/org/codirex/asm/feature/filetree/FileTreeFragment.java
+index 10ee966..4121615 100644
+--- a/feature/filetree/src/main/java/org/codirex/asm/feature/filetree/FileTreeFragment.java
++++ b/feature/filetree/src/main/java/org/codirex/asm/feature/filetree/FileTreeFragment.java
+@@ -18,0 +19 @@ import dagger.hilt.android.AndroidEntryPoint;
++import java.io.File;
+@@ -70 +71,3 @@ public final class FileTreeFragment extends Fragment {
+-    FileTreeAdapter adapter = new FileTreeAdapter(this::onRowClicked, this::showMenu);
++    File root = new File(requireContext().getFilesDir(), "projects/" + project.value());
++    FileTreeAdapter adapter =
++        new FileTreeAdapter(requireContext(), root, this::onRowClicked, this::showMenu);
+@@ -94,0 +98,19 @@ public final class FileTreeFragment extends Fragment {
++  /** Makes the list as wide as the longest name, or as the panel when that is wider. */
++  private void widenList(List<FileTree.Row> rows) {
++    int panel = binding.hscroll.getWidth();
++    if (panel == 0) {
++      binding.hscroll.post(() -> {
++        if (binding != null) {
++          widenList(rows);
++        }
++      });
++      return;
++    }
++    int wanted = Math.max(panel, FileTreeAdapter.widestRowPx(requireContext(), rows));
++    ViewGroup.LayoutParams params = binding.list.getLayoutParams();
++    if (params.width != wanted) {
++      params.width = wanted;
++      binding.list.setLayoutParams(params);
++    }
++  }
++
+@@ -97,0 +120 @@ public final class FileTreeFragment extends Fragment {
++    widenList(rows);
+diff --git a/feature/filetree/src/main/java/org/codirex/asm/feature/filetree/GlyphIcon.java b/feature/filetree/src/main/java/org/codirex/asm/feature/filetree/GlyphIcon.java
+new file mode 100644
+index 0000000..053ab49
+--- /dev/null
++++ b/feature/filetree/src/main/java/org/codirex/asm/feature/filetree/GlyphIcon.java
+@@ -0,0 +1,73 @@
++package org.codirex.asm.feature.filetree;
++
++import android.content.Context;
++import android.graphics.Canvas;
++import android.graphics.ColorFilter;
++import android.graphics.Paint;
++import android.graphics.PixelFormat;
++import android.graphics.RectF;
++import android.graphics.Typeface;
++import android.graphics.drawable.Drawable;
++import androidx.annotation.NonNull;
++
++/** A small badge for a file type: a coloured circle or rounded square with a letter or two in it. */
++final class GlyphIcon extends Drawable {
++
++  private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
++  private final Paint ink = new Paint(Paint.ANTI_ALIAS_FLAG);
++  private final RectF bounds = new RectF();
++  private final String text;
++  private final boolean square;
++  private final int size;
++
++  GlyphIcon(Context context, int color, String text, boolean square) {
++    float density = context.getResources().getDisplayMetrics().density;
++    this.size = Math.round(24 * density);
++    this.text = text;
++    this.square = square;
++    fill.setColor(color);
++    ink.setColor(0xFFFFFFFF);
++    ink.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
++    ink.setTextAlign(Paint.Align.CENTER);
++    ink.setTextSize(size * (text.length() > 1 ? 0.34f : 0.52f));
++  }
++
++  @Override
++  public void draw(@NonNull Canvas canvas) {
++    float inset = size * 0.08f;
++    bounds.set(inset, inset, size - inset, size - inset);
++    if (square) {
++      canvas.drawRoundRect(bounds, size * 0.18f, size * 0.18f, fill);
++    } else {
++      canvas.drawCircle(size / 2f, size / 2f, size / 2f - inset, fill);
++    }
++    float baseline = size / 2f - (ink.descent() + ink.ascent()) / 2f;
++    canvas.drawText(text, size / 2f, baseline, ink);
++  }
++
++  @Override
++  public int getIntrinsicWidth() {
++    return size;
++  }
++
++  @Override
++  public int getIntrinsicHeight() {
++    return size;
++  }
++
++  @Override
++  public void setAlpha(int alpha) {
++    fill.setAlpha(alpha);
++    ink.setAlpha(alpha);
++  }
++
++  @Override
++  public void setColorFilter(ColorFilter filter) {
++    fill.setColorFilter(filter);
++  }
++
++  @Override
++  public int getOpacity() {
++    return PixelFormat.TRANSLUCENT;
++  }
++}
+diff --git a/feature/filetree/src/main/java/org/codirex/asm/feature/filetree/TreeIcons.java b/feature/filetree/src/main/java/org/codirex/asm/feature/filetree/TreeIcons.java
+new file mode 100644
+index 0000000..9376941
+--- /dev/null
++++ b/feature/filetree/src/main/java/org/codirex/asm/feature/filetree/TreeIcons.java
+@@ -0,0 +1,127 @@
++package org.codirex.asm.feature.filetree;
++
++import android.content.Context;
++import android.graphics.drawable.Drawable;
++import android.os.Handler;
++import android.os.Looper;
++import java.io.File;
++import java.io.FileInputStream;
++import java.io.IOException;
++import java.io.InputStream;
++import java.nio.charset.StandardCharsets;
++import java.util.Map;
++import java.util.concurrent.ConcurrentHashMap;
++import java.util.concurrent.ExecutorService;
++import java.util.concurrent.Executors;
++import org.codirex.asm.domain.filetree.FileKind;
++import org.codirex.asm.domain.filetree.FileKinds;
++
++/**
++ * The icons of the file tree. The kind of a Java or Kotlin file (class, interface, enum...) is read
++ * from its first lines on a worker thread; until it is known the plain kind shows, and the tree is
++ * told to draw again.
++ */
++final class TreeIcons {
++
++  private static final int HEAD_BYTES = 16 * 1024;
++  private static final ExecutorService WORKER =
++      Executors.newSingleThreadExecutor(
++          r -> {
++            Thread t = new Thread(r, "tree-icons");
++            t.setDaemon(true);
++            return t;
++          });
++  private static final Map<String, FileKind> KINDS = new ConcurrentHashMap<>();
++  private static final Handler MAIN = new Handler(Looper.getMainLooper());
++
++  private final Context context;
++  private final Runnable changed;
++  private boolean redrawPending;
++
++  /** @param changed called on the main thread after kinds were learned */
++  TreeIcons(Context context, Runnable changed) {
++    this.context = context;
++    this.changed = changed;
++  }
++
++  /** The icon of a file; {@code file} is where it is on the disk. */
++  Drawable iconOf(File file, String name) {
++    return draw(kindOf(file, name));
++  }
++
++  FileKind kindOf(File file, String name) {
++    if (!FileKinds.needsContent(name)) {
++      return FileKinds.byName(name);
++    }
++    String key = file.getPath() + "@" + file.lastModified();
++    FileKind known = KINDS.get(key);
++    if (known != null) {
++      return known;
++    }
++    WORKER.execute(
++        () -> {
++          FileKind kind = FileKinds.byContent(name, head(file));
++          if (!kind.equals(KINDS.put(key, kind))) {
++            MAIN.post(this::redraw);
++          }
++        });
++    return FileKinds.byName(name);
++  }
++
++  private void redraw() {
++    if (redrawPending) {
++      return;
++    }
++    redrawPending = true;
++    MAIN.postDelayed(
++        () -> {
++          redrawPending = false;
++          changed.run();
++        },
++        100);
++  }
++
++  private static String head(File file) {
++    try (InputStream in = new FileInputStream(file)) {
++      byte[] buffer = new byte[HEAD_BYTES];
++      int n = in.read(buffer);
++      return n <= 0 ? "" : new String(buffer, 0, n, StandardCharsets.UTF_8);
++    } catch (IOException e) {
++      return "";
++    }
++  }
++
++  private Drawable draw(FileKind kind) {
++    switch (kind) {
++      case JAVA_CLASS:
++        return new GlyphIcon(context, 0xFF4F8EF7, "C", false);
++      case JAVA_INTERFACE:
++        return new GlyphIcon(context, 0xFF2FB36D, "I", false);
++      case JAVA_ENUM:
++        return new GlyphIcon(context, 0xFFE8A23A, "E", false);
++      case JAVA_ANNOTATION:
++        return new GlyphIcon(context, 0xFF9B7CF0, "@", false);
++      case JAVA_RECORD:
++        return new GlyphIcon(context, 0xFF4F8EF7, "R", false);
++      case KOTLIN_CLASS:
++        return new GlyphIcon(context, 0xFFB45CF0, "C", false);
++      case KOTLIN_INTERFACE:
++        return new GlyphIcon(context, 0xFFB45CF0, "I", false);
++      case KOTLIN_OBJECT:
++        return new GlyphIcon(context, 0xFFB45CF0, "O", false);
++      case KOTLIN_ENUM:
++        return new GlyphIcon(context, 0xFFB45CF0, "E", false);
++      case KOTLIN_FILE:
++        return new GlyphIcon(context, 0xFFB45CF0, "Kt", true);
++      case XML:
++        return new GlyphIcon(context, 0xFFE8654A, "</>", true);
++      case GRADLE:
++        return new GlyphIcon(context, 0xFF1BA39C, "G", true);
++      case GRADLE_KTS:
++        return new GlyphIcon(context, 0xFF1BA39C, "Gk", true);
++      default:
++        return androidx.appcompat.content.res.AppCompatResources.getDrawable(
++            context, R.drawable.ic_tree_file);
++    }
++  }
++}
+diff --git a/feature/filetree/src/main/res/layout/fragment_file_tree.xml b/feature/filetree/src/main/res/layout/fragment_file_tree.xml
+index af47fb7..773d2b2 100644
+--- a/feature/filetree/src/main/res/layout/fragment_file_tree.xml
++++ b/feature/filetree/src/main/res/layout/fragment_file_tree.xml
+@@ -35,2 +35,3 @@
+-        <androidx.recyclerview.widget.RecyclerView
+-            android:id="@+id/list"
++        <!-- The list is as wide as its longest name, so deep folders scroll sideways. -->
++        <HorizontalScrollView
++            android:id="@+id/hscroll"
+@@ -39,2 +40,10 @@
+-            android:clipToPadding="false"
+-            android:paddingBottom="16dp" />
++            android:fillViewport="true"
++            android:scrollbars="horizontal">
++
++            <androidx.recyclerview.widget.RecyclerView
++                android:id="@+id/list"
++                android:layout_width="match_parent"
++                android:layout_height="match_parent"
++                android:clipToPadding="false"
++                android:paddingBottom="16dp" />
++        </HorizontalScrollView>
+diff --git a/feature/filetree/src/main/res/layout/item_tree_row.xml b/feature/filetree/src/main/res/layout/item_tree_row.xml
+index 60494bd..cdebe49 100644
+--- a/feature/filetree/src/main/res/layout/item_tree_row.xml
++++ b/feature/filetree/src/main/res/layout/item_tree_row.xml
+@@ -35 +35 @@
+-        android:layout_width="0dp"
++        android:layout_width="wrap_content"
+@@ -38,2 +37,0 @@
+-        android:layout_weight="1"
+-        android:ellipsize="middle"
+diff --git a/feature/filetree/src/main/res/values/dimens.xml b/feature/filetree/src/main/res/values/dimens.xml
+index 6fb129b..c0e2670 100644
+--- a/feature/filetree/src/main/res/values/dimens.xml
++++ b/feature/filetree/src/main/res/values/dimens.xml
+@@ -3 +3 @@
+-    <dimen name="tree_indent">20dp</dimen>
++    <dimen name="tree_indent">16dp</dimen>
