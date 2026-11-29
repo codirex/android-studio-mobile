@@ -1,0 +1,431 @@
+diff --git a/docs/adr/0036-android-xml-completion.md b/docs/adr/0036-android-xml-completion.md
+index 260cdf5..754697d 100644
+--- a/docs/adr/0036-android-xml-completion.md
++++ b/docs/adr/0036-android-xml-completion.md
+@@ -35,0 +36,11 @@ framework (`@android:`).
++
++## Addendum: references to theme attributes, the framework and libraries
++
++- `?attr/name`, `?android:attr/name` and `?android:name` are proposed for any attribute that takes a
++  reference, color, string or dimension (and for integer, boolean, float and fraction once a `?` or
++  `@` is typed).
++- `@android:type/name` and `?android:` names come from the `public.xml` of the installed platform
++  (`ResourceIndex.framework`, both `<public>` and `<public-group>`).
++- Resources of the libraries (`@string/abc_...`, `@color/material_...`, drawables, `?attr/colorPrimary`)
++  come from the `res` folders of the AARs listed in `libs.txt` (`LibraryIndex.resources()`), merged with
++  the project's own.
+diff --git a/domain/xmlassist/src/main/java/org/codirex/asm/domain/xmlassist/AndroidXmlCompleter.java b/domain/xmlassist/src/main/java/org/codirex/asm/domain/xmlassist/AndroidXmlCompleter.java
+index 49838ee..fd0a219 100644
+--- a/domain/xmlassist/src/main/java/org/codirex/asm/domain/xmlassist/AndroidXmlCompleter.java
++++ b/domain/xmlassist/src/main/java/org/codirex/asm/domain/xmlassist/AndroidXmlCompleter.java
+@@ -10,0 +11 @@ import java.util.Set;
++import java.util.TreeSet;
+@@ -60,0 +62 @@ public final class AndroidXmlCompleter {
++  private final ResourceIndex framework;
+@@ -71,0 +74,7 @@ public final class AndroidXmlCompleter {
++    this(catalog, resources, libraries, ResourceIndex.empty());
++  }
++
++  /** @param framework the public resources of the platform, for {@code @android:} and {@code ?android:} */
++  public AndroidXmlCompleter(
++      AttrCatalog catalog, ResourceIndex resources, LibraryIndex libraries, ResourceIndex framework) {
++    this.framework = Objects.requireNonNull(framework, "framework");
+@@ -306 +315,9 @@ public final class AndroidXmlCompleter {
+-    if (!flag && accepts && (token.isEmpty() || token.startsWith("@"))) {
++    boolean themed =
++        !token.isEmpty()
++            && (def.formats().contains("integer")
++                || def.formats().contains("boolean")
++                || def.formats().contains("float")
++                || def.formats().contains("fraction"));
++    if (!flag
++        && (accepts || themed)
++        && (token.isEmpty() || token.startsWith("@") || token.startsWith("?"))) {
+@@ -316 +333,4 @@ public final class AndroidXmlCompleter {
+-  /** {@code @type/} roots before the slash, the names of the project's resources after it. */
++  /**
++   * {@code @type/} and {@code ?attr/} roots before the slash, the names after it: those of the
++   * project and its libraries, and for {@code @android:} and {@code ?android:} those of the platform.
++   */
+@@ -317,0 +338,2 @@ public final class AndroidXmlCompleter {
++    boolean theme = token.startsWith("?");
++    String lower = token.toLowerCase(Locale.ROOT);
+@@ -320,3 +342,12 @@ public final class AndroidXmlCompleter {
+-      Set<String> roots = new LinkedHashSet<>(REFERENCES);
+-      for (String type : resources.types()) {
+-        roots.add("@" + type + "/");
++      Set<String> roots = new LinkedHashSet<>();
++      if (!theme) {
++        roots.addAll(REFERENCES);
++        for (String type : resources.types()) {
++          roots.add("@" + type + "/");
++        }
++        for (String type : libraries.resources().types()) {
++          roots.add("@" + type + "/");
++        }
++        for (String type : framework.types()) {
++          roots.add("@android:" + type + "/");
++        }
+@@ -323,0 +355,2 @@ public final class AndroidXmlCompleter {
++      roots.add("?attr/");
++      roots.add("?android:attr/");
+@@ -325 +358 @@ public final class AndroidXmlCompleter {
+-        if (root.toLowerCase(Locale.ROOT).startsWith(token.toLowerCase(Locale.ROOT))) {
++        if (root.toLowerCase(Locale.ROOT).startsWith(lower)) {
+@@ -328,0 +362,8 @@ public final class AndroidXmlCompleter {
++      if (lower.startsWith("?android:") && !lower.startsWith("?android:attr/")) {
++        String typed = lower.substring("?android:".length());
++        for (String name : framework.names("attr")) {
++          if (name.toLowerCase(Locale.ROOT).startsWith(typed)) {
++            out.add(value("?android:" + name, "attr", quoted, token.length()));
++          }
++        }
++      }
+@@ -333 +374,4 @@ public final class AndroidXmlCompleter {
+-    if (type.indexOf(':') >= 0) {
++    Set<String> names;
++    if (type.startsWith("android:")) {
++      names = framework.names(type.substring("android:".length()));
++    } else if (type.indexOf(':') >= 0) {
+@@ -334,0 +379,3 @@ public final class AndroidXmlCompleter {
++    } else {
++      names = new TreeSet<>(resources.names(type));
++      names.addAll(libraries.resources().names(type));
+@@ -337 +384 @@ public final class AndroidXmlCompleter {
+-    for (String resource : resources.names(type)) {
++    for (String resource : names) {
+diff --git a/domain/xmlassist/src/main/java/org/codirex/asm/domain/xmlassist/LibraryIndex.java b/domain/xmlassist/src/main/java/org/codirex/asm/domain/xmlassist/LibraryIndex.java
+index 309bbc8..27da249 100644
+--- a/domain/xmlassist/src/main/java/org/codirex/asm/domain/xmlassist/LibraryIndex.java
++++ b/domain/xmlassist/src/main/java/org/codirex/asm/domain/xmlassist/LibraryIndex.java
+@@ -39 +39,2 @@ public final class LibraryIndex {
+-          Collections.<String, String>emptyMap());
++          Collections.<String, String>emptyMap(),
++          ResourceIndex.empty());
+@@ -41,0 +43 @@ public final class LibraryIndex {
++  private final ResourceIndex resources;
+@@ -53 +55,2 @@ public final class LibraryIndex {
+-      Map<String, String> superOf) {
++      Map<String, String> superOf,
++      ResourceIndex resources) {
+@@ -54,0 +58 @@ public final class LibraryIndex {
++    this.resources = resources;
+@@ -72,0 +77,5 @@ public final class LibraryIndex {
++  /** The resources of the libraries (strings, colors, drawables, attrs...) by type. */
++  public ResourceIndex resources() {
++    return resources;
++  }
++
+@@ -129 +138,6 @@ public final class LibraryIndex {
+-            merged, libraryViews, sources, Collections.<String>emptySet(), Collections.<String, String>emptyMap())
++            merged,
++            libraryViews,
++            sources,
++            Collections.<String>emptySet(),
++            Collections.<String, String>emptyMap(),
++            ResourceIndex.ofFolders(resources))
+@@ -162 +176 @@ public final class LibraryIndex {
+-    return new LibraryIndex(attributes, libraryViews, sources, found, supers);
++    return new LibraryIndex(attributes, libraryViews, sources, found, supers, resources);
+diff --git a/domain/xmlassist/src/main/java/org/codirex/asm/domain/xmlassist/ResourceIndex.java b/domain/xmlassist/src/main/java/org/codirex/asm/domain/xmlassist/ResourceIndex.java
+index 45ce6b0..324fb82 100644
+--- a/domain/xmlassist/src/main/java/org/codirex/asm/domain/xmlassist/ResourceIndex.java
++++ b/domain/xmlassist/src/main/java/org/codirex/asm/domain/xmlassist/ResourceIndex.java
+@@ -53 +53 @@ public final class ResourceIndex {
+-      index.read(folder);
++      index.read(folder, true);
+@@ -57,0 +58,71 @@ public final class ResourceIndex {
++  /**
++   * The resources of the libraries of a module: the {@code res} folders of its AARs. Ids used inside
++   * library layouts are not read, since nobody refers to them.
++   */
++  public static ResourceIndex ofFolders(List<File> resourceFolders) {
++    ResourceIndex index = new ResourceIndex();
++    for (File folder : resourceFolders) {
++      index.read(folder, false);
++    }
++    return index;
++  }
++
++  /**
++   * The public resources of the framework, from the {@code public.xml} of an SDK platform: either
++   * {@code <public type= name=/>} or the {@code <public-group type=>} blocks of newer platforms.
++   */
++  public static ResourceIndex framework(InputStream in) throws IOException {
++    ResourceIndex index = new ResourceIndex();
++    try {
++      Document document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(in);
++      for (Node node = document.getDocumentElement().getFirstChild();
++          node != null;
++          node = node.getNextSibling()) {
++        if (!(node instanceof Element)) {
++          continue;
++        }
++        Element element = (Element) node;
++        if (element.getNodeName().equals("public")) {
++          index.addPublic(element, element.getAttribute("type"));
++        } else if (element.getNodeName().equals("public-group")) {
++          String type = element.getAttribute("type");
++          for (Node child = element.getFirstChild(); child != null; child = child.getNextSibling()) {
++            if (child instanceof Element && child.getNodeName().equals("public")) {
++              index.addPublic((Element) child, type);
++            }
++          }
++        }
++      }
++    } catch (Exception e) {
++      throw new IOException("not a valid public.xml", e);
++    }
++    return index;
++  }
++
++  private void addPublic(Element element, String type) {
++    String name = element.getAttribute("name");
++    if (!type.isEmpty() && !name.isEmpty()) {
++      add(type, name);
++    }
++  }
++
++  /** The names of this index and of another one together. */
++  public ResourceIndex plus(ResourceIndex other) {
++    ResourceIndex both = new ResourceIndex();
++    for (Map.Entry<String, TreeSet<String>> e : byType.entrySet()) {
++      for (String name : e.getValue()) {
++        both.add(e.getKey(), name);
++      }
++    }
++    for (Map.Entry<String, TreeSet<String>> e : other.byType.entrySet()) {
++      for (String name : e.getValue()) {
++        both.add(e.getKey(), name);
++      }
++    }
++    return both;
++  }
++
++  public boolean isEmpty() {
++    return byType.isEmpty();
++  }
++
+@@ -106 +177 @@ public final class ResourceIndex {
+-  private void read(File resourceFolder) {
++  private void read(File resourceFolder, boolean withIds) {
+@@ -138,0 +210 @@ public final class ResourceIndex {
++            && withIds
+diff --git a/domain/xmlassist/src/test/java/org/codirex/asm/domain/xmlassist/ReferenceCompletionTest.java b/domain/xmlassist/src/test/java/org/codirex/asm/domain/xmlassist/ReferenceCompletionTest.java
+new file mode 100644
+index 0000000..dc064b9
+--- /dev/null
++++ b/domain/xmlassist/src/test/java/org/codirex/asm/domain/xmlassist/ReferenceCompletionTest.java
+@@ -0,0 +1,140 @@
++package org.codirex.asm.domain.xmlassist;
++
++import static org.junit.Assert.assertEquals;
++import static org.junit.Assert.assertFalse;
++import static org.junit.Assert.assertTrue;
++
++import java.io.ByteArrayInputStream;
++import java.io.File;
++import java.io.IOException;
++import java.nio.charset.StandardCharsets;
++import java.nio.file.Files;
++import java.util.ArrayList;
++import java.util.List;
++import org.junit.Rule;
++import org.junit.Test;
++import org.junit.rules.TemporaryFolder;
++
++public class ReferenceCompletionTest {
++
++  @Rule public TemporaryFolder temp = new TemporaryFolder();
++
++  private static final String PUBLIC =
++      "<resources>\n"
++          + "  <public-group type=\"attr\" first-id=\"0x01010000\">\n"
++          + "    <public name=\"textColorPrimary\"/>\n"
++          + "    <public name=\"textSize\"/>\n"
++          + "  </public-group>\n"
++          + "  <public-group type=\"color\" first-id=\"0x0106000b\">\n"
++          + "    <public name=\"white\"/>\n"
++          + "    <public name=\"black\"/>\n"
++          + "  </public-group>\n"
++          + "  <public type=\"string\" name=\"ok\" id=\"0x01040000\"/>\n"
++          + "</resources>\n";
++
++  private static final String LIB_VALUES =
++      "<resources>\n"
++          + "  <attr name=\"colorPrimary\" format=\"color\"/>\n"
++          + "  <color name=\"material_blue\">#0000ff</color>\n"
++          + "  <string name=\"abc_search\">Search</string>\n"
++          + "</resources>\n";
++
++  private static final String ATTRS =
++      "<resources><declare-styleable name=\"TextView\">"
++          + "<attr name=\"text\" format=\"string\"/><attr name=\"textColor\" format=\"color\"/>"
++          + "<attr name=\"lines\" format=\"integer\"/>"
++          + "</declare-styleable></resources>";
++
++  private AndroidXmlCompleter cached;
++
++  private AndroidXmlCompleter completer() throws IOException {
++    if (cached == null) {
++      cached = build();
++    }
++    return cached;
++  }
++
++  private AndroidXmlCompleter build() throws IOException {
++    File res = new File(temp.getRoot(), "aar/res");
++    new File(res, "values").mkdirs();
++    new File(res, "drawable").mkdirs();
++    Files.write(new File(res, "values/values.xml").toPath(), LIB_VALUES.getBytes(StandardCharsets.UTF_8));
++    Files.write(new File(res, "drawable/ic_lib.xml").toPath(), "<vector/>".getBytes(StandardCharsets.UTF_8));
++    File module = temp.newFolder("app");
++    File asm = new File(module, ".asm");
++    asm.mkdirs();
++    Files.write(
++        new File(asm, "libs.txt").toPath(),
++        ("res " + res.getAbsolutePath() + "\n").getBytes(StandardCharsets.UTF_8));
++    LibraryIndex libraries = LibraryIndex.load(LibraryIndex.listOf(module));
++    ResourceIndex framework =
++        ResourceIndex.framework(new ByteArrayInputStream(PUBLIC.getBytes(StandardCharsets.UTF_8)));
++    AttrCatalog catalog =
++        AttrCatalog.parse(new ByteArrayInputStream(ATTRS.getBytes(StandardCharsets.UTF_8)));
++    return new AndroidXmlCompleter(catalog, ResourceIndex.empty(), libraries, framework);
++  }
++
++  private List<String> labels(String text) throws IOException {
++    List<String> out = new ArrayList<>();
++    for (AndroidXmlCompleter.Proposal p : completer().complete(text, text.length())) {
++      out.add(p.label());
++    }
++    return out;
++  }
++
++  @Test
++  public void frameworkPublicXmlReadsBothFormsOfPublic() throws IOException {
++    ResourceIndex framework =
++        ResourceIndex.framework(new ByteArrayInputStream(PUBLIC.getBytes(StandardCharsets.UTF_8)));
++    assertTrue(framework.names("attr").contains("textColorPrimary"));
++    assertTrue(framework.names("color").contains("white"));
++    assertTrue(framework.names("string").contains("ok"));
++  }
++
++  @Test
++  public void androidNamesAreProposedAfterTheTypeAndSlash() throws IOException {
++    assertEquals(
++        java.util.Arrays.asList("@android:color/black"),
++        labels("<TextView android:text=\"@android:color/bl"));
++  }
++
++  @Test
++  public void androidTypesAreProposedAfterTheColon() throws IOException {
++    List<String> labels = labels("<TextView android:text=\"@android:");
++    assertTrue(labels.contains("@android:color/"));
++    assertTrue(labels.contains("@android:string/"));
++  }
++
++  @Test
++  public void themeAttributesOfTheLibrariesAfterQuestionMarkAttr() throws IOException {
++    assertEquals(
++        java.util.Arrays.asList("?attr/colorPrimary"),
++        labels("<TextView android:text=\"?attr/colorP"));
++  }
++
++  @Test
++  public void themeAttributesOfTheFrameworkInBothForms() throws IOException {
++    assertTrue(labels("<TextView android:text=\"?android:attr/textC").contains("?android:attr/textColorPrimary"));
++    assertTrue(labels("<TextView android:text=\"?android:textC").contains("?android:textColorPrimary"));
++  }
++
++  @Test
++  public void questionMarkOffersTheThemeRoots() throws IOException {
++    List<String> labels = labels("<TextView android:text=\"?");
++    assertTrue(labels.contains("?attr/"));
++    assertTrue(labels.contains("?android:attr/"));
++    assertFalse(labels.contains("@string/"));
++  }
++
++  @Test
++  public void resourcesOfLibrariesAreProposed() throws IOException {
++    assertEquals(java.util.Arrays.asList("@color/material_blue"), labels("<TextView android:textColor=\"@color/mat"));
++    assertEquals(java.util.Arrays.asList("@string/abc_search"), labels("<TextView android:text=\"@string/abc"));
++    assertEquals(java.util.Arrays.asList("@drawable/ic_lib"), labels("<TextView android:text=\"@drawable/ic_"));
++  }
++
++  @Test
++  public void integerAndBooleanAttributesAcceptReferencesOnceTypingStarts() throws IOException {
++    assertTrue(labels("<TextView android:lines=\"?").contains("?attr/"));
++  }
++}
+diff --git a/feature/editor/src/main/java/org/codirex/asm/feature/editor/AndroidAttrs.java b/feature/editor/src/main/java/org/codirex/asm/feature/editor/AndroidAttrs.java
+index e6ab55e..040b128 100644
+--- a/feature/editor/src/main/java/org/codirex/asm/feature/editor/AndroidAttrs.java
++++ b/feature/editor/src/main/java/org/codirex/asm/feature/editor/AndroidAttrs.java
+@@ -8,0 +9 @@ import org.codirex.asm.domain.xmlassist.AttrCatalog;
++import org.codirex.asm.domain.xmlassist.ResourceIndex;
+@@ -18,0 +20 @@ final class AndroidAttrs {
++  private static ResourceIndex framework;
+@@ -22,5 +24,2 @@ final class AndroidAttrs {
+-  /** The catalog, or null if no platform is installed or its attrs.xml cannot be read. */
+-  static synchronized AttrCatalog get(File filesDirectory) {
+-    if (catalog != null) {
+-      return catalog;
+-    }
++  /** The values folder of the newest installed platform, or null. */
++  private static File valuesOf(File filesDirectory) {
+@@ -36 +35 @@ final class AndroidAttrs {
+-        File attrs = new File(platform, "data/res/values/attrs.xml");
++        File values = new File(platform, "data/res/values");
+@@ -43,2 +42,2 @@ final class AndroidAttrs {
+-        if (attrs.isFile() && api > bestApi) {
+-          best = attrs;
++        if (new File(values, "attrs.xml").isFile() && api > bestApi) {
++          best = values;
+@@ -49 +48,10 @@ final class AndroidAttrs {
+-    if (best == null) {
++    return best;
++  }
++
++  /** The catalog, or null if no platform is installed or its attrs.xml cannot be read. */
++  static synchronized AttrCatalog get(File filesDirectory) {
++    if (catalog != null) {
++      return catalog;
++    }
++    File values = valuesOf(filesDirectory);
++    if (values == null) {
+@@ -51,0 +60 @@ final class AndroidAttrs {
++    File best = new File(values, "attrs.xml");
+@@ -58,0 +68,25 @@ final class AndroidAttrs {
++
++  /**
++   * The public resources of the platform for {@code @android:} and {@code ?android:}; empty if no
++   * platform is installed or its public.xml cannot be read.
++   */
++  static synchronized ResourceIndex framework(File filesDirectory) {
++    if (framework != null) {
++      return framework;
++    }
++    File values = valuesOf(filesDirectory);
++    if (values == null) {
++      return ResourceIndex.empty();
++    }
++    File file = new File(values, "public.xml");
++    if (!file.isFile()) {
++      return ResourceIndex.empty();
++    }
++    try (InputStream in = new FileInputStream(file)) {
++      framework = ResourceIndex.framework(in);
++    } catch (IOException | RuntimeException e) {
++      Log.w(TAG, "cannot read " + file, e);
++      return ResourceIndex.empty();
++    }
++    return framework;
++  }
+diff --git a/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorFragment.java b/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorFragment.java
+index e5d0b97..27ad85a 100644
+--- a/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorFragment.java
++++ b/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorFragment.java
+@@ -1027 +1027,2 @@ public final class EditorFragment extends Fragment {
+-    for (AndroidXmlCompleter.Proposal p : new AndroidXmlCompleter(catalog, resourcesNow(), LibraryCache.get(projectDirectory, path))
++    for (AndroidXmlCompleter.Proposal p : new AndroidXmlCompleter(
++                catalog, resourcesNow(), LibraryCache.get(projectDirectory, path), AndroidAttrs.framework(filesDirectory))
