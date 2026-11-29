@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="problems_title">المشاكل</string>
+    <string name="problems_summary">%1$d أخطاء · %2$d تحذيرات</string>
+    <string name="problems_empty">لا توجد مشاكل</string>
+</resources>

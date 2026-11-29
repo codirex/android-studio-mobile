@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="problems_title">Problems</string>
+    <string name="problems_summary">%1$d errors · %2$d warnings</string>
+    <string name="problems_empty">No problems found</string>
+</resources>

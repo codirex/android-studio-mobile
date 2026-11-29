@@ -1,0 +1,307 @@
+diff --git a/app/src/main/java/org/codirex/asm/MainActivity.java b/app/src/main/java/org/codirex/asm/MainActivity.java
+index abb36df..3322302 100644
+--- a/app/src/main/java/org/codirex/asm/MainActivity.java
++++ b/app/src/main/java/org/codirex/asm/MainActivity.java
+@@ -45,18 +45,26 @@ public final class MainActivity extends AppCompatActivity
+         EditorNavigator,
+         ToolchainNavigator,
+         BuildNavigator,
++        ProblemsFragment.Host,
+         CommandPaletteFragment.Host {
+ 
+   private static final String TASK_BUILD = "build";
+ 
+   private ActivityMainBinding binding;
+ 
++  /** The problems of the open project, from the language servers and the last build. */
++  private final org.codirex.asm.domain.editor.ProblemBoard problems =
++      new org.codirex.asm.domain.editor.ProblemBoard();
++
++  private String problemsProject;
++
+   /** The tasks that are working now (a build, a Gradle sync); the toolbar runs while there is one. */
+   private final Set<String> busy = new HashSet<>();
+ 
+   @Override
+   protected void onCreate(Bundle savedInstanceState) {
+     super.onCreate(savedInstanceState);
++    problems.setListener(() -> runOnUiThread(this::problemsChanged));
+     binding = ActivityMainBinding.inflate(getLayoutInflater());
+     setContentView(binding.getRoot());
+     setSupportActionBar(binding.toolbar);
+@@ -184,6 +192,10 @@ public final class MainActivity extends AppCompatActivity
+ 
+   @Override
+   public void showProject(ProjectName name) {
++    if (!name.value().equals(problemsProject)) {
++      problems.clear();
++      problemsProject = name.value();
++    }
+     getSupportFragmentManager()
+         .beginTransaction()
+         .replace(R.id.container, WorkspaceFragment.newInstance(name))
+@@ -284,6 +296,82 @@ public final class MainActivity extends AppCompatActivity
+     }
+   }
+ 
++  @Override
++  public void reportProblems(
++      String relativePath, List<org.codirex.asm.domain.editor.Problem> found) {
++    problems.setFile(relativePath, found);
++  }
++
++  @Override
++  public void buildProblems(List<org.codirex.asm.domain.toolchain.BuildProblem> found) {
++    String root =
++        problemsProject == null
++            ? null
++            : new File(getFilesDir(), "projects/" + problemsProject).getPath() + "/";
++    List<org.codirex.asm.domain.editor.Problem> converted = new ArrayList<>();
++    for (org.codirex.asm.domain.toolchain.BuildProblem b : found) {
++      String path = b.file();
++      if (root != null && path.startsWith(root)) {
++        path = path.substring(root.length());
++      }
++      converted.add(
++          new org.codirex.asm.domain.editor.Problem(
++              b.severity() == org.codirex.asm.domain.toolchain.BuildProblem.Severity.ERROR
++                  ? org.codirex.asm.domain.editor.Problem.Severity.ERROR
++                  : org.codirex.asm.domain.editor.Problem.Severity.WARNING,
++              "Gradle",
++              path,
++              b.line(),
++              b.column(),
++              b.message()));
++    }
++    problems.setBuild(converted);
++  }
++
++  /** The board changed: the dock's badge and the Problems screen, when shown, follow. */
++  private void problemsChanged() {
++    WorkspaceFragment workspace = workspace();
++    if (workspace != null) {
++      workspace.setProblemCount(problems.badge());
++    }
++    Fragment current = getSupportFragmentManager().findFragmentById(R.id.container);
++    if (current instanceof ProblemsFragment) {
++      ((ProblemsFragment) current).refresh();
++    }
++  }
++
++  /** What the dock's badge shows now. */
++  int problemBadge() {
++    return problems.badge();
++  }
++
++  /** Shows the problems of the open project on their own screen. */
++  void showProblems() {
++    if (workspace() == null) {
++      return;
++    }
++    getSupportFragmentManager()
++        .beginTransaction()
++        .replace(R.id.container, new ProblemsFragment())
++        .addToBackStack(null)
++        .commit();
++  }
++
++  @Override
++  public org.codirex.asm.domain.editor.ProblemBoard problemBoard() {
++    return problems;
++  }
++
++  /** Goes back from the problems screen to the project and opens the file at the line. */
++  @Override
++  public void problemOpen(String relativePath, int line) {
++    getSupportFragmentManager().popBackStackImmediate();
++    WorkspaceFragment workspace = workspace();
++    if (workspace != null) {
++      workspace.openFile(relativePath, line);
++    }
++  }
++
+   @Override
+   public void buildRunning(boolean running) {
+     taskChanged(TASK_BUILD, running);
+@@ -511,6 +599,9 @@ public final class MainActivity extends AppCompatActivity
+                 workspace.info();
+               }
+             }));
++    items.add(
++        new PaletteItem(
++            getString(R.string.palette_problems), "", R.drawable.ic_dock_problems, this::showProblems));
+     items.add(
+         new PaletteItem(
+             getString(R.string.palette_gradle), "", R.drawable.ic_dock_build, this::showGradleTasks));
+diff --git a/app/src/main/java/org/codirex/asm/WorkspaceFragment.java b/app/src/main/java/org/codirex/asm/WorkspaceFragment.java
+index eb26cba..e93260f 100644
+--- a/app/src/main/java/org/codirex/asm/WorkspaceFragment.java
++++ b/app/src/main/java/org/codirex/asm/WorkspaceFragment.java
+@@ -66,6 +66,8 @@ public final class WorkspaceFragment extends Fragment {
+     binding.dockBuild.setOnClickListener(
+         v -> ((MainActivity) requireActivity()).showGradleTasks());
+     binding.dockTerminal.setOnClickListener(v -> ((MainActivity) requireActivity()).showTerminal());
++    binding.dockProblems.setOnClickListener(v -> ((MainActivity) requireActivity()).showProblems());
++    setProblemCount(((MainActivity) requireActivity()).problemBadge());
+     // The dock gives its room back to the code while the keyboard is open.
+     keyboardListener =
+         () -> {
+@@ -150,6 +152,15 @@ public final class WorkspaceFragment extends Fragment {
+     }
+   }
+ 
++  /** The dock's Problems item shows how many errors and warnings there are. */
++  void setProblemCount(int count) {
++    if (binding == null) {
++      return;
++    }
++    binding.dockProblems.setText(
++        count > 0 ? getString(R.string.dock_problems_count, count) : getString(R.string.dock_problems));
++  }
++
+   /** Shows the file tree. */
+   void showFiles() {
+     binding.drawer.openDrawer(GravityCompat.START);
+diff --git a/app/src/main/res/layout/fragment_workspace.xml b/app/src/main/res/layout/fragment_workspace.xml
+index 9ecd91b..cbfc151 100644
+--- a/app/src/main/res/layout/fragment_workspace.xml
++++ b/app/src/main/res/layout/fragment_workspace.xml
+@@ -55,6 +55,12 @@
+             style="@style/Widget.Asm.DockItem"
+             android:drawableTop="@drawable/ic_dock_terminal"
+             android:text="@string/dock_terminal" />
++
++        <TextView
++            android:id="@+id/dock_problems"
++            style="@style/Widget.Asm.DockItem"
++            android:drawableTop="@drawable/ic_dock_problems"
++            android:text="@string/dock_problems" />
+     </LinearLayout>
+ 
+ </LinearLayout>
+diff --git a/app/src/main/res/values-ar/strings_dock.xml b/app/src/main/res/values-ar/strings_dock.xml
+index d88d325..7e3022a 100644
+--- a/app/src/main/res/values-ar/strings_dock.xml
++++ b/app/src/main/res/values-ar/strings_dock.xml
+@@ -3,4 +3,6 @@
+     <string name="dock_files">الملفات</string>
+     <string name="dock_build">بناء</string>
+     <string name="dock_terminal">الطرفية</string>
++    <string name="dock_problems">المشاكل</string>
++    <string name="dock_problems_count">المشاكل %1$d</string>
+ </resources>
+diff --git a/app/src/main/res/values-ar/strings_palette.xml b/app/src/main/res/values-ar/strings_palette.xml
+index 9fe4150..24000f8 100644
+--- a/app/src/main/res/values-ar/strings_palette.xml
++++ b/app/src/main/res/values-ar/strings_palette.xml
+@@ -13,6 +13,7 @@
+     <string name="palette_definition">الانتقال إلى التعريف</string>
+     <string name="palette_info">عرض المعلومات</string>
+     <string name="palette_gradle">تشغيل مهمة Gradle…</string>
++    <string name="palette_problems">عرض المشاكل</string>
+     <string name="palette_terminal">فتح الطرفية</string>
+     <string name="palette_files">إظهار شجرة الملفات</string>
+     <string name="palette_sdk">Android SDK</string>
+diff --git a/app/src/main/res/values/strings_dock.xml b/app/src/main/res/values/strings_dock.xml
+index b2b3aa8..72b9847 100644
+--- a/app/src/main/res/values/strings_dock.xml
++++ b/app/src/main/res/values/strings_dock.xml
+@@ -3,4 +3,6 @@
+     <string name="dock_files">Files</string>
+     <string name="dock_build">Build</string>
+     <string name="dock_terminal">Terminal</string>
++    <string name="dock_problems">Problems</string>
++    <string name="dock_problems_count">Problems %1$d</string>
+ </resources>
+diff --git a/app/src/main/res/values/strings_palette.xml b/app/src/main/res/values/strings_palette.xml
+index 5c2ac5a..c60eaa7 100644
+--- a/app/src/main/res/values/strings_palette.xml
++++ b/app/src/main/res/values/strings_palette.xml
+@@ -13,6 +13,7 @@
+     <string name="palette_definition">Go to definition</string>
+     <string name="palette_info">Show info</string>
+     <string name="palette_gradle">Run Gradle task…</string>
++    <string name="palette_problems">Show problems</string>
+     <string name="palette_terminal">Open terminal</string>
+     <string name="palette_files">Show file tree</string>
+     <string name="palette_sdk">Android SDK</string>
+diff --git a/feature/build/src/main/java/org/codirex/asm/feature/build/BuildFragment.java b/feature/build/src/main/java/org/codirex/asm/feature/build/BuildFragment.java
+index c59e674..aafb8ba 100644
+--- a/feature/build/src/main/java/org/codirex/asm/feature/build/BuildFragment.java
++++ b/feature/build/src/main/java/org/codirex/asm/feature/build/BuildFragment.java
+@@ -84,6 +84,7 @@ public final class BuildFragment extends Fragment {
+     BuildReport report = state.report();
+     boolean running = !state.isFinished();
+     ((BuildNavigator) requireActivity()).buildRunning(running);
++    ((BuildNavigator) requireActivity()).buildProblems(report.problems());
+     binding.progress.setVisibility(running ? View.VISIBLE : View.GONE);
+     binding.stop.setVisibility(running ? View.VISIBLE : View.GONE);
+ 
+diff --git a/feature/build/src/main/java/org/codirex/asm/feature/build/BuildNavigator.java b/feature/build/src/main/java/org/codirex/asm/feature/build/BuildNavigator.java
+index 3092c17..1039171 100644
+--- a/feature/build/src/main/java/org/codirex/asm/feature/build/BuildNavigator.java
++++ b/feature/build/src/main/java/org/codirex/asm/feature/build/BuildNavigator.java
+@@ -13,4 +13,7 @@ public interface BuildNavigator {
+ 
+   /** The build of the screen started or ended (the toolbar shows it and turns Run into Stop). */
+   void buildRunning(boolean running);
++
++  /** The compiler's errors and warnings of the build so far; replaces the earlier ones. */
++  void buildProblems(java.util.List<org.codirex.asm.domain.toolchain.BuildProblem> problems);
+ }
+diff --git a/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorFragment.java b/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorFragment.java
+index f20b9ab..4530dd9 100644
+--- a/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorFragment.java
++++ b/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorFragment.java
+@@ -385,7 +385,34 @@ public final class EditorFragment extends Fragment {
+     }
+   }
+ 
++  /** Tells the host about the problems of a file, wherever it is shown (or not shown at all). */
++  private void publishProblems(String uri, List<Diagnostic> found) {
++    String prefix = uriOf("");
++    String relative = uri.startsWith(prefix) ? uri.substring(prefix.length()) : null;
++    if (relative == null || relative.isEmpty() || !(getActivity() instanceof EditorNavigator)) {
++      return;
++    }
++    while (relative.startsWith("/")) {
++      relative = relative.substring(1);
++    }
++    String source = relative.endsWith(".xml") ? "XML" : "Java";
++    List<org.codirex.asm.domain.editor.Problem> problems = new ArrayList<>();
++    for (Diagnostic d : found) {
++      org.codirex.asm.domain.editor.Problem.Severity severity =
++          d.severity() == Diagnostic.ERROR
++              ? org.codirex.asm.domain.editor.Problem.Severity.ERROR
++              : d.severity() == Diagnostic.WARNING
++                  ? org.codirex.asm.domain.editor.Problem.Severity.WARNING
++                  : org.codirex.asm.domain.editor.Problem.Severity.INFO;
++      problems.add(
++          new org.codirex.asm.domain.editor.Problem(
++              severity, source, relative, d.startLine() + 1, d.startCharacter() + 1, d.message()));
++    }
++    ((EditorNavigator) getActivity()).reportProblems(relative, problems);
++  }
++
+   private void onServerDiagnostics(String uri, List<Diagnostic> found) {
++    publishProblems(uri, found);
+     if (binding == null || currentPath == null || !uri.equals(uriOf(currentPath))) {
+       return;
+     }
+diff --git a/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorNavigator.java b/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorNavigator.java
+index 1e22592..5c4c526 100644
+--- a/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorNavigator.java
++++ b/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorNavigator.java
+@@ -20,4 +20,12 @@ public interface EditorNavigator {
+ 
+   /** A background task of the editor (the Gradle sync) started or ended; the toolbar shows it. */
+   void taskChanged(String task, boolean running);
++
++  /**
++   * A language server reported the problems of a file (an empty list: none left). The host shows
++   * them with the others of the project.
++   *
++   * @param relativePath the file, relative to the project
++   */
++  void reportProblems(String relativePath, java.util.List<org.codirex.asm.domain.editor.Problem> problems);
+ }
