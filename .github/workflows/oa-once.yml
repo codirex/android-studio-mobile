@@ -1,0 +1,21 @@
+name: oa-once
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply the patch
+        run: |
+          echo "6108ff817caa52d79aaf4c8e52b13966260ade424f6e720e77c837eed5c62b15  tools/oa.patch" | sha256sum -c -
+          git apply --unidiff-zero tools/oa.patch
+          rm tools/oa.patch
+      - name: Commit
+        run: |
+          git config user.name asm-bot
+          git config user.email asm-bot@users.noreply.github.com
+          git add -A
+          git commit -m "feat: override completion from class files, file tree drag fix" -m "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>" -m "Claude-Session: https://claude.ai/code/session_01F7fjto5o3b3MMLCyXNFeJr"
+          git push
