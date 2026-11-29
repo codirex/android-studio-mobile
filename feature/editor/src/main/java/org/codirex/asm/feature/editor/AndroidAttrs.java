@@ -78,16 +78,16 @@ final class AndroidAttrs {
     if (values == null) {
       return ResourceIndex.empty();
     }
-    File file = new File(values, "public.xml");
-    if (!file.isFile()) {
-      return ResourceIndex.empty();
+    ResourceIndex found = ResourceIndex.frameworkFolder(values);
+    StringBuilder summary = new StringBuilder();
+    for (String type : found.types()) {
+      summary.append(type).append('=').append(found.names(type).size()).append(' ');
     }
-    try (InputStream in = new FileInputStream(file)) {
-      framework = ResourceIndex.framework(in);
-    } catch (IOException | RuntimeException e) {
-      Log.w(TAG, "cannot read " + file, e);
-      return ResourceIndex.empty();
+    Log.i(TAG, "framework resources of " + values + ": " + summary);
+    if (found.isEmpty()) {
+      return found;
     }
+    framework = found;
     return framework;
   }
 }

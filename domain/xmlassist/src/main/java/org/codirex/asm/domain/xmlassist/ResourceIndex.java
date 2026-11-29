@@ -73,6 +73,11 @@ public final class ResourceIndex {
    */
   public static ResourceIndex framework(InputStream in) throws IOException {
     ResourceIndex index = new ResourceIndex();
+    index.readPublic(in);
+    return index;
+  }
+
+  private void readPublic(InputStream in) throws IOException {
     try {
       Document document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(in);
       for (Node node = document.getDocumentElement().getFirstChild();
@@ -82,19 +87,58 @@ public final class ResourceIndex {
           continue;
         }
         Element element = (Element) node;
-        if (element.getNodeName().equals("public")) {
-          index.addPublic(element, element.getAttribute("type"));
-        } else if (element.getNodeName().equals("public-group")) {
+        String tag = element.getNodeName();
+        if (tag.equals("public")) {
+          addPublic(element, element.getAttribute("type"));
+        } else if (tag.equals("public-group") || tag.startsWith("staging-public-group")) {
           String type = element.getAttribute("type");
           for (Node child = element.getFirstChild(); child != null; child = child.getNextSibling()) {
             if (child instanceof Element && child.getNodeName().equals("public")) {
-              index.addPublic((Element) child, type);
+              addPublic((Element) child, type);
             }
           }
         }
       }
+    } catch (IOException e) {
+      throw e;
     } catch (Exception e) {
       throw new IOException("not a valid public.xml", e);
+    }
+  }
+
+  /**
+   * The framework resources of an SDK platform, from its {@code data/res/values} folder: every
+   * {@code public*.xml} there (the public names are split over several files on newer platforms),
+   * and for a type that none of them lists, the names declared in the values files.
+   */
+  public static ResourceIndex frameworkFolder(File values) {
+    ResourceIndex index = new ResourceIndex();
+    File[] files = values.listFiles();
+    if (files == null) {
+      return index;
+    }
+    Arrays.sort(files);
+    for (File file : files) {
+      String name = file.getName();
+      if (name.startsWith("public") && name.endsWith(".xml")) {
+        try (InputStream in = new FileInputStream(file)) {
+          index.readPublic(in);
+        } catch (IOException | RuntimeException e) {
+          // One unreadable file leaves its names out.
+        }
+      }
+    }
+    ResourceIndex declared = new ResourceIndex();
+    for (File file : files) {
+      String name = file.getName();
+      if (name.endsWith(".xml") && !name.startsWith("public") && !name.startsWith("attrs")) {
+        declared.readValues(file);
+      }
+    }
+    for (Map.Entry<String, TreeSet<String>> e : declared.byType.entrySet()) {
+      if (!index.byType.containsKey(e.getKey())) {
+        index.byType.put(e.getKey(), e.getValue());
+      }
     }
     return index;
   }
