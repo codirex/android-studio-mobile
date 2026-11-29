@@ -50,9 +50,80 @@ public final class ResourceIndex {
     List<File> resources = new ArrayList<>();
     findResourceFolders(root, 0, resources);
     for (File folder : resources) {
-      index.read(folder);
+      index.read(folder, true);
     }
     return index;
+  }
+
+  /**
+   * The resources of the libraries of a module: the {@code res} folders of its AARs. Ids used inside
+   * library layouts are not read, since nobody refers to them.
+   */
+  public static ResourceIndex ofFolders(List<File> resourceFolders) {
+    ResourceIndex index = new ResourceIndex();
+    for (File folder : resourceFolders) {
+      index.read(folder, false);
+    }
+    return index;
+  }
+
+  /**
+   * The public resources of the framework, from the {@code public.xml} of an SDK platform: either
+   * {@code <public type= name=/>} or the {@code <public-group type=>} blocks of newer platforms.
+   */
+  public static ResourceIndex framework(InputStream in) throws IOException {
+    ResourceIndex index = new ResourceIndex();
+    try {
+      Document document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(in);
+      for (Node node = document.getDocumentElement().getFirstChild();
+          node != null;
+          node = node.getNextSibling()) {
+        if (!(node instanceof Element)) {
+          continue;
+        }
+        Element element = (Element) node;
+        if (element.getNodeName().equals("public")) {
+          index.addPublic(element, element.getAttribute("type"));
+        } else if (element.getNodeName().equals("public-group")) {
+          String type = element.getAttribute("type");
+          for (Node child = element.getFirstChild(); child != null; child = child.getNextSibling()) {
+            if (child instanceof Element && child.getNodeName().equals("public")) {
+              index.addPublic((Element) child, type);
+            }
+          }
+        }
+      }
+    } catch (Exception e) {
+      throw new IOException("not a valid public.xml", e);
+    }
+    return index;
+  }
+
+  private void addPublic(Element element, String type) {
+    String name = element.getAttribute("name");
+    if (!type.isEmpty() && !name.isEmpty()) {
+      add(type, name);
+    }
+  }
+
+  /** The names of this index and of another one together. */
+  public ResourceIndex plus(ResourceIndex other) {
+    ResourceIndex both = new ResourceIndex();
+    for (Map.Entry<String, TreeSet<String>> e : byType.entrySet()) {
+      for (String name : e.getValue()) {
+        both.add(e.getKey(), name);
+      }
+    }
+    for (Map.Entry<String, TreeSet<String>> e : other.byType.entrySet()) {
+      for (String name : e.getValue()) {
+        both.add(e.getKey(), name);
+      }
+    }
+    return both;
+  }
+
+  public boolean isEmpty() {
+    return byType.isEmpty();
   }
 
   /** The types that have at least one name, sorted. */
@@ -103,7 +174,7 @@ public final class ResourceIndex {
     }
   }
 
-  private void read(File resourceFolder) {
+  private void read(File resourceFolder, boolean withIds) {
     File[] folders = resourceFolder.listFiles();
     if (folders == null) {
       return;
@@ -136,6 +207,7 @@ public final class ResourceIndex {
         }
         add(type, fileName.substring(0, dot));
         if (fileName.endsWith(".xml")
+            && withIds
             && (type.equals("layout") || type.equals("menu") || type.equals("navigation"))) {
           readIds(file);
         }

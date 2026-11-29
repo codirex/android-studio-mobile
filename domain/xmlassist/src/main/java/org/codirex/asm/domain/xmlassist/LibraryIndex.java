@@ -36,9 +36,11 @@ public final class LibraryIndex {
           Collections.<String>emptySet(),
           Collections.<File>emptyList(),
           Collections.<String>emptySet(),
-          Collections.<String, String>emptyMap());
+          Collections.<String, String>emptyMap(),
+          ResourceIndex.empty());
 
   private final AttrCatalog attributes;
+  private final ResourceIndex resources;
   private final Set<String> libraryViews;
   private final List<File> sources;
   private final Set<String> projectViews;
@@ -50,8 +52,10 @@ public final class LibraryIndex {
       Set<String> libraryViews,
       List<File> sources,
       Set<String> projectViews,
-      Map<String, String> superOf) {
+      Map<String, String> superOf,
+      ResourceIndex resources) {
     this.attributes = attributes;
+    this.resources = resources;
     this.libraryViews = libraryViews;
     this.sources = sources;
     this.projectViews = projectViews;
@@ -68,6 +72,11 @@ public final class LibraryIndex {
   /** The attributes of the libraries. */
   public AttrCatalog attributes() {
     return attributes;
+  }
+
+  /** The resources of the libraries (strings, colors, drawables, attrs...) by type. */
+  public ResourceIndex resources() {
+    return resources;
   }
 
   /** The fully qualified names of the views of the libraries and of the project, sorted. */
@@ -126,7 +135,12 @@ public final class LibraryIndex {
     AttrCatalog merged = AttrCatalog.merge(catalogs);
     Set<String> libraryViews = findViews(merged, jars);
     return new LibraryIndex(
-            merged, libraryViews, sources, Collections.<String>emptySet(), Collections.<String, String>emptyMap())
+            merged,
+            libraryViews,
+            sources,
+            Collections.<String>emptySet(),
+            Collections.<String, String>emptyMap(),
+            ResourceIndex.ofFolders(resources))
         .refreshSources();
   }
 
@@ -159,7 +173,7 @@ public final class LibraryIndex {
         current = parent;
       }
     }
-    return new LibraryIndex(attributes, libraryViews, sources, found, supers);
+    return new LibraryIndex(attributes, libraryViews, sources, found, supers, resources);
   }
 
   /** {@code MaterialButton} and {@code AppCompatButton} are flavours of {@code Button}. */

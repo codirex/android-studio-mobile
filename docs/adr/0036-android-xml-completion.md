@@ -33,3 +33,14 @@ that layouts use. Value completion offers `@type/` roots and, after the slash, t
 attribute that accepts a reference, string, color or dimension. The editor reads the index again when
 it is five seconds old; only `src/main/res` folders of the project count, not libraries or the
 framework (`@android:`).
+
+## Addendum: references to theme attributes, the framework and libraries
+
+- `?attr/name`, `?android:attr/name` and `?android:name` are proposed for any attribute that takes a
+  reference, color, string or dimension (and for integer, boolean, float and fraction once a `?` or
+  `@` is typed).
+- `@android:type/name` and `?android:` names come from the `public.xml` of the installed platform
+  (`ResourceIndex.framework`, both `<public>` and `<public-group>`).
+- Resources of the libraries (`@string/abc_...`, `@color/material_...`, drawables, `?attr/colorPrimary`)
+  come from the `res` folders of the AARs listed in `libs.txt` (`LibraryIndex.resources()`), merged with
+  the project's own.

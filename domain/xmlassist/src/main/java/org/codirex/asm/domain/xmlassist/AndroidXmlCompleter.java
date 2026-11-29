@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * Proposes what fits at the caret of an Android layout file: view tags, {@code android:}
@@ -58,6 +59,7 @@ public final class AndroidXmlCompleter {
   private final AttrCatalog catalog;
   private final ResourceIndex resources;
   private final LibraryIndex libraries;
+  private final ResourceIndex framework;
 
   public AndroidXmlCompleter(AttrCatalog catalog) {
     this(catalog, ResourceIndex.empty());
@@ -69,6 +71,13 @@ public final class AndroidXmlCompleter {
 
   public AndroidXmlCompleter(
       AttrCatalog catalog, ResourceIndex resources, LibraryIndex libraries) {
+    this(catalog, resources, libraries, ResourceIndex.empty());
+  }
+
+  /** @param framework the public resources of the platform, for {@code @android:} and {@code ?android:} */
+  public AndroidXmlCompleter(
+      AttrCatalog catalog, ResourceIndex resources, LibraryIndex libraries, ResourceIndex framework) {
+    this.framework = Objects.requireNonNull(framework, "framework");
     this.catalog = Objects.requireNonNull(catalog, "catalog");
     this.resources = Objects.requireNonNull(resources, "resources");
     this.libraries = Objects.requireNonNull(libraries, "libraries");
@@ -303,7 +312,15 @@ public final class AndroidXmlCompleter {
             || def.formats().contains("color")
             || def.formats().contains("string")
             || def.formats().contains("dimension");
-    if (!flag && accepts && (token.isEmpty() || token.startsWith("@"))) {
+    boolean themed =
+        !token.isEmpty()
+            && (def.formats().contains("integer")
+                || def.formats().contains("boolean")
+                || def.formats().contains("float")
+                || def.formats().contains("fraction"));
+    if (!flag
+        && (accepts || themed)
+        && (token.isEmpty() || token.startsWith("@") || token.startsWith("?"))) {
       references(token, name, context.quoted(), out);
     }
     return out;
@@ -313,28 +330,58 @@ public final class AndroidXmlCompleter {
     return new Proposal(text, attribute, quoted ? text : "\"" + text + "\"", replace);
   }
 
-  /** {@code @type/} roots before the slash, the names of the project's resources after it. */
+  /**
+   * {@code @type/} and {@code ?attr/} roots before the slash, the names after it: those of the
+   * project and its libraries, and for {@code @android:} and {@code ?android:} those of the platform.
+   */
   private void references(String token, String attribute, boolean quoted, List<Proposal> out) {
+    boolean theme = token.startsWith("?");
+    String lower = token.toLowerCase(Locale.ROOT);
     int slash = token.indexOf('/');
     if (slash < 0) {
-      Set<String> roots = new LinkedHashSet<>(REFERENCES);
-      for (String type : resources.types()) {
-        roots.add("@" + type + "/");
+      Set<String> roots = new LinkedHashSet<>();
+      if (!theme) {
+        roots.addAll(REFERENCES);
+        for (String type : resources.types()) {
+          roots.add("@" + type + "/");
+        }
+        for (String type : libraries.resources().types()) {
+          roots.add("@" + type + "/");
+        }
+        for (String type : framework.types()) {
+          roots.add("@android:" + type + "/");
+        }
       }
+      roots.add("?attr/");
+      roots.add("?android:attr/");
       for (String root : roots) {
-        if (root.toLowerCase(Locale.ROOT).startsWith(token.toLowerCase(Locale.ROOT))) {
+        if (root.toLowerCase(Locale.ROOT).startsWith(lower)) {
           out.add(value(root, attribute, quoted, token.length()));
+        }
+      }
+      if (lower.startsWith("?android:") && !lower.startsWith("?android:attr/")) {
+        String typed = lower.substring("?android:".length());
+        for (String name : framework.names("attr")) {
+          if (name.toLowerCase(Locale.ROOT).startsWith(typed)) {
+            out.add(value("?android:" + name, "attr", quoted, token.length()));
+          }
         }
       }
       return;
     }
     String head = token.substring(0, slash + 1);
     String type = token.substring(token.startsWith("@+") ? 2 : 1, slash);
-    if (type.indexOf(':') >= 0) {
+    Set<String> names;
+    if (type.startsWith("android:")) {
+      names = framework.names(type.substring("android:".length()));
+    } else if (type.indexOf(':') >= 0) {
       return;
+    } else {
+      names = new TreeSet<>(resources.names(type));
+      names.addAll(libraries.resources().names(type));
     }
     String typed = token.substring(slash + 1).toLowerCase(Locale.ROOT);
-    for (String resource : resources.names(type)) {
+    for (String resource : names) {
       if (resource.toLowerCase(Locale.ROOT).startsWith(typed)) {
         out.add(value(head + resource, type, quoted, token.length()));
       }

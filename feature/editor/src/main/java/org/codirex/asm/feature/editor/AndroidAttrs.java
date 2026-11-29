@@ -6,6 +6,7 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import org.codirex.asm.domain.xmlassist.AttrCatalog;
+import org.codirex.asm.domain.xmlassist.ResourceIndex;
 
 /**
  * The attributes of the Android framework, read once from the newest SDK platform that is installed
@@ -16,14 +17,12 @@ final class AndroidAttrs {
 
   private static final String TAG = "AndroidAttrs";
   private static AttrCatalog catalog;
+  private static ResourceIndex framework;
 
   private AndroidAttrs() {}
 
-  /** The catalog, or null if no platform is installed or its attrs.xml cannot be read. */
-  static synchronized AttrCatalog get(File filesDirectory) {
-    if (catalog != null) {
-      return catalog;
-    }
+  /** The values folder of the newest installed platform, or null. */
+  private static File valuesOf(File filesDirectory) {
     File best = null;
     int bestApi = -1;
     File[] platforms = new File(filesDirectory, "sdk/platforms").listFiles();
@@ -33,27 +32,62 @@ final class AndroidAttrs {
         if (!name.startsWith("android-")) {
           continue;
         }
-        File attrs = new File(platform, "data/res/values/attrs.xml");
+        File values = new File(platform, "data/res/values");
         int api;
         try {
           api = Integer.parseInt(name.substring("android-".length()));
         } catch (NumberFormatException e) {
           continue;
         }
-        if (attrs.isFile() && api > bestApi) {
-          best = attrs;
+        if (new File(values, "attrs.xml").isFile() && api > bestApi) {
+          best = values;
           bestApi = api;
         }
       }
     }
-    if (best == null) {
+    return best;
+  }
+
+  /** The catalog, or null if no platform is installed or its attrs.xml cannot be read. */
+  static synchronized AttrCatalog get(File filesDirectory) {
+    if (catalog != null) {
+      return catalog;
+    }
+    File values = valuesOf(filesDirectory);
+    if (values == null) {
       return null;
     }
+    File best = new File(values, "attrs.xml");
     try (InputStream in = new FileInputStream(best)) {
       catalog = AttrCatalog.parse(in);
     } catch (IOException | RuntimeException e) {
       Log.w(TAG, "cannot read " + best, e);
     }
     return catalog;
+  }
+
+  /**
+   * The public resources of the platform for {@code @android:} and {@code ?android:}; empty if no
+   * platform is installed or its public.xml cannot be read.
+   */
+  static synchronized ResourceIndex framework(File filesDirectory) {
+    if (framework != null) {
+      return framework;
+    }
+    File values = valuesOf(filesDirectory);
+    if (values == null) {
+      return ResourceIndex.empty();
+    }
+    File file = new File(values, "public.xml");
+    if (!file.isFile()) {
+      return ResourceIndex.empty();
+    }
+    try (InputStream in = new FileInputStream(file)) {
+      framework = ResourceIndex.framework(in);
+    } catch (IOException | RuntimeException e) {
+      Log.w(TAG, "cannot read " + file, e);
+      return ResourceIndex.empty();
+    }
+    return framework;
   }
 }
