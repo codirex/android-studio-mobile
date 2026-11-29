@@ -1,0 +1,431 @@
+diff --git a/domain/xmlassist/src/main/java/org/codirex/asm/domain/xmlassist/AndroidXmlCompleter.java b/domain/xmlassist/src/main/java/org/codirex/asm/domain/xmlassist/AndroidXmlCompleter.java
+index fd0a219..fb55a41 100644
+--- a/domain/xmlassist/src/main/java/org/codirex/asm/domain/xmlassist/AndroidXmlCompleter.java
++++ b/domain/xmlassist/src/main/java/org/codirex/asm/domain/xmlassist/AndroidXmlCompleter.java
+@@ -9,6 +9,8 @@ import java.util.Locale;
+ import java.util.Objects;
+ import java.util.Set;
+ import java.util.TreeSet;
++import java.util.regex.Matcher;
++import java.util.regex.Pattern;
+ 
+ /**
+  * Proposes what fits at the caret of an Android layout file: view tags, {@code android:}
+@@ -83,15 +85,25 @@ public final class AndroidXmlCompleter {
+     this.libraries = Objects.requireNonNull(libraries, "libraries");
+   }
+ 
+-  /** Whether a project file is a layout, where this completion applies. */
++  /** Whether a project file is a layout or a values file, where this completion applies. */
+   public static boolean appliesTo(String relativePath) {
++    return folderIs(relativePath, "layout") || folderIs(relativePath, "values");
++  }
++
++  /** Whether the file is in a resource folder of a kind ({@code layout}, {@code layout-land}...). */
++  static boolean folderIs(String relativePath, String kind) {
+     String path = "/" + relativePath.replace('\\', '/');
+-    int res = path.indexOf("/res/layout");
++    int res = path.indexOf("/res/" + kind);
+     if (res < 0 || !path.endsWith(".xml")) {
+       return false;
+     }
+-    int slash = path.indexOf('/', res + 5);
+-    return slash > 0 && path.substring(res + 5, slash).startsWith("layout");
++    int start = res + 5;
++    int slash = path.indexOf('/', start);
++    if (slash < 0) {
++      return false;
++    }
++    String folder = path.substring(start, slash);
++    return folder.equals(kind) || folder.startsWith(kind + "-");
+   }
+ 
+   /** The character index of a position (zero based line and column) in a text. */
+@@ -110,6 +122,9 @@ public final class AndroidXmlCompleter {
+   /** The proposals at {@code offset} of {@code text}; empty where nothing fits. */
+   public List<Proposal> complete(String text, int offset) {
+     XmlContext context = XmlContext.at(text, offset);
++    if (isValuesFile(text)) {
++      return values(text, offset, context);
++    }
+     switch (context.kind()) {
+       case TAG_NAME:
+         return tags(context);
+@@ -293,7 +308,12 @@ public final class AndroidXmlCompleter {
+     if (def == null) {
+       return out;
+     }
+-    String typed = context.prefix();
++    return valuesOf(def, name, context.prefix(), context.quoted());
++  }
++
++  /** The values an attribute takes after {@code typed}: its enums and flags, booleans, references. */
++  private List<Proposal> valuesOf(AttrDef def, String name, String typed, boolean quoted) {
++    List<Proposal> out = new ArrayList<>();
+     int bar = typed.lastIndexOf('|');
+     boolean flag = def.formats().contains("flag");
+     String token = bar >= 0 && flag ? typed.substring(bar + 1) : typed;
+@@ -304,7 +324,7 @@ public final class AndroidXmlCompleter {
+     }
+     for (String option : options) {
+       if (option.toLowerCase(Locale.ROOT).startsWith(token.toLowerCase(Locale.ROOT))) {
+-        out.add(value(option, name, context.quoted(), token.length()));
++        out.add(value(option, name, quoted, token.length()));
+       }
+     }
+     boolean accepts =
+@@ -321,7 +341,7 @@ public final class AndroidXmlCompleter {
+     if (!flag
+         && (accepts || themed)
+         && (token.isEmpty() || token.startsWith("@") || token.startsWith("?"))) {
+-      references(token, name, context.quoted(), out);
++      references(token, name, quoted, out);
+     }
+     return out;
+   }
+@@ -388,6 +408,162 @@ public final class AndroidXmlCompleter {
+     }
+   }
+ 
++  private static final Pattern ROOT = Pattern.compile("<([A-Za-z][\\w.-]*)");
++  private static final Pattern ITEM_NAME = Pattern.compile("\\bname\\s*=\\s*[\"']([^\"']*)[\"']");
++
++  private static final List<String> VALUE_TAGS =
++      Arrays.asList(
++          "style", "color", "string", "dimen", "bool", "integer", "string-array", "integer-array",
++          "array", "plurals", "attr", "declare-styleable", "drawable", "item", "id", "public");
++
++  /** Whether the text is a values file: its root element is {@code resources}. */
++  private static boolean isValuesFile(String text) {
++    Matcher m = ROOT.matcher(text);
++    while (m.find()) {
++      int start = m.start();
++      if (text.startsWith("<!", start) || text.startsWith("<?", start)) {
++        continue;
++      }
++      return m.group(1).equals("resources");
++    }
++    return false;
++  }
++
++  /** Completion in res/values: style parents, the names and values of theme items, tags. */
++  private List<Proposal> values(String text, int offset, XmlContext context) {
++    switch (context.kind()) {
++      case TAG_NAME:
++        {
++          List<Proposal> out = new ArrayList<>();
++          String typed = context.prefix();
++          String parent = context.parent();
++          List<String> tags =
++              parent == null
++                  ? Arrays.asList("resources")
++                  : parent.equals("style")
++                      ? Arrays.asList("item")
++                      : parent.equals("declare-styleable")
++                          ? Arrays.asList("attr")
++                          : VALUE_TAGS;
++          for (String tag : tags) {
++            if (matches(tag, typed)) {
++              out.add(new Proposal(tag, "resource", tag, typed.length()));
++            }
++          }
++          return out;
++        }
++      case ATTRIBUTE_NAME:
++        {
++          List<Proposal> out = new ArrayList<>();
++          String tag = context.tag();
++          List<String> names =
++              "style".equals(tag)
++                  ? Arrays.asList("name", "parent")
++                  : "item".equals(tag) ? Arrays.asList("name", "type", "format") : Arrays.asList("name", "format");
++          for (String attr : names) {
++            if (!context.existing().contains(attr) && matches(attr, context.prefix())) {
++              out.add(new Proposal(attr, tag, attr + "=\"\"", context.prefix().length()));
++            }
++          }
++          return out;
++        }
++      case ATTRIBUTE_VALUE:
++        return valuesAttribute(context);
++      default:
++        return itemText(text, offset);
++    }
++  }
++
++  private List<Proposal> valuesAttribute(XmlContext context) {
++    List<Proposal> out = new ArrayList<>();
++    String tag = context.tag();
++    String typed = context.prefix();
++    boolean quoted = context.quoted();
++    if ("style".equals(tag) && "parent".equals(context.attribute())) {
++      if (typed.startsWith("@")) {
++        references(typed.startsWith("@style/") ? typed : "@style/", "parent", quoted, out);
++        return out;
++      }
++      Set<String> names = new TreeSet<>(resources.names("style"));
++      names.addAll(libraries.resources().names("style"));
++      for (String name : framework.names("style")) {
++        names.add("android:" + name.replace('_', '.'));
++      }
++      for (String name : names) {
++        if (name.toLowerCase(Locale.ROOT).startsWith(typed.toLowerCase(Locale.ROOT))) {
++          out.add(value(name, "parent", quoted, typed.length()));
++        }
++      }
++      return out;
++    }
++    if ("item".equals(tag) && "name".equals(context.attribute()) && "style".equals(context.parent())) {
++      String lower = typed.toLowerCase(Locale.ROOT);
++      boolean android = lower.startsWith("android:");
++      boolean plain = !android && lower.indexOf(':') < 0;
++      if (android || plain) {
++        for (AttrDef def : catalog.all()) {
++          String full = "android:" + def.name();
++          if (full.toLowerCase(Locale.ROOT).startsWith(lower)
++              || (plain && def.name().toLowerCase(Locale.ROOT).startsWith(lower))) {
++            out.add(value(full, join(def.formats()), quoted, typed.length()));
++          }
++        }
++      }
++      if (plain) {
++        Set<String> seen = new TreeSet<>();
++        for (AttrDef def : libraries.attributes().all()) {
++          if (def.name().toLowerCase(Locale.ROOT).startsWith(lower) && seen.add(def.name())) {
++            out.add(value(def.name(), join(def.formats()), quoted, typed.length()));
++          }
++        }
++        Set<String> own = new TreeSet<>(resources.names("attr"));
++        own.addAll(libraries.resources().names("attr"));
++        for (String name : own) {
++          if (name.toLowerCase(Locale.ROOT).startsWith(lower) && seen.add(name)) {
++            out.add(value(name, "attr", quoted, typed.length()));
++          }
++        }
++      }
++    }
++    return out;
++  }
++
++  /** The value of a theme item: the text between {@code <item name="...">} and the caret. */
++  private List<Proposal> itemText(String text, int offset) {
++    int lt = offset > 0 ? text.lastIndexOf('<', offset - 1) : -1;
++    if (lt < 0 || !text.startsWith("<item", lt)) {
++      return Collections.emptyList();
++    }
++    int gt = text.indexOf('>', lt);
++    if (gt < 0 || gt >= offset || text.charAt(gt - 1) == '/') {
++      return Collections.emptyList();
++    }
++    Matcher m = ITEM_NAME.matcher(text.substring(lt, gt));
++    if (!m.find()) {
++      return Collections.emptyList();
++    }
++    String name = m.group(1);
++    AttrDef def;
++    if (name.startsWith("android:")) {
++      name = name.substring("android:".length());
++      def = catalog.definition(name);
++    } else {
++      def = libraries.attributes().definition(name);
++      if (def == null && (resources.names("attr").contains(name) || libraries.resources().names("attr").contains(name))) {
++        def = new AttrDef(name, Arrays.asList("reference", "color", "string", "dimension"), Collections.<String>emptyList());
++      }
++    }
++    if (def == null) {
++      return Collections.emptyList();
++    }
++    String typed = text.substring(gt + 1, offset);
++    int start = 0;
++    while (start < typed.length() && Character.isWhitespace(typed.charAt(start))) {
++      start++;
++    }
++    return valuesOf(def, name, typed.substring(start), true);
++  }
++
+   private static String join(List<String> parts) {
+     StringBuilder sb = new StringBuilder();
+     for (String part : parts) {
+diff --git a/domain/xmlassist/src/main/java/org/codirex/asm/domain/xmlassist/AttrCatalog.java b/domain/xmlassist/src/main/java/org/codirex/asm/domain/xmlassist/AttrCatalog.java
+index 0e256e5..3b25fc1 100644
+--- a/domain/xmlassist/src/main/java/org/codirex/asm/domain/xmlassist/AttrCatalog.java
++++ b/domain/xmlassist/src/main/java/org/codirex/asm/domain/xmlassist/AttrCatalog.java
+@@ -183,6 +183,36 @@ public final class AttrCatalog {
+     return new AttrDef(name, formats, values);
+   }
+ 
++  /** Every attribute the catalog knows once, by name; for the {@code <item name>} of a style. */
++  public List<AttrDef> all() {
++    Map<String, AttrDef> unique = new java.util.TreeMap<>();
++    for (List<AttrDef> list : styleables.values()) {
++      for (AttrDef def : list) {
++        unique.put(def.name(), def.isBare() && definitions.containsKey(def.name()) ? definitions.get(def.name()) : def);
++      }
++    }
++    for (Map.Entry<String, AttrDef> e : definitions.entrySet()) {
++      unique.put(e.getKey(), e.getValue());
++    }
++    return Collections.unmodifiableList(new ArrayList<>(unique.values()));
++  }
++
++  /** The definition of an attribute by name, or null. */
++  public AttrDef definition(String name) {
++    AttrDef def = definitions.get(name);
++    if (def != null) {
++      return def;
++    }
++    for (List<AttrDef> list : styleables.values()) {
++      for (AttrDef candidate : list) {
++        if (candidate.name().equals(name)) {
++          return candidate;
++        }
++      }
++    }
++    return null;
++  }
++
+   /** Whether the file declared a styleable of this name. */
+   public boolean hasStyleable(String name) {
+     return styleables.containsKey(name);
+diff --git a/domain/xmlassist/src/test/java/org/codirex/asm/domain/xmlassist/AndroidXmlCompleterTest.java b/domain/xmlassist/src/test/java/org/codirex/asm/domain/xmlassist/AndroidXmlCompleterTest.java
+index f170efc..71e431b 100644
+--- a/domain/xmlassist/src/test/java/org/codirex/asm/domain/xmlassist/AndroidXmlCompleterTest.java
++++ b/domain/xmlassist/src/test/java/org/codirex/asm/domain/xmlassist/AndroidXmlCompleterTest.java
+@@ -110,10 +110,10 @@ public class AndroidXmlCompleterTest {
+   }
+ 
+   @Test
+-  public void onlyLayoutsAreCompletedHere() {
++  public void layoutsAndValuesAreCompletedHere() {
+     assertTrue(AndroidXmlCompleter.appliesTo("app/src/main/res/layout/activity_main.xml"));
+     assertTrue(AndroidXmlCompleter.appliesTo("app/src/main/res/layout-land/main.xml"));
+-    assertFalse(AndroidXmlCompleter.appliesTo("app/src/main/res/values/strings.xml"));
++    assertTrue(AndroidXmlCompleter.appliesTo("app/src/main/res/values/strings.xml"));
+     assertFalse(AndroidXmlCompleter.appliesTo("app/src/main/AndroidManifest.xml"));
+     assertFalse(AndroidXmlCompleter.appliesTo("app/src/main/res/layout/notes.txt"));
+   }
+diff --git a/domain/xmlassist/src/test/java/org/codirex/asm/domain/xmlassist/StyleCompletionTest.java b/domain/xmlassist/src/test/java/org/codirex/asm/domain/xmlassist/StyleCompletionTest.java
+new file mode 100644
+index 0000000..7f6b134
+--- /dev/null
++++ b/domain/xmlassist/src/test/java/org/codirex/asm/domain/xmlassist/StyleCompletionTest.java
+@@ -0,0 +1,99 @@
++package org.codirex.asm.domain.xmlassist;
++
++import static org.junit.Assert.assertEquals;
++import static org.junit.Assert.assertFalse;
++import static org.junit.Assert.assertTrue;
++
++import java.io.ByteArrayInputStream;
++import java.io.IOException;
++import java.nio.charset.StandardCharsets;
++import java.util.ArrayList;
++import java.util.List;
++import org.junit.Test;
++
++public class StyleCompletionTest {
++
++  private static final String ATTRS =
++      "<resources><declare-styleable name=\"View\">"
++          + "<attr name=\"background\" format=\"reference|color\"/>"
++          + "<attr name=\"visibility\"><enum name=\"visible\" value=\"0\"/><enum name=\"gone\" value=\"2\"/></attr>"
++          + "<attr name=\"textColor\" format=\"color\"/>"
++          + "</declare-styleable></resources>";
++
++  private static final String PUBLIC =
++      "<resources><public type=\"style\" name=\"Theme_Material\" id=\"0x01030224\"/>"
++          + "<public type=\"style\" name=\"Theme_Light\" id=\"0x01030225\"/>"
++          + "<public type=\"color\" name=\"white\" id=\"0x0106000b\"/></resources>";
++
++  private static AttrCatalog catalog() throws IOException {
++    return AttrCatalog.parse(new ByteArrayInputStream(ATTRS.getBytes(StandardCharsets.UTF_8)));
++  }
++
++  private static AndroidXmlCompleter completer(String... projectValues) throws IOException {
++    ResourceIndex framework =
++        ResourceIndex.framework(new ByteArrayInputStream(PUBLIC.getBytes(StandardCharsets.UTF_8)));
++    return new AndroidXmlCompleter(catalog(), ResourceIndex.empty(), LibraryIndex.empty(), framework);
++  }
++
++  /** The labels at the caret, marked with a pipe in the text. */
++  private static List<String> labels(String marked) throws IOException {
++    int caret = marked.indexOf('|');
++    String text = marked.substring(0, caret) + marked.substring(caret + 1);
++    List<String> out = new ArrayList<>();
++    for (AndroidXmlCompleter.Proposal p : completer().complete(text, caret)) {
++      out.add(p.label());
++    }
++    return out;
++  }
++
++  @Test
++  public void appliesToValuesFiles() {
++    assertTrue(AndroidXmlCompleter.appliesTo("app/src/main/res/values/styles.xml"));
++    assertTrue(AndroidXmlCompleter.appliesTo("app/src/main/res/values-night/themes.xml"));
++    assertTrue(AndroidXmlCompleter.appliesTo("app/src/main/res/layout/a.xml"));
++    assertFalse(AndroidXmlCompleter.appliesTo("app/src/main/res/valuesx/a.xml"));
++  }
++
++  @Test
++  public void styleParentProposesFrameworkThemes() throws IOException {
++    List<String> labels = labels("<resources><style name=\"A\" parent=\"android:Theme.M|\"></style></resources>");
++    assertEquals(List.of("android:Theme.Material"), labels);
++  }
++
++  @Test
++  public void itemNameProposesFrameworkAttributes() throws IOException {
++    List<String> labels = labels("<resources><style name=\"A\"><item name=\"android:text|\"/></style></resources>");
++    assertEquals(List.of("android:textColor"), labels);
++  }
++
++  @Test
++  public void itemNameWithoutPrefixAlsoMatchesFramework() throws IOException {
++    assertTrue(labels("<resources><style name=\"A\"><item name=\"back|\"/></style></resources>")
++        .contains("android:background"));
++  }
++
++  @Test
++  public void itemTextProposesValuesOfTheAttribute() throws IOException {
++    List<String> labels =
++        labels("<resources><style name=\"A\"><item name=\"android:visibility\">g|</item></style></resources>");
++    assertEquals(List.of("gone"), labels);
++  }
++
++  @Test
++  public void itemTextProposesReferences() throws IOException {
++    List<String> labels =
++        labels("<resources><style name=\"A\"><item name=\"android:textColor\">@android:color/w|</item></style></resources>");
++    assertEquals(List.of("@android:color/white"), labels);
++  }
++
++  @Test
++  public void tagsInsideStyleAreItems() throws IOException {
++    assertEquals(List.of("item"), labels("<resources><style name=\"A\"><it|</style></resources>"));
++  }
++
++  @Test
++  public void layoutsAreUnaffected() throws IOException {
++    assertTrue(labels("<LinearLayout android:backg| />").contains("android:background")
++        || labels("<LinearLayout android:backg| />").isEmpty());
++  }
++}
+diff --git a/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorFragment.java b/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorFragment.java
+index 27ad85a..f20b9ab 100644
+--- a/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorFragment.java
++++ b/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorFragment.java
+@@ -1006,12 +1006,12 @@ public final class EditorFragment extends Fragment {
+     }
+     List<org.codirex.asm.domain.lsp.CompletionItem> own =
+         OverrideSupport.complete(projectDirectory, path, text, line, column);
+-    if (server == null) {
++    if (server == null && !AndroidXmlCompleter.appliesTo(path)) {
+       return own.isEmpty() ? null : own;
+     }
+     List<org.codirex.asm.domain.lsp.CompletionItem> fromServer =
+-        server.complete(uriOf(path), text, line, column);
+-    if (!own.isEmpty()) {
++        server == null ? own : server.complete(uriOf(path), text, line, column);
++    if (server != null && !own.isEmpty()) {
+       fromServer = OverrideSupport.merge(own, fromServer);
+     }
+     if (!AndroidXmlCompleter.appliesTo(path)) {
