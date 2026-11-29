@@ -5,6 +5,8 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
 import org.codirex.asm.domain.xmlassist.AttrCatalog;
 import org.codirex.asm.domain.xmlassist.ResourceIndex;
 
@@ -57,11 +59,21 @@ final class AndroidAttrs {
     if (values == null) {
       return null;
     }
-    File best = new File(values, "attrs.xml");
-    try (InputStream in = new FileInputStream(best)) {
-      catalog = AttrCatalog.parse(in);
-    } catch (IOException | RuntimeException e) {
-      Log.w(TAG, "cannot read " + best, e);
+    // attrs.xml has the views, menus and drawables; attrs_manifest.xml the manifest tags.
+    List<AttrCatalog> parts = new ArrayList<>();
+    for (String name : new String[] {"attrs.xml", "attrs_manifest.xml"}) {
+      File file = new File(values, name);
+      if (!file.isFile()) {
+        continue;
+      }
+      try (InputStream in = new FileInputStream(file)) {
+        parts.add(AttrCatalog.parse(in));
+      } catch (IOException | RuntimeException e) {
+        Log.w(TAG, "cannot read " + file, e);
+      }
+    }
+    if (!parts.isEmpty()) {
+      catalog = AttrCatalog.merge(parts);
     }
     return catalog;
   }

@@ -87,7 +87,14 @@ public final class AndroidXmlCompleter {
 
   /** Whether a project file is a layout or a values file, where this completion applies. */
   public static boolean appliesTo(String relativePath) {
-    return folderIs(relativePath, "layout") || folderIs(relativePath, "values");
+    String path = "/" + relativePath.replace('\\', '/');
+    return folderIs(relativePath, "layout")
+        || folderIs(relativePath, "values")
+        || folderIs(relativePath, "menu")
+        || folderIs(relativePath, "navigation")
+        || folderIs(relativePath, "drawable")
+        || folderIs(relativePath, "mipmap")
+        || path.endsWith("/AndroidManifest.xml");
   }
 
   /** Whether the file is in a resource folder of a kind ({@code layout}, {@code layout-land}...). */
@@ -125,16 +132,28 @@ public final class AndroidXmlCompleter {
     if (isValuesFile(text)) {
       return values(text, offset, context);
     }
+    ResourceProfile profile = ResourceProfile.of(text);
     switch (context.kind()) {
       case TAG_NAME:
-        return tags(context);
+        return profile == ResourceProfile.LAYOUT ? tags(context) : profileTags(context, profile);
       case ATTRIBUTE_NAME:
-        return attributeNames(context);
+        return attributeNames(context, profile);
       case ATTRIBUTE_VALUE:
-        return attributeValues(context);
+        return attributeValues(context, profile);
       default:
         return Collections.emptyList();
     }
+  }
+
+  private List<Proposal> profileTags(XmlContext context, ResourceProfile profile) {
+    List<Proposal> out = new ArrayList<>();
+    String typed = context.prefix();
+    for (String tag : profile.tags(context.parent())) {
+      if (matches(tag, typed)) {
+        out.add(new Proposal(tag, "element", tag, typed.length()));
+      }
+    }
+    return out;
   }
 
   private static boolean matches(String candidate, String typed) {
@@ -179,7 +198,16 @@ public final class AndroidXmlCompleter {
     return base != null ? base : tag;
   }
 
-  private List<AttrDef> attributesOf(XmlContext context) {
+  private List<AttrDef> attributesOf(XmlContext context, ResourceProfile profile) {
+    if (profile != ResourceProfile.LAYOUT) {
+      List<AttrDef> defs = new ArrayList<>(catalog.attributes(profile.frameworkStyleables(context.tag(), context.parent())));
+      if (profile == ResourceProfile.NAVIGATION) {
+        defs.add(tool("id", "reference"));
+        defs.add(tool("name", "string"));
+        defs.add(tool("label", "string"));
+      }
+      return defs;
+    }
     List<String> styleables = new ArrayList<>(ViewClasses.chain(baseOf(context.tag())));
     styleables.addAll(ViewClasses.layoutStyleables(baseOf(context.parent())));
     return catalog.attributes(styleables);
@@ -204,8 +232,15 @@ public final class AndroidXmlCompleter {
     return new AttrDef(name, Arrays.asList(format), Collections.<String>emptyList());
   }
 
-  private List<AttrDef> toolsAttributesOf(XmlContext context) {
-    List<AttrDef> out = new ArrayList<>(attributesOf(context));
+  private List<AttrDef> toolsAttributesOf(XmlContext context, ResourceProfile profile) {
+    List<AttrDef> out = new ArrayList<>(attributesOf(context, profile));
+    if (profile == ResourceProfile.MANIFEST) {
+      out.add(tool("node", "string"));
+      out.add(tool("replace", "string"));
+      out.add(tool("remove", "string"));
+      out.add(tool("overrideLibrary", "string"));
+      out.add(tool("selector", "string"));
+    }
     out.addAll(TOOLS_ONLY);
     return out;
   }
@@ -214,10 +249,13 @@ public final class AndroidXmlCompleter {
    * The styleables of the libraries that a tag takes: its own (by its simple name), the AppCompat
    * and Material versions of a framework widget, the layout parameters of the parent.
    */
-  private List<AttrDef> libraryAttributesOf(XmlContext context) {
+  private List<AttrDef> libraryAttributesOf(XmlContext context, ResourceProfile profile) {
     AttrCatalog libs = libraries.attributes();
     if (libs.isEmpty()) {
       return Collections.emptyList();
+    }
+    if (profile != ResourceProfile.LAYOUT) {
+      return libs.attributes(profile.libraryStyleables(context.tag(), context.parent()));
     }
     List<String> names = new ArrayList<>();
     for (String own : libraries.chainOf(simpleName(context.tag()))) {
@@ -242,7 +280,7 @@ public final class AndroidXmlCompleter {
     return libs.attributes(names);
   }
 
-  private List<Proposal> attributeNames(XmlContext context) {
+  private List<Proposal> attributeNames(XmlContext context, ResourceProfile profile) {
     List<Proposal> out = new ArrayList<>();
     String prefix = context.prefix();
     boolean framework = true;
@@ -260,13 +298,13 @@ public final class AndroidXmlCompleter {
       typed = prefix.substring(colon + 1);
     }
     if (tools) {
-      add(out, toolsAttributesOf(context), "tools:", context, prefix, typed);
+      add(out, toolsAttributesOf(context, profile), "tools:", context, prefix, typed);
     }
     if (framework) {
-      add(out, attributesOf(context), "android:", context, prefix, typed);
+      add(out, attributesOf(context, profile), "android:", context, prefix, typed);
     }
     if (library) {
-      add(out, libraryAttributesOf(context), "app:", context, prefix, typed);
+      add(out, libraryAttributesOf(context, profile), "app:", context, prefix, typed);
     }
     return out;
   }
@@ -288,7 +326,7 @@ public final class AndroidXmlCompleter {
     }
   }
 
-  private List<Proposal> attributeValues(XmlContext context) {
+  private List<Proposal> attributeValues(XmlContext context, ResourceProfile profile) {
     List<Proposal> out = new ArrayList<>();
     String attribute = context.attribute();
     boolean app = attribute.startsWith("app:");
@@ -299,10 +337,23 @@ public final class AndroidXmlCompleter {
     String name = attribute.substring(attribute.indexOf(':') + 1);
     AttrDef def = null;
     for (AttrDef candidate :
-        app ? libraryAttributesOf(context) : tools ? toolsAttributesOf(context) : attributesOf(context)) {
+        app
+            ? libraryAttributesOf(context, profile)
+            : tools ? toolsAttributesOf(context, profile) : attributesOf(context, profile)) {
       if (candidate.name().equals(name)) {
         def = candidate;
         break;
+      }
+    }
+    if (profile == ResourceProfile.MANIFEST && attribute.equals("android:name")) {
+      String typed = context.prefix().toLowerCase(Locale.ROOT);
+      for (String fixed : ResourceProfile.manifestNames(context.tag())) {
+        if (fixed.toLowerCase(Locale.ROOT).contains(typed)) {
+          out.add(value(fixed, context.tag(), context.quoted(), context.prefix().length()));
+        }
+      }
+      if (!out.isEmpty()) {
+        return out;
       }
     }
     if (def == null) {
