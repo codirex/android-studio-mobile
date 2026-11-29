@@ -1001,11 +1001,19 @@ public final class EditorFragment extends Fragment {
       File filesDirectory, String text, int line, int column) {
     String path = currentPath;
     JavaLanguageServer server = serverFor(path);
-    if (path == null || server == null) {
+    if (path == null) {
       return null;
+    }
+    List<org.codirex.asm.domain.lsp.CompletionItem> own =
+        OverrideSupport.complete(projectDirectory, path, text, line, column);
+    if (server == null) {
+      return own.isEmpty() ? null : own;
     }
     List<org.codirex.asm.domain.lsp.CompletionItem> fromServer =
         server.complete(uriOf(path), text, line, column);
+    if (!own.isEmpty()) {
+      fromServer = OverrideSupport.merge(own, fromServer);
+    }
     if (!AndroidXmlCompleter.appliesTo(path)) {
       return fromServer;
     }

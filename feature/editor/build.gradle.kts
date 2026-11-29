@@ -14,6 +14,7 @@ dependencies {
     api(project(":domain:editor"))
     implementation(project(":domain:lsp"))
     implementation(project(":domain:xmlassist"))
+    implementation(project(":domain:javaassist"))
 
     implementation(project(":core:concurrency"))
     implementation(project(":core:ui"))
