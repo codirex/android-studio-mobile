@@ -183,6 +183,36 @@ public final class AttrCatalog {
     return new AttrDef(name, formats, values);
   }
 
+  /** Every attribute the catalog knows once, by name; for the {@code <item name>} of a style. */
+  public List<AttrDef> all() {
+    Map<String, AttrDef> unique = new java.util.TreeMap<>();
+    for (List<AttrDef> list : styleables.values()) {
+      for (AttrDef def : list) {
+        unique.put(def.name(), def.isBare() && definitions.containsKey(def.name()) ? definitions.get(def.name()) : def);
+      }
+    }
+    for (Map.Entry<String, AttrDef> e : definitions.entrySet()) {
+      unique.put(e.getKey(), e.getValue());
+    }
+    return Collections.unmodifiableList(new ArrayList<>(unique.values()));
+  }
+
+  /** The definition of an attribute by name, or null. */
+  public AttrDef definition(String name) {
+    AttrDef def = definitions.get(name);
+    if (def != null) {
+      return def;
+    }
+    for (List<AttrDef> list : styleables.values()) {
+      for (AttrDef candidate : list) {
+        if (candidate.name().equals(name)) {
+          return candidate;
+        }
+      }
+    }
+    return null;
+  }
+
   /** Whether the file declared a styleable of this name. */
   public boolean hasStyleable(String name) {
     return styleables.containsKey(name);

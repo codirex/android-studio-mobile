@@ -1006,12 +1006,12 @@ public final class EditorFragment extends Fragment {
     }
     List<org.codirex.asm.domain.lsp.CompletionItem> own =
         OverrideSupport.complete(projectDirectory, path, text, line, column);
-    if (server == null) {
+    if (server == null && !AndroidXmlCompleter.appliesTo(path)) {
       return own.isEmpty() ? null : own;
     }
     List<org.codirex.asm.domain.lsp.CompletionItem> fromServer =
-        server.complete(uriOf(path), text, line, column);
-    if (!own.isEmpty()) {
+        server == null ? own : server.complete(uriOf(path), text, line, column);
+    if (server != null && !own.isEmpty()) {
       fromServer = OverrideSupport.merge(own, fromServer);
     }
     if (!AndroidXmlCompleter.appliesTo(path)) {

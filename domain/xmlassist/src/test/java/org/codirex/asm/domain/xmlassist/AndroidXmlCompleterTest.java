@@ -110,10 +110,10 @@ public class AndroidXmlCompleterTest {
   }
 
   @Test
-  public void onlyLayoutsAreCompletedHere() {
+  public void layoutsAndValuesAreCompletedHere() {
     assertTrue(AndroidXmlCompleter.appliesTo("app/src/main/res/layout/activity_main.xml"));
     assertTrue(AndroidXmlCompleter.appliesTo("app/src/main/res/layout-land/main.xml"));
-    assertFalse(AndroidXmlCompleter.appliesTo("app/src/main/res/values/strings.xml"));
+    assertTrue(AndroidXmlCompleter.appliesTo("app/src/main/res/values/strings.xml"));
     assertFalse(AndroidXmlCompleter.appliesTo("app/src/main/AndroidManifest.xml"));
     assertFalse(AndroidXmlCompleter.appliesTo("app/src/main/res/layout/notes.txt"));
   }
