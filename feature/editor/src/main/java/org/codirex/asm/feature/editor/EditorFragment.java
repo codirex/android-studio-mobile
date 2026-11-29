@@ -385,7 +385,34 @@ public final class EditorFragment extends Fragment {
     }
   }
 
+  /** Tells the host about the problems of a file, wherever it is shown (or not shown at all). */
+  private void publishProblems(String uri, List<Diagnostic> found) {
+    String prefix = uriOf("");
+    String relative = uri.startsWith(prefix) ? uri.substring(prefix.length()) : null;
+    if (relative == null || relative.isEmpty() || !(getActivity() instanceof EditorNavigator)) {
+      return;
+    }
+    while (relative.startsWith("/")) {
+      relative = relative.substring(1);
+    }
+    String source = relative.endsWith(".xml") ? "XML" : "Java";
+    List<org.codirex.asm.domain.editor.Problem> problems = new ArrayList<>();
+    for (Diagnostic d : found) {
+      org.codirex.asm.domain.editor.Problem.Severity severity =
+          d.severity() == Diagnostic.ERROR
+              ? org.codirex.asm.domain.editor.Problem.Severity.ERROR
+              : d.severity() == Diagnostic.WARNING
+                  ? org.codirex.asm.domain.editor.Problem.Severity.WARNING
+                  : org.codirex.asm.domain.editor.Problem.Severity.INFO;
+      problems.add(
+          new org.codirex.asm.domain.editor.Problem(
+              severity, source, relative, d.startLine() + 1, d.startCharacter() + 1, d.message()));
+    }
+    ((EditorNavigator) getActivity()).reportProblems(relative, problems);
+  }
+
   private void onServerDiagnostics(String uri, List<Diagnostic> found) {
+    publishProblems(uri, found);
     if (binding == null || currentPath == null || !uri.equals(uriOf(currentPath))) {
       return;
     }

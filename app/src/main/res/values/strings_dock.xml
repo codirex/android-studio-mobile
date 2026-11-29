@@ -3,4 +3,6 @@
     <string name="dock_files">Files</string>
     <string name="dock_build">Build</string>
     <string name="dock_terminal">Terminal</string>
+    <string name="dock_problems">Problems</string>
+    <string name="dock_problems_count">Problems %1$d</string>
 </resources>

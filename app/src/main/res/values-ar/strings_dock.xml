@@ -3,4 +3,6 @@
     <string name="dock_files">الملفات</string>
     <string name="dock_build">بناء</string>
     <string name="dock_terminal">الطرفية</string>
+    <string name="dock_problems">المشاكل</string>
+    <string name="dock_problems_count">المشاكل %1$d</string>
 </resources>

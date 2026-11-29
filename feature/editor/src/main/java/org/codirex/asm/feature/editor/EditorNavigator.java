@@ -20,4 +20,12 @@ public interface EditorNavigator {
 
   /** A background task of the editor (the Gradle sync) started or ended; the toolbar shows it. */
   void taskChanged(String task, boolean running);
+
+  /**
+   * A language server reported the problems of a file (an empty list: none left). The host shows
+   * them with the others of the project.
+   *
+   * @param relativePath the file, relative to the project
+   */
+  void reportProblems(String relativePath, java.util.List<org.codirex.asm.domain.editor.Problem> problems);
 }

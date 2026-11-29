@@ -55,6 +55,12 @@
             style="@style/Widget.Asm.DockItem"
             android:drawableTop="@drawable/ic_dock_terminal"
             android:text="@string/dock_terminal" />
+
+        <TextView
+            android:id="@+id/dock_problems"
+            style="@style/Widget.Asm.DockItem"
+            android:drawableTop="@drawable/ic_dock_problems"
+            android:text="@string/dock_problems" />
     </LinearLayout>
 
 </LinearLayout>

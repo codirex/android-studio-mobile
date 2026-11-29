@@ -13,4 +13,7 @@ public interface BuildNavigator {
 
   /** The build of the screen started or ended (the toolbar shows it and turns Run into Stop). */
   void buildRunning(boolean running);
+
+  /** The compiler's errors and warnings of the build so far; replaces the earlier ones. */
+  void buildProblems(java.util.List<org.codirex.asm.domain.toolchain.BuildProblem> problems);
 }

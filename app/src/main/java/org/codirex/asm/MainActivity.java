@@ -45,11 +45,18 @@ public final class MainActivity extends AppCompatActivity
         EditorNavigator,
         ToolchainNavigator,
         BuildNavigator,
+        ProblemsFragment.Host,
         CommandPaletteFragment.Host {
 
   private static final String TASK_BUILD = "build";
 
   private ActivityMainBinding binding;
+
+  /** The problems of the open project, from the language servers and the last build. */
+  private final org.codirex.asm.domain.editor.ProblemBoard problems =
+      new org.codirex.asm.domain.editor.ProblemBoard();
+
+  private String problemsProject;
 
   /** The tasks that are working now (a build, a Gradle sync); the toolbar runs while there is one. */
   private final Set<String> busy = new HashSet<>();
@@ -57,6 +64,7 @@ public final class MainActivity extends AppCompatActivity
   @Override
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
+    problems.setListener(() -> runOnUiThread(this::problemsChanged));
     binding = ActivityMainBinding.inflate(getLayoutInflater());
     setContentView(binding.getRoot());
     setSupportActionBar(binding.toolbar);
@@ -184,6 +192,10 @@ public final class MainActivity extends AppCompatActivity
 
   @Override
   public void showProject(ProjectName name) {
+    if (!name.value().equals(problemsProject)) {
+      problems.clear();
+      problemsProject = name.value();
+    }
     getSupportFragmentManager()
         .beginTransaction()
         .replace(R.id.container, WorkspaceFragment.newInstance(name))
@@ -281,6 +293,82 @@ public final class MainActivity extends AppCompatActivity
     WorkspaceFragment workspace = workspace();
     if (workspace != null) {
       workspace.pathRenamed(oldPath, newPath);
+    }
+  }
+
+  @Override
+  public void reportProblems(
+      String relativePath, List<org.codirex.asm.domain.editor.Problem> found) {
+    problems.setFile(relativePath, found);
+  }
+
+  @Override
+  public void buildProblems(List<org.codirex.asm.domain.toolchain.BuildProblem> found) {
+    String root =
+        problemsProject == null
+            ? null
+            : new File(getFilesDir(), "projects/" + problemsProject).getPath() + "/";
+    List<org.codirex.asm.domain.editor.Problem> converted = new ArrayList<>();
+    for (org.codirex.asm.domain.toolchain.BuildProblem b : found) {
+      String path = b.file();
+      if (root != null && path.startsWith(root)) {
+        path = path.substring(root.length());
+      }
+      converted.add(
+          new org.codirex.asm.domain.editor.Problem(
+              b.severity() == org.codirex.asm.domain.toolchain.BuildProblem.Severity.ERROR
+                  ? org.codirex.asm.domain.editor.Problem.Severity.ERROR
+                  : org.codirex.asm.domain.editor.Problem.Severity.WARNING,
+              "Gradle",
+              path,
+              b.line(),
+              b.column(),
+              b.message()));
+    }
+    problems.setBuild(converted);
+  }
+
+  /** The board changed: the dock's badge and the Problems screen, when shown, follow. */
+  private void problemsChanged() {
+    WorkspaceFragment workspace = workspace();
+    if (workspace != null) {
+      workspace.setProblemCount(problems.badge());
+    }
+    Fragment current = getSupportFragmentManager().findFragmentById(R.id.container);
+    if (current instanceof ProblemsFragment) {
+      ((ProblemsFragment) current).refresh();
+    }
+  }
+
+  /** What the dock's badge shows now. */
+  int problemBadge() {
+    return problems.badge();
+  }
+
+  /** Shows the problems of the open project on their own screen. */
+  void showProblems() {
+    if (workspace() == null) {
+      return;
+    }
+    getSupportFragmentManager()
+        .beginTransaction()
+        .replace(R.id.container, new ProblemsFragment())
+        .addToBackStack(null)
+        .commit();
+  }
+
+  @Override
+  public org.codirex.asm.domain.editor.ProblemBoard problemBoard() {
+    return problems;
+  }
+
+  /** Goes back from the problems screen to the project and opens the file at the line. */
+  @Override
+  public void problemOpen(String relativePath, int line) {
+    getSupportFragmentManager().popBackStackImmediate();
+    WorkspaceFragment workspace = workspace();
+    if (workspace != null) {
+      workspace.openFile(relativePath, line);
     }
   }
 
@@ -511,6 +599,9 @@ public final class MainActivity extends AppCompatActivity
                 workspace.info();
               }
             }));
+    items.add(
+        new PaletteItem(
+            getString(R.string.palette_problems), "", R.drawable.ic_dock_problems, this::showProblems));
     items.add(
         new PaletteItem(
             getString(R.string.palette_gradle), "", R.drawable.ic_dock_build, this::showGradleTasks));

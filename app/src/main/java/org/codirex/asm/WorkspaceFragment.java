@@ -66,6 +66,8 @@ public final class WorkspaceFragment extends Fragment {
     binding.dockBuild.setOnClickListener(
         v -> ((MainActivity) requireActivity()).showGradleTasks());
     binding.dockTerminal.setOnClickListener(v -> ((MainActivity) requireActivity()).showTerminal());
+    binding.dockProblems.setOnClickListener(v -> ((MainActivity) requireActivity()).showProblems());
+    setProblemCount(((MainActivity) requireActivity()).problemBadge());
     // The dock gives its room back to the code while the keyboard is open.
     keyboardListener =
         () -> {
@@ -148,6 +150,15 @@ public final class WorkspaceFragment extends Fragment {
     if (editor != null) {
       editor.renameUnder(oldPath, newPath);
     }
+  }
+
+  /** The dock's Problems item shows how many errors and warnings there are. */
+  void setProblemCount(int count) {
+    if (binding == null) {
+      return;
+    }
+    binding.dockProblems.setText(
+        count > 0 ? getString(R.string.dock_problems_count, count) : getString(R.string.dock_problems));
   }
 
   /** Shows the file tree. */

@@ -84,6 +84,7 @@ public final class BuildFragment extends Fragment {
     BuildReport report = state.report();
     boolean running = !state.isFinished();
     ((BuildNavigator) requireActivity()).buildRunning(running);
+    ((BuildNavigator) requireActivity()).buildProblems(report.problems());
     binding.progress.setVisibility(running ? View.VISIBLE : View.GONE);
     binding.stop.setVisibility(running ? View.VISIBLE : View.GONE);
 
