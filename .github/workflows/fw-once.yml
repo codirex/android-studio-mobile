@@ -1,0 +1,21 @@
+name: fw-once
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply the patch
+        run: |
+          echo "b716d304752ab572bf83d8156ed9f6534b01f3cf663d090fbc230fb4f2190a26  tools/fw.patch" | sha256sum -c -
+          git apply --unidiff-zero tools/fw.patch
+          rm tools/fw.patch
+      - name: Commit
+        run: |
+          git config user.name asm-bot
+          git config user.email asm-bot@users.noreply.github.com
+          git add -A
+          git commit -m "fix(xml): read every public*.xml of the platform and fall back to values for @android:" -m "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>" -m "Claude-Session: https://claude.ai/code/session_01F7fjto5o3b3MMLCyXNFeJr"
+          git push
