@@ -46,6 +46,7 @@ public final class MainActivity extends AppCompatActivity
         ToolchainNavigator,
         BuildNavigator,
         ProblemsFragment.Host,
+        SearchFragment.Host,
         CommandPaletteFragment.Host {
 
   private static final String TASK_BUILD = "build";
@@ -357,6 +358,29 @@ public final class MainActivity extends AppCompatActivity
         .commit();
   }
 
+  /** Shows the search of the text of the open project on its own screen. */
+  void showSearch() {
+    if (workspace() == null) {
+      return;
+    }
+    getSupportFragmentManager()
+        .beginTransaction()
+        .replace(R.id.container, new SearchFragment())
+        .addToBackStack(null)
+        .commit();
+  }
+
+  @Override
+  public File searchProjectDirectory() {
+    return new File(getFilesDir(), "projects/" + problemsProject);
+  }
+
+  /** Goes back from the search screen to the project and opens the file at the line. */
+  @Override
+  public void searchOpen(String relativePath, int line) {
+    problemOpen(relativePath, line);
+  }
+
   @Override
   public org.codirex.asm.domain.editor.ProblemBoard problemBoard() {
     return problems;
@@ -599,6 +623,9 @@ public final class MainActivity extends AppCompatActivity
                 workspace.info();
               }
             }));
+    items.add(
+        new PaletteItem(
+            getString(R.string.palette_search), "", R.drawable.ic_palette_search, this::showSearch));
     items.add(
         new PaletteItem(
             getString(R.string.palette_problems), "", R.drawable.ic_dock_problems, this::showProblems));

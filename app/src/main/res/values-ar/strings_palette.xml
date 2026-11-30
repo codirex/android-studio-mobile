@@ -14,6 +14,7 @@
     <string name="palette_info">عرض المعلومات</string>
     <string name="palette_gradle">تشغيل مهمة Gradle…</string>
     <string name="palette_problems">عرض المشاكل</string>
+    <string name="palette_search">بحث في المشروع</string>
     <string name="palette_terminal">فتح الطرفية</string>
     <string name="palette_files">إظهار شجرة الملفات</string>
     <string name="palette_sdk">Android SDK</string>

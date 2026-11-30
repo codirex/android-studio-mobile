@@ -66,6 +66,7 @@ public final class WorkspaceFragment extends Fragment {
     binding.dockBuild.setOnClickListener(
         v -> ((MainActivity) requireActivity()).showGradleTasks());
     binding.dockTerminal.setOnClickListener(v -> ((MainActivity) requireActivity()).showTerminal());
+    binding.dockSearch.setOnClickListener(v -> ((MainActivity) requireActivity()).showSearch());
     binding.dockProblems.setOnClickListener(v -> ((MainActivity) requireActivity()).showProblems());
     setProblemCount(((MainActivity) requireActivity()).problemBadge());
     // The dock gives its room back to the code while the keyboard is open.

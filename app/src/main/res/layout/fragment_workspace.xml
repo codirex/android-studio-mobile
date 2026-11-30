@@ -57,6 +57,12 @@
             android:text="@string/dock_terminal" />
 
         <TextView
+            android:id="@+id/dock_search"
+            style="@style/Widget.Asm.DockItem"
+            android:drawableTop="@drawable/ic_palette_search"
+            android:text="@string/dock_search" />
+
+        <TextView
             android:id="@+id/dock_problems"
             style="@style/Widget.Asm.DockItem"
             android:drawableTop="@drawable/ic_dock_problems"
