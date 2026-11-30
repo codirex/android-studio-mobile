@@ -7,10 +7,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Apply the patch
+      - name: Cut the unfinished last hunk of the first patch
+        run: |
+          python3 - <<'PY'
+          p = 'tools/qf.patch'
+          s = open(p, encoding='utf-8').read()
+          cut = s.index('@@ -538,6 +737,10 @@')
+          open(p, 'w', encoding='utf-8').write(s[:cut])
+          PY
+      - name: Apply the patches
         run: |
           git apply tools/qf.patch
-          rm tools/qf.patch
+          git apply tools/qf2.patch
+          rm tools/qf.patch tools/qf2.patch
       - name: Commit
         run: |
           git config user.name asm-bot

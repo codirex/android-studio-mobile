@@ -1,0 +1,108 @@
+diff --git a/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorFragment.java b/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorFragment.java
+index 8099e07..9c3bf1b 100644
+--- a/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorFragment.java
++++ b/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorFragment.java
+@@ -538,6 +737,10 @@ public final class EditorFragment extends Fragment {
+     // Only a long press (or dragging the handles after one) opens the menu; code and search that
+     // move the selection do not.
+     if (event.getCause() == SelectionChangeEvent.CAUSE_LONG_PRESS) {
++      // On a problem the popup with its message and fixes replaces the usual menu.
++      if (openFixesIfProblem()) {
++        return;
++      }
+       selectionMenu.show(
+           binding.editor,
+           binding.editor.getCursor().getLeftLine(),
+@@ -1043,6 +1246,16 @@ public final class EditorFragment extends Fragment {
+       say(R.string.editor_java_text_changed);
+       return;
+     }
++    int files = applyEdit(path, edit);
++    Snackbar.make(binding.getRoot(), getString(R.string.editor_rename_done, files), Snackbar.LENGTH_SHORT).show();
++  }
++
++  /**
++   * Applies an edit of the server: the shown file through the editor (so undo works), the other
++   * files on disk (their tabs read them again), then the files that change their name. Returns the
++   * number of files that were changed.
++   */
++  private int applyEdit(String path, org.codirex.asm.domain.lsp.WorkspaceEdit edit) {
+     String prefix = JavaLanguageServer.uriOf(projectDirectory) + "/";
+     int files = 0;
+     for (Map.Entry<String, List<TextEdit>> entry : edit.changes().entrySet()) {
+@@ -1086,7 +1299,7 @@ public final class EditorFragment extends Fragment {
+         viewModel.renameUnder(from, to);
+       }
+     }
+-    Snackbar.make(binding.getRoot(), getString(R.string.editor_rename_done, files), Snackbar.LENGTH_SHORT).show();
++    return files;
+   }
+ 
+   /** Puts edits of the server into the shown text, last position first. */
+diff --git a/feature/editor/src/main/java/org/codirex/asm/feature/editor/JavaLanguageServer.java b/feature/editor/src/main/java/org/codirex/asm/feature/editor/JavaLanguageServer.java
+index d0e4f23..e47f3c3 100644
+--- a/feature/editor/src/main/java/org/codirex/asm/feature/editor/JavaLanguageServer.java
++++ b/feature/editor/src/main/java/org/codirex/asm/feature/editor/JavaLanguageServer.java
+@@ -324,6 +324,28 @@ final class JavaLanguageServer {
+     return ask(uri, text, s -> s.rename(uri, line, column, newName));
+   }
+ 
++  /** The actions at a range (zero based); null if the server did not answer. */
++  List<org.codirex.asm.domain.lsp.CodeAction> codeActions(
++      String uri,
++      String text,
++      int startLine,
++      int startColumn,
++      int endLine,
++      int endColumn,
++      List<org.codirex.asm.domain.lsp.Diagnostic> diagnostics,
++      List<String> only) {
++    return ask(
++        uri,
++        text,
++        s -> s.codeActions(uri, startLine, startColumn, endLine, endColumn, diagnostics, only));
++  }
++
++  /** Fills in the edit of an action the server sent lazily; null if the server did not answer. */
++  org.codirex.asm.domain.lsp.CodeAction resolve(
++      String uri, String text, org.codirex.asm.domain.lsp.CodeAction action) {
++    return ask(uri, text, s -> s.resolve(action));
++  }
++
+   /** The edits that format the document, last position first; null if the server did not answer. */
+   List<TextEdit> format(String uri, String text, int tabSize) {
+     return ask(uri, text, s -> s.format(uri, tabSize));
+diff --git a/feature/editor/src/main/res/values-ar/strings.xml b/feature/editor/src/main/res/values-ar/strings.xml
+index d0d0729..3fb7f1a 100644
+--- a/feature/editor/src/main/res/values-ar/strings.xml
++++ b/feature/editor/src/main/res/values-ar/strings.xml
+@@ -18,6 +18,12 @@
+     <string name="editor_java_hover">معلومات</string>
+     <string name="editor_java_format">تنسيق</string>
+     <string name="editor_java_nothing_found">لا شيء هنا.</string>
++    <string name="editor_fixes_title">إصلاحات سريعة</string>
++    <string name="editor_fixes_loading">جارٍ البحث عن إصلاحات…</string>
++    <string name="editor_fixes_none">لا توجد إصلاحات متاحة.</string>
++    <string name="editor_fixes_done">تم: %1$s</string>
++    <string name="editor_organize_done">تم ترتيب الاستيرادات</string>
++    <string name="editor_organize_nothing">الاستيرادات مرتبة بالفعل.</string>
+     <string name="editor_rename_title">إعادة تسمية الرمز</string>
+     <string name="editor_rename_ok">إعادة تسمية</string>
+     <string name="editor_rename_nothing">ضع المؤشر على اسم أولًا.</string>
+diff --git a/feature/editor/src/main/res/values/strings.xml b/feature/editor/src/main/res/values/strings.xml
+index bb21718..13a9401 100644
+--- a/feature/editor/src/main/res/values/strings.xml
++++ b/feature/editor/src/main/res/values/strings.xml
+@@ -18,6 +18,12 @@
+     <string name="editor_java_hover">Info</string>
+     <string name="editor_java_format">Format</string>
+     <string name="editor_java_nothing_found">Nothing found here.</string>
++    <string name="editor_fixes_title">Quick fixes</string>
++    <string name="editor_fixes_loading">Looking for fixes…</string>
++    <string name="editor_fixes_none">No fixes available.</string>
++    <string name="editor_fixes_done">Done: %1$s</string>
++    <string name="editor_organize_done">Imports organized</string>
++    <string name="editor_organize_nothing">The imports are already in order.</string>
+     <string name="editor_rename_title">Rename symbol</string>
+     <string name="editor_rename_ok">Rename</string>
+     <string name="editor_rename_nothing">Put the caret on a name first.</string>
