@@ -324,6 +324,28 @@ final class JavaLanguageServer {
     return ask(uri, text, s -> s.rename(uri, line, column, newName));
   }
 
+  /** The actions at a range (zero based); null if the server did not answer. */
+  List<org.codirex.asm.domain.lsp.CodeAction> codeActions(
+      String uri,
+      String text,
+      int startLine,
+      int startColumn,
+      int endLine,
+      int endColumn,
+      List<org.codirex.asm.domain.lsp.Diagnostic> diagnostics,
+      List<String> only) {
+    return ask(
+        uri,
+        text,
+        s -> s.codeActions(uri, startLine, startColumn, endLine, endColumn, diagnostics, only));
+  }
+
+  /** Fills in the edit of an action the server sent lazily; null if the server did not answer. */
+  org.codirex.asm.domain.lsp.CodeAction resolve(
+      String uri, String text, org.codirex.asm.domain.lsp.CodeAction action) {
+    return ask(uri, text, s -> s.resolve(action));
+  }
+
   /** The edits that format the document, last position first; null if the server did not answer. */
   List<TextEdit> format(String uri, String text, int tabSize) {
     return ask(uri, text, s -> s.format(uri, tabSize));

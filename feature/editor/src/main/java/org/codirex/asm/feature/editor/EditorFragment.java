@@ -456,6 +456,195 @@ public final class EditorFragment extends Fragment {
     container.addDiagnostics(regions);
   }
 
+  /** The problems of the shown file that touch a range (zero based). */
+  private List<Diagnostic> diagnosticsIn(int fromLine, int fromColumn, int toLine, int toColumn) {
+    List<Diagnostic> hits = new ArrayList<>();
+    if (currentPath == null || !uriOf(currentPath).equals(diagnosticsUri)) {
+      return hits;
+    }
+    for (Diagnostic d : diagnostics) {
+      if (d.overlaps(fromLine, fromColumn, toLine, toColumn)) {
+        hits.add(d);
+      }
+    }
+    return hits;
+  }
+
+  /**
+   * Opens the fixes popup if the selection (or the caret) is on a problem. Returns whether it did,
+   * so that the caller can leave the usual selection menu out.
+   */
+  private boolean openFixesIfProblem() {
+    if (binding == null || currentPath == null) {
+      return false;
+    }
+    io.github.rosemoe.sora.text.Cursor cursor = binding.editor.getCursor();
+    int sl = cursor.getLeftLine();
+    int sc = cursor.getLeftColumn();
+    int el = cursor.getRightLine();
+    int ec = cursor.getRightColumn();
+    if (diagnosticsIn(sl, sc, el, ec).isEmpty()) {
+      return false;
+    }
+    openFixes(sl, sc, el, ec);
+    return true;
+  }
+
+  /** The popup with the message of the problems at a range and the fixes the server offers. */
+  private void openFixes(final int sl, final int sc, final int el, final int ec) {
+    final String path = currentPath;
+    if (binding == null || path == null) {
+      return;
+    }
+    final List<Diagnostic> hits = diagnosticsIn(sl, sc, el, ec);
+    StringBuilder message = new StringBuilder();
+    for (Diagnostic d : hits) {
+      if (message.length() > 0) {
+        message.append("\n\n");
+      }
+      message.append(d.message());
+    }
+    final FixesDialog dialog =
+        new FixesDialog(
+            requireContext(),
+            getString(R.string.editor_fixes_title),
+            message.toString(),
+            getString(R.string.editor_fixes_loading),
+            getString(R.string.editor_fixes_none));
+    dialog.show();
+    final JavaLanguageServer server = serverFor(path);
+    if (server == null || server.state() != JavaLanguageServer.State.READY) {
+      dialog.setItems(new ArrayList<FixesDialog.Item>());
+      return;
+    }
+    snapshotCurrent();
+    final String text = binding.editor.getText().toString();
+    final String uri = uriOf(path);
+    new Thread(
+            () -> {
+              List<org.codirex.asm.domain.lsp.CodeAction> found =
+                  server.codeActions(
+                      uri, text, sl, sc, el, ec, hits, Collections.<String>emptyList());
+              handler.post(
+                  () -> {
+                    if (binding == null || !dialog.isShowing()) {
+                      return;
+                    }
+                    List<FixesDialog.Item> items = new ArrayList<>();
+                    if (found != null) {
+                      for (org.codirex.asm.domain.lsp.CodeAction action : found) {
+                        items.add(
+                            new FixesDialog.Item(
+                                action.title(), () -> applyAction(path, text, server, action)));
+                      }
+                    }
+                    dialog.setItems(items);
+                  });
+            },
+            "java-actions")
+        .start();
+  }
+
+  /** Runs one action of the server: resolves its edit if needed, then applies it. */
+  private void applyAction(
+      final String path,
+      final String before,
+      final JavaLanguageServer server,
+      final org.codirex.asm.domain.lsp.CodeAction action) {
+    final String uri = uriOf(path);
+    new Thread(
+            () -> {
+              org.codirex.asm.domain.lsp.CodeAction ready =
+                  action.needsResolve() ? server.resolve(uri, before, action) : action;
+              handler.post(
+                  () -> {
+                    if (binding == null) {
+                      return;
+                    }
+                    if (ready == null || ready.edit() == null) {
+                      say(R.string.editor_java_not_available);
+                    } else if (!path.equals(currentPath)
+                        || !before.equals(binding.editor.getText().toString())) {
+                      say(R.string.editor_java_text_changed);
+                    } else {
+                      applyEdit(path, ready.edit());
+                      Snackbar.make(
+                              binding.getRoot(),
+                              getString(R.string.editor_fixes_done, action.title()),
+                              Snackbar.LENGTH_SHORT)
+                          .show();
+                    }
+                  });
+            },
+            "java-apply")
+        .start();
+  }
+
+  /** The quick fixes at the caret (the palette). */
+  public void runQuickFix() {
+    if (binding == null || currentPath == null) {
+      return;
+    }
+    io.github.rosemoe.sora.text.Cursor cursor = binding.editor.getCursor();
+    openFixes(
+        cursor.getLeftLine(), cursor.getLeftColumn(), cursor.getRightLine(), cursor.getRightColumn());
+  }
+
+  /** Adds, sorts and removes imports (the palette): the "source.organizeImports" action. */
+  public void runOrganizeImports() {
+    final String path = currentPath;
+    final JavaLanguageServer server = serverFor(path);
+    if (binding == null
+        || path == null
+        || server == null
+        || server.state() != JavaLanguageServer.State.READY) {
+      say(R.string.editor_java_not_available);
+      return;
+    }
+    snapshotCurrent();
+    final String text = binding.editor.getText().toString();
+    final String uri = uriOf(path);
+    final int lastLine = Math.max(0, binding.editor.getText().getLineCount() - 1);
+    final int lastColumn = binding.editor.getText().getColumnCount(lastLine);
+    new Thread(
+            () -> {
+              List<org.codirex.asm.domain.lsp.CodeAction> found =
+                  server.codeActions(
+                      uri,
+                      text,
+                      0,
+                      0,
+                      lastLine,
+                      lastColumn,
+                      Collections.<Diagnostic>emptyList(),
+                      Collections.singletonList("source.organizeImports"));
+              org.codirex.asm.domain.lsp.CodeAction first =
+                  found == null || found.isEmpty() ? null : found.get(0);
+              org.codirex.asm.domain.lsp.CodeAction ready =
+                  first != null && first.needsResolve() ? server.resolve(uri, text, first) : first;
+              final boolean answered = found != null;
+              handler.post(
+                  () -> {
+                    if (binding == null) {
+                      return;
+                    }
+                    if (!answered) {
+                      say(R.string.editor_java_not_available);
+                    } else if (ready == null || ready.edit() == null) {
+                      say(R.string.editor_organize_nothing);
+                    } else if (!path.equals(currentPath)
+                        || !text.equals(binding.editor.getText().toString())) {
+                      say(R.string.editor_java_text_changed);
+                    } else {
+                      applyEdit(path, ready.edit());
+                      say(R.string.editor_organize_done);
+                    }
+                  });
+            },
+            "java-organize")
+        .start();
+  }
+
   /** Whether the language server of the shown file can answer (Definition, Info, Format). */
   private boolean codeActionsAvailable() {
     JavaLanguageServer server = serverFor(currentPath);
@@ -519,6 +708,16 @@ public final class EditorFragment extends Fragment {
             });
     binding.editor.subscribeAlways(SelectionChangeEvent.class, this::onSelectionChanged);
     binding.editor.subscribeAlways(ScrollEvent.class, event -> hideSelectionMenu());
+    // A double tap selects the word; on a problem it opens the fixes as a long press does.
+    binding.editor.subscribeAlways(
+        io.github.rosemoe.sora.event.DoubleClickEvent.class,
+        event ->
+            handler.post(
+                () -> {
+                  if (binding != null && binding.editor.getCursor().isSelected()) {
+                    openFixesIfProblem();
+                  }
+                }));
   }
 
   private void hideSelectionMenu() {
@@ -538,6 +737,10 @@ public final class EditorFragment extends Fragment {
     // Only a long press (or dragging the handles after one) opens the menu; code and search that
     // move the selection do not.
     if (event.getCause() == SelectionChangeEvent.CAUSE_LONG_PRESS) {
+      // On a problem the popup with its message and fixes replaces the usual menu.
+      if (openFixesIfProblem()) {
+        return;
+      }
       selectionMenu.show(
           binding.editor,
           binding.editor.getCursor().getLeftLine(),
@@ -1043,6 +1246,16 @@ public final class EditorFragment extends Fragment {
       say(R.string.editor_java_text_changed);
       return;
     }
+    int files = applyEdit(path, edit);
+    Snackbar.make(binding.getRoot(), getString(R.string.editor_rename_done, files), Snackbar.LENGTH_SHORT).show();
+  }
+
+  /**
+   * Applies an edit of the server: the shown file through the editor (so undo works), the other
+   * files on disk (their tabs read them again), then the files that change their name. Returns the
+   * number of files that were changed.
+   */
+  private int applyEdit(String path, org.codirex.asm.domain.lsp.WorkspaceEdit edit) {
     String prefix = JavaLanguageServer.uriOf(projectDirectory) + "/";
     int files = 0;
     for (Map.Entry<String, List<TextEdit>> entry : edit.changes().entrySet()) {
@@ -1086,7 +1299,7 @@ public final class EditorFragment extends Fragment {
         viewModel.renameUnder(from, to);
       }
     }
-    Snackbar.make(binding.getRoot(), getString(R.string.editor_rename_done, files), Snackbar.LENGTH_SHORT).show();
+    return files;
   }
 
   /** Puts edits of the server into the shown text, last position first. */

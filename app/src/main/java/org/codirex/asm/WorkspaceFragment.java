@@ -214,6 +214,22 @@ public final class WorkspaceFragment extends Fragment {
     }
   }
 
+  /** Opens the quick fixes at the caret. */
+  void quickFix() {
+    EditorFragment editor = editor();
+    if (editor != null) {
+      editor.runQuickFix();
+    }
+  }
+
+  /** Adds, sorts and removes the imports of the shown file. */
+  void organizeImports() {
+    EditorFragment editor = editor();
+    if (editor != null) {
+      editor.runOrganizeImports();
+    }
+  }
+
   /** Renames the symbol at the caret everywhere. */
   void rename() {
     EditorFragment editor = editor();

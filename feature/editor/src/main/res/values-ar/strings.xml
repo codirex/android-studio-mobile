@@ -18,6 +18,12 @@
     <string name="editor_java_hover">معلومات</string>
     <string name="editor_java_format">تنسيق</string>
     <string name="editor_java_nothing_found">لا شيء هنا.</string>
+    <string name="editor_fixes_title">إصلاحات سريعة</string>
+    <string name="editor_fixes_loading">جارٍ البحث عن إصلاحات…</string>
+    <string name="editor_fixes_none">لا توجد إصلاحات متاحة.</string>
+    <string name="editor_fixes_done">تم: %1$s</string>
+    <string name="editor_organize_done">تم ترتيب الاستيرادات</string>
+    <string name="editor_organize_nothing">الاستيرادات مرتبة بالفعل.</string>
     <string name="editor_rename_title">إعادة تسمية الرمز</string>
     <string name="editor_rename_ok">إعادة تسمية</string>
     <string name="editor_rename_nothing">ضع المؤشر على اسم أولًا.</string>

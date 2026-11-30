@@ -12,6 +12,8 @@
     <string name="palette_format">تنسيق المستند</string>
     <string name="palette_definition">الانتقال إلى التعريف</string>
     <string name="palette_info">عرض المعلومات</string>
+    <string name="palette_quickfix">إصلاح سريع</string>
+    <string name="palette_organize">ترتيب الاستيرادات</string>
     <string name="palette_rename">إعادة تسمية الرمز</string>
     <string name="palette_gradle">تشغيل مهمة Gradle…</string>
     <string name="palette_problems">عرض المشاكل</string>

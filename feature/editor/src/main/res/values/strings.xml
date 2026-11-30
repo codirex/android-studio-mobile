@@ -18,6 +18,12 @@
     <string name="editor_java_hover">Info</string>
     <string name="editor_java_format">Format</string>
     <string name="editor_java_nothing_found">Nothing found here.</string>
+    <string name="editor_fixes_title">Quick fixes</string>
+    <string name="editor_fixes_loading">Looking for fixes…</string>
+    <string name="editor_fixes_none">No fixes available.</string>
+    <string name="editor_fixes_done">Done: %1$s</string>
+    <string name="editor_organize_done">Imports organized</string>
+    <string name="editor_organize_nothing">The imports are already in order.</string>
     <string name="editor_rename_title">Rename symbol</string>
     <string name="editor_rename_ok">Rename</string>
     <string name="editor_rename_nothing">Put the caret on a name first.</string>

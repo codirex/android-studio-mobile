@@ -614,6 +614,28 @@ public final class MainActivity extends AppCompatActivity
             }));
     items.add(
         new PaletteItem(
+            getString(R.string.palette_quickfix),
+            server,
+            R.drawable.ic_palette_info,
+            () -> {
+              WorkspaceFragment workspace = workspace();
+              if (workspace != null) {
+                workspace.quickFix();
+              }
+            }));
+    items.add(
+        new PaletteItem(
+            getString(R.string.palette_organize),
+            server,
+            R.drawable.ic_palette_format,
+            () -> {
+              WorkspaceFragment workspace = workspace();
+              if (workspace != null) {
+                workspace.organizeImports();
+              }
+            }));
+    items.add(
+        new PaletteItem(
             getString(R.string.palette_rename),
             server,
             R.drawable.ic_palette_info,

@@ -88,6 +88,22 @@ public final class LanguageSession {
     documentSymbol.put("hierarchicalDocumentSymbolSupport", true);
     textDocument.put("documentSymbol", documentSymbol);
     textDocument.put("publishDiagnostics", publish);
+    Map<String, Object> codeAction = new LinkedHashMap<>();
+    codeAction.put("dynamicRegistration", false);
+    codeAction.put("dataSupport", true);
+    Map<String, Object> resolveSupport = new LinkedHashMap<>();
+    resolveSupport.put("properties", java.util.Arrays.asList("edit"));
+    codeAction.put("resolveSupport", resolveSupport);
+    Map<String, Object> literal = new LinkedHashMap<>();
+    Map<String, Object> kindSet = new LinkedHashMap<>();
+    kindSet.put(
+        "valueSet",
+        java.util.Arrays.asList(
+            "quickfix", "refactor", "refactor.extract", "refactor.inline", "refactor.rewrite",
+            "source", "source.organizeImports"));
+    literal.put("codeActionKind", kindSet);
+    codeAction.put("codeActionLiteralSupport", literal);
+    textDocument.put("codeAction", codeAction);
     Map<String, Object> rename = new LinkedHashMap<>();
     rename.put("dynamicRegistration", false);
     rename.put("prepareSupport", false);
@@ -222,6 +238,131 @@ public final class LanguageSession {
     return client
         .request("workspace/symbol", params)
         .thenApply(LanguageSession::workspaceSymbolsOf);
+  }
+
+  /**
+   * Asks for the actions at a range (zero based; end exclusive). {@code diagnostics} are the
+   * problems in the range, as the server sent them; {@code only} limits the kinds (empty: all).
+   */
+  public CompletableFuture<List<CodeAction>> codeActions(
+      String uri,
+      int startLine,
+      int startCharacter,
+      int endLine,
+      int endCharacter,
+      List<Diagnostic> diagnostics,
+      List<String> only) {
+    Map<String, Object> document = new LinkedHashMap<>();
+    document.put("uri", uri);
+    Map<String, Object> range = new LinkedHashMap<>();
+    range.put("start", point(startLine, startCharacter));
+    range.put("end", point(endLine, endCharacter));
+    List<Object> sent = new ArrayList<>();
+    for (Diagnostic d : diagnostics) {
+      if (d.raw() != null) {
+        sent.add(d.raw());
+      } else {
+        Map<String, Object> plain = new LinkedHashMap<>();
+        Map<String, Object> r = new LinkedHashMap<>();
+        r.put("start", point(d.startLine(), d.startCharacter()));
+        r.put("end", point(d.endLine(), d.endCharacter()));
+        plain.put("range", r);
+        plain.put("severity", d.severity());
+        plain.put("message", d.message());
+        sent.add(plain);
+      }
+    }
+    Map<String, Object> context = new LinkedHashMap<>();
+    context.put("diagnostics", sent);
+    if (!only.isEmpty()) {
+      context.put("only", new ArrayList<>(only));
+    }
+    Map<String, Object> params = new LinkedHashMap<>();
+    params.put("textDocument", document);
+    params.put("range", range);
+    params.put("context", context);
+    return client.request("textDocument/codeAction", params).thenApply(LanguageSession::actionsOf);
+  }
+
+  /** Asks the server to fill in what a lazily sent action left out (its edit). */
+  public CompletableFuture<CodeAction> resolve(CodeAction action) {
+    if (action.raw() == null) {
+      return CompletableFuture.completedFuture(action);
+    }
+    return client
+        .request("codeAction/resolve", action.raw())
+        .thenApply(
+            result -> {
+              CodeAction resolved = actionOf(result);
+              return resolved == null ? action : resolved;
+            });
+  }
+
+  private static Map<String, Object> point(int line, int character) {
+    Map<String, Object> p = new LinkedHashMap<>();
+    p.put("line", line);
+    p.put("character", character);
+    return p;
+  }
+
+  /**
+   * The actions of an answer: a list of CodeAction and/or Command. Only those that can be applied
+   * here are kept: with a workspace edit, or lazily sent ones that carry data to resolve.
+   */
+  static List<CodeAction> actionsOf(Object result) {
+    List<CodeAction> actions = new ArrayList<>();
+    if (result instanceof List) {
+      for (Object entry : (List<?>) result) {
+        CodeAction action = actionOf(entry);
+        if (action != null) {
+          actions.add(action);
+        }
+      }
+    }
+    return actions;
+  }
+
+  static CodeAction actionOf(Object entry) {
+    if (!(entry instanceof Map)) {
+      return null;
+    }
+    Map<?, ?> map = (Map<?, ?>) entry;
+    String title = text(map.get("title"), "");
+    if (title.isEmpty()) {
+      return null;
+    }
+    Object command = map.get("command");
+    String commandName = null;
+    Object arguments = null;
+    if (command instanceof String) {
+      // A bare Command.
+      commandName = (String) command;
+      arguments = map.get("arguments");
+    } else if (command instanceof Map) {
+      commandName = text(((Map<?, ?>) command).get("command"), null);
+      arguments = ((Map<?, ?>) command).get("arguments");
+    }
+    WorkspaceEdit edit = null;
+    if (map.get("edit") != null) {
+      edit = workspaceEditOf(map.get("edit"));
+    } else if ("java.apply.workspaceEdit".equals(commandName)
+        && arguments instanceof List
+        && !((List<?>) arguments).isEmpty()) {
+      edit = workspaceEditOf(((List<?>) arguments).get(0));
+    }
+    boolean lazy = edit == null && commandName == null && map.get("data") != null;
+    if (edit == null && !lazy) {
+      return null;
+    }
+    if (edit != null && edit.isEmpty()) {
+      return null;
+    }
+    return new CodeAction(
+        title,
+        text(map.get("kind"), ""),
+        Boolean.TRUE.equals(map.get("isPreferred")),
+        edit,
+        lazy ? map : null);
   }
 
   /** Asks what renaming the symbol at a position (zero based) to {@code newName} would change. */
@@ -608,7 +749,8 @@ public final class LanguageSession {
               number(position(r.get("end"), "line"), 0),
               number(position(r.get("end"), "character"), 0),
               number(map.get("severity"), Diagnostic.ERROR),
-              text(map.get("message"), "")));
+              text(map.get("message"), ""),
+              map));
     }
     return result;
   }

@@ -18,6 +18,7 @@ public final class Diagnostic {
   private final int endCharacter;
   private final int severity;
   private final String message;
+  private final java.util.Map<?, ?> raw;
 
   public Diagnostic(
       int startLine,
@@ -26,6 +27,19 @@ public final class Diagnostic {
       int endCharacter,
       int severity,
       String message) {
+    this(startLine, startCharacter, endLine, endCharacter, severity, message, null);
+  }
+
+  /** As above, keeping the diagnostic as the server sent it (a code action must echo it back). */
+  public Diagnostic(
+      int startLine,
+      int startCharacter,
+      int endLine,
+      int endCharacter,
+      int severity,
+      String message,
+      java.util.Map<?, ?> raw) {
+    this.raw = raw;
     this.startLine = startLine;
     this.startCharacter = startCharacter;
     this.endLine = endLine;
@@ -57,6 +71,20 @@ public final class Diagnostic {
 
   public String message() {
     return message;
+  }
+
+  /** The diagnostic as the server sent it (JSON object), or null when built here. */
+  public java.util.Map<?, ?> raw() {
+    return raw;
+  }
+
+  /** Whether the diagnostic touches the range (zero based, end exclusive for a selection). */
+  public boolean overlaps(int fromLine, int fromCharacter, int toLine, int toCharacter) {
+    boolean endsBefore =
+        endLine < fromLine || (endLine == fromLine && endCharacter < fromCharacter);
+    boolean startsAfter =
+        startLine > toLine || (startLine == toLine && startCharacter > toCharacter);
+    return !endsBefore && !startsAfter;
   }
 
   @Override
