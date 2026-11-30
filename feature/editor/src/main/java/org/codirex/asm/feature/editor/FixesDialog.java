@@ -29,7 +29,7 @@ final class FixesDialog {
     }
   }
 
-  private final AlertDialog dialog;
+  private AlertDialog dialog;
   private final TextView status;
   private final ListView list;
   private final ArrayAdapter<String> adapter;
