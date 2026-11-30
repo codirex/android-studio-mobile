@@ -1,0 +1,419 @@
+diff --git a/app/src/main/java/org/codirex/asm/MainActivity.java b/app/src/main/java/org/codirex/asm/MainActivity.java
+index ef82a66..fae4b3b 100644
+--- a/app/src/main/java/org/codirex/asm/MainActivity.java
++++ b/app/src/main/java/org/codirex/asm/MainActivity.java
+@@ -612,6 +612,17 @@ public final class MainActivity extends AppCompatActivity
+                 workspace.definition();
+               }
+             }));
++    items.add(
++        new PaletteItem(
++            getString(R.string.palette_rename),
++            server,
++            R.drawable.ic_palette_info,
++            () -> {
++              WorkspaceFragment workspace = workspace();
++              if (workspace != null) {
++                workspace.rename();
++              }
++            }));
+     items.add(
+         new PaletteItem(
+             getString(R.string.palette_info),
+diff --git a/app/src/main/java/org/codirex/asm/WorkspaceFragment.java b/app/src/main/java/org/codirex/asm/WorkspaceFragment.java
+index 1957f5e..ec71199 100644
+--- a/app/src/main/java/org/codirex/asm/WorkspaceFragment.java
++++ b/app/src/main/java/org/codirex/asm/WorkspaceFragment.java
+@@ -214,6 +214,14 @@ public final class WorkspaceFragment extends Fragment {
+     }
+   }
+ 
++  /** Renames the symbol at the caret everywhere. */
++  void rename() {
++    EditorFragment editor = editor();
++    if (editor != null) {
++      editor.runRename();
++    }
++  }
++
+   /** Goes to the definition of the symbol at the caret. */
+   void definition() {
+     EditorFragment editor = editor();
+diff --git a/app/src/main/res/values-ar/strings_palette.xml b/app/src/main/res/values-ar/strings_palette.xml
+index 5584eea..53dde66 100644
+--- a/app/src/main/res/values-ar/strings_palette.xml
++++ b/app/src/main/res/values-ar/strings_palette.xml
+@@ -12,6 +12,7 @@
+     <string name="palette_format">تنسيق المستند</string>
+     <string name="palette_definition">الانتقال إلى التعريف</string>
+     <string name="palette_info">عرض المعلومات</string>
++    <string name="palette_rename">إعادة تسمية الرمز</string>
+     <string name="palette_gradle">تشغيل مهمة Gradle…</string>
+     <string name="palette_problems">عرض المشاكل</string>
+     <string name="palette_search">بحث في المشروع</string>
+diff --git a/app/src/main/res/values/strings_palette.xml b/app/src/main/res/values/strings_palette.xml
+index d301862..6ea61c9 100644
+--- a/app/src/main/res/values/strings_palette.xml
++++ b/app/src/main/res/values/strings_palette.xml
+@@ -12,6 +12,7 @@
+     <string name="palette_format">Format document</string>
+     <string name="palette_definition">Go to definition</string>
+     <string name="palette_info">Show info</string>
++    <string name="palette_rename">Rename symbol</string>
+     <string name="palette_gradle">Run Gradle task…</string>
+     <string name="palette_problems">Show problems</string>
+     <string name="palette_search">Search in project</string>
+diff --git a/domain/lsp/src/main/java/org/codirex/asm/domain/lsp/LanguageSession.java b/domain/lsp/src/main/java/org/codirex/asm/domain/lsp/LanguageSession.java
+index e8db0c3..5ff8ab2 100644
+--- a/domain/lsp/src/main/java/org/codirex/asm/domain/lsp/LanguageSession.java
++++ b/domain/lsp/src/main/java/org/codirex/asm/domain/lsp/LanguageSession.java
+@@ -88,7 +88,15 @@ public final class LanguageSession {
+     documentSymbol.put("hierarchicalDocumentSymbolSupport", true);
+     textDocument.put("documentSymbol", documentSymbol);
+     textDocument.put("publishDiagnostics", publish);
++    Map<String, Object> rename = new LinkedHashMap<>();
++    rename.put("dynamicRegistration", false);
++    rename.put("prepareSupport", false);
++    textDocument.put("rename", rename);
+     Map<String, Object> workspace = new LinkedHashMap<>();
++    Map<String, Object> workspaceEdit = new LinkedHashMap<>();
++    workspaceEdit.put("documentChanges", true);
++    workspaceEdit.put("resourceOperations", java.util.Arrays.asList("rename"));
++    workspace.put("workspaceEdit", workspaceEdit);
+     workspace.put("configuration", true);
+     workspace.put("workspaceFolders", true);
+     Map<String, Object> workspaceSymbol = new LinkedHashMap<>();
+@@ -216,6 +224,72 @@ public final class LanguageSession {
+         .thenApply(LanguageSession::workspaceSymbolsOf);
+   }
+ 
++  /** Asks what renaming the symbol at a position (zero based) to {@code newName} would change. */
++  public CompletableFuture<WorkspaceEdit> rename(
++      String uri, int line, int character, String newName) {
++    Map<String, Object> params = positionParams(uri, line, character);
++    params.put("newName", newName);
++    return client.request("textDocument/rename", params).thenApply(LanguageSession::workspaceEditOf);
++  }
++
++  /**
++   * The edits of a rename answer: {@code changes} (edits by URI) and/or {@code documentChanges}
++   * (edits of documents and file renames). Other file operations are left out.
++   */
++  static WorkspaceEdit workspaceEditOf(Object result) {
++    Map<String, List<TextEdit>> changes = new LinkedHashMap<>();
++    List<WorkspaceEdit.FileRename> renames = new ArrayList<>();
++    if (result instanceof Map) {
++      Map<?, ?> map = (Map<?, ?>) result;
++      Object byUri = map.get("changes");
++      if (byUri instanceof Map) {
++        for (Map.Entry<?, ?> e : ((Map<?, ?>) byUri).entrySet()) {
++          if (e.getKey() instanceof String) {
++            addEdits(changes, (String) e.getKey(), editsOf(e.getValue()));
++          }
++        }
++      }
++      Object list = map.get("documentChanges");
++      if (list instanceof List) {
++        for (Object entry : (List<?>) list) {
++          if (!(entry instanceof Map)) {
++            continue;
++          }
++          Map<?, ?> change = (Map<?, ?>) entry;
++          Object document = change.get("textDocument");
++          if (document instanceof Map && ((Map<?, ?>) document).get("uri") instanceof String) {
++            addEdits(
++                changes,
++                (String) ((Map<?, ?>) document).get("uri"),
++                editsOf(change.get("edits")));
++          } else if ("rename".equals(change.get("kind"))
++              && change.get("oldUri") instanceof String
++              && change.get("newUri") instanceof String) {
++            renames.add(
++                new WorkspaceEdit.FileRename(
++                    (String) change.get("oldUri"), (String) change.get("newUri")));
++          }
++        }
++      }
++    }
++    return new WorkspaceEdit(changes, renames);
++  }
++
++  private static void addEdits(
++      Map<String, List<TextEdit>> changes, String uri, List<TextEdit> edits) {
++    if (edits.isEmpty()) {
++      return;
++    }
++    List<TextEdit> all = changes.get(uri);
++    if (all == null) {
++      changes.put(uri, edits);
++    } else {
++      all = new ArrayList<>(all);
++      all.addAll(edits);
++      changes.put(uri, all);
++    }
++  }
++
+   private static Map<String, Object> positionParams(String uri, int line, int character) {
+     Map<String, Object> document = new LinkedHashMap<>();
+     document.put("uri", uri);
+diff --git a/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorFragment.java b/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorFragment.java
+index 4530dd9..8099e07 100644
+--- a/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorFragment.java
++++ b/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorFragment.java
+@@ -656,6 +656,11 @@ public final class EditorFragment extends Fragment {
+     formatDocument();
+   }
+ 
++  /** Rename the symbol at the caret everywhere (the palette). */
++  public void runRename() {
++    renameSymbol();
++  }
++
+   /** Go to the definition of the symbol at the caret. */
+   public void runDefinition() {
+     goToDefinition();
+@@ -946,6 +951,168 @@ public final class EditorFragment extends Fragment {
+     content.endBatchEdit();
+   }
+ 
++  private static String identifierAt(String line, int column) {
++    int start = Math.min(column, line.length());
++    int end = start;
++    while (start > 0 && Character.isJavaIdentifierPart(line.charAt(start - 1))) {
++      start--;
++    }
++    while (end < line.length() && Character.isJavaIdentifierPart(line.charAt(end))) {
++      end++;
++    }
++    return line.substring(start, end);
++  }
++
++  /** Asks for the new name of the symbol at the caret, then lets the server rename it everywhere. */
++  private void renameSymbol() {
++    final String path = currentPath;
++    final JavaLanguageServer server = serverFor(path);
++    if (binding == null
++        || path == null
++        || server == null
++        || server.state() != JavaLanguageServer.State.READY) {
++      say(R.string.editor_java_not_available);
++      return;
++    }
++    final int line = binding.editor.getCursor().getLeftLine();
++    final int column = binding.editor.getCursor().getLeftColumn();
++    final String current = identifierAt(binding.editor.getText().getLineString(line), column);
++    if (current.isEmpty()) {
++      say(R.string.editor_rename_nothing);
++      return;
++    }
++    final android.widget.EditText input = new android.widget.EditText(requireContext());
++    input.setSingleLine(true);
++    input.setText(current);
++    input.selectAll();
++    new MaterialAlertDialogBuilder(requireContext())
++        .setTitle(R.string.editor_rename_title)
++        .setView(input)
++        .setNegativeButton(android.R.string.cancel, null)
++        .setPositiveButton(
++            R.string.editor_rename_ok,
++            (dialog, which) -> {
++              String name = input.getText().toString().trim();
++              if (!name.isEmpty() && !name.equals(current)) {
++                requestRename(path, server, line, column, name);
++              }
++            })
++        .show();
++  }
++
++  private void requestRename(
++      final String path,
++      final JavaLanguageServer server,
++      final int line,
++      final int column,
++      final String name) {
++    if (binding == null || !path.equals(currentPath)) {
++      return;
++    }
++    snapshotCurrent();
++    final String text = binding.editor.getText().toString();
++    final String uri = uriOf(path);
++    new Thread(
++            () -> {
++              org.codirex.asm.domain.lsp.WorkspaceEdit edit =
++                  server.rename(uri, text, line, column, name);
++              handler.post(() -> applyRename(path, text, edit));
++            },
++            "java-rename")
++        .start();
++  }
++
++  /**
++   * Applies what the server asked for: the shown file through the editor (so undo works), the other
++   * files on disk (their tabs read them again), then the files that change their name.
++   */
++  private void applyRename(
++      String path, String before, @Nullable org.codirex.asm.domain.lsp.WorkspaceEdit edit) {
++    if (binding == null) {
++      return;
++    }
++    if (edit == null) {
++      say(R.string.editor_java_not_available);
++      return;
++    }
++    if (edit.isEmpty()) {
++      say(R.string.editor_rename_empty);
++      return;
++    }
++    if (!path.equals(currentPath) || !before.equals(binding.editor.getText().toString())) {
++      say(R.string.editor_java_text_changed);
++      return;
++    }
++    String prefix = JavaLanguageServer.uriOf(projectDirectory) + "/";
++    int files = 0;
++    for (Map.Entry<String, List<TextEdit>> entry : edit.changes().entrySet()) {
++      if (!entry.getKey().startsWith(prefix)) {
++        continue;
++      }
++      String relative = entry.getKey().substring(prefix.length());
++      List<TextEdit> edits = new ArrayList<>(entry.getValue());
++      if (relative.equals(path)) {
++        applyToEditor(edits);
++        files++;
++        continue;
++      }
++      File file = new File(projectDirectory, relative);
++      try {
++        String old = new String(java.nio.file.Files.readAllBytes(file.toPath()), java.nio.charset.StandardCharsets.UTF_8);
++        String changed = org.codirex.asm.domain.lsp.TextEdits.apply(old, edits);
++        java.nio.file.Files.write(file.toPath(), changed.getBytes(java.nio.charset.StandardCharsets.UTF_8));
++        viewModel.externalChange(relative);
++        JavaLanguageServer other = serverFor(relative);
++        if (other != null) {
++          other.documentChanged(entry.getKey(), changed);
++        }
++        files++;
++      } catch (java.io.IOException e) {
++        // One file that cannot be written must not stop the rest; the count below shows it.
++      }
++    }
++    for (org.codirex.asm.domain.lsp.WorkspaceEdit.FileRename move : edit.renames()) {
++      if (!move.oldUri().startsWith(prefix) || !move.newUri().startsWith(prefix)) {
++        continue;
++      }
++      String from = move.oldUri().substring(prefix.length());
++      String to = move.newUri().substring(prefix.length());
++      File target = new File(projectDirectory, to);
++      File parent = target.getParentFile();
++      if (parent != null) {
++        parent.mkdirs();
++      }
++      if (new File(projectDirectory, from).renameTo(target)) {
++        viewModel.renameUnder(from, to);
++      }
++    }
++    Snackbar.make(binding.getRoot(), getString(R.string.editor_rename_done, files), Snackbar.LENGTH_SHORT).show();
++  }
++
++  /** Puts edits of the server into the shown text, last position first. */
++  private void applyToEditor(List<TextEdit> edits) {
++    Collections.sort(
++        edits,
++        (a, b) ->
++            a.startLine() != b.startLine()
++                ? Integer.compare(b.startLine(), a.startLine())
++                : Integer.compare(b.startCharacter(), a.startCharacter()));
++    io.github.rosemoe.sora.text.Content content = binding.editor.getText();
++    content.beginBatchEdit();
++    for (TextEdit edit : edits) {
++      int lastLine = content.getLineCount() - 1;
++      int startLine = Math.min(edit.startLine(), lastLine);
++      int endLine = Math.min(edit.endLine(), lastLine);
++      content.replace(
++          startLine,
++          Math.min(edit.startCharacter(), content.getColumnCount(startLine)),
++          endLine,
++          Math.min(edit.endCharacter(), content.getColumnCount(endLine)),
++          edit.newText());
++    }
++    content.endBatchEdit();
++  }
++
+   /** Hands the live text of the shown document to the view model, which saves it if changed. */
+   private void snapshotCurrent() {
+     handler.removeCallbacks(autoSave);
+diff --git a/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorViewModel.java b/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorViewModel.java
+index ec5b5ea..09d5083 100644
+--- a/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorViewModel.java
++++ b/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorViewModel.java
+@@ -150,6 +150,22 @@ final class EditorViewModel extends RealmViewModel {
+     }
+   }
+ 
++  /**
++   * A file that is open in a tab (not the shown one) was rewritten on disk by a refactoring: the tab
++   * reads it again.
++   */
++  void externalChange(String path) {
++    EditorState s = state.get();
++    if (!s.tabs().isOpen(path)) {
++      return;
++    }
++    buffers.remove(path);
++    edits.remove(path);
++    queued.remove(path);
++    setState(s.loadingStarted(path));
++    load(path, true);
++  }
++
+   /** The user changed the shown document. Cheap: it only marks the tab. */
+   void onEdited(String path) {
+     EditorState s = state.get();
+diff --git a/feature/editor/src/main/java/org/codirex/asm/feature/editor/JavaLanguageServer.java b/feature/editor/src/main/java/org/codirex/asm/feature/editor/JavaLanguageServer.java
+index 3daf976..d0e4f23 100644
+--- a/feature/editor/src/main/java/org/codirex/asm/feature/editor/JavaLanguageServer.java
++++ b/feature/editor/src/main/java/org/codirex/asm/feature/editor/JavaLanguageServer.java
+@@ -318,6 +318,12 @@ final class JavaLanguageServer {
+     return ask(uri, text, s -> s.definition(uri, line, column));
+   }
+ 
++  /** What renaming the symbol at a position (zero based) changes; null if the server did not answer. */
++  org.codirex.asm.domain.lsp.WorkspaceEdit rename(
++      String uri, String text, int line, int column, String newName) {
++    return ask(uri, text, s -> s.rename(uri, line, column, newName));
++  }
++
+   /** The edits that format the document, last position first; null if the server did not answer. */
+   List<TextEdit> format(String uri, String text, int tabSize) {
+     return ask(uri, text, s -> s.format(uri, tabSize));
+diff --git a/feature/editor/src/main/res/values-ar/strings.xml b/feature/editor/src/main/res/values-ar/strings.xml
+index 1ea4dc9..d0d0729 100644
+--- a/feature/editor/src/main/res/values-ar/strings.xml
++++ b/feature/editor/src/main/res/values-ar/strings.xml
+@@ -18,6 +18,11 @@
+     <string name="editor_java_hover">معلومات</string>
+     <string name="editor_java_format">تنسيق</string>
+     <string name="editor_java_nothing_found">لا شيء هنا.</string>
++    <string name="editor_rename_title">إعادة تسمية الرمز</string>
++    <string name="editor_rename_ok">إعادة تسمية</string>
++    <string name="editor_rename_nothing">ضع المؤشر على اسم أولًا.</string>
++    <string name="editor_rename_empty">لم يجد الخادم ما يُعاد تسميته.</string>
++    <string name="editor_rename_done">تمت إعادة التسمية في %1$d ملفات</string>
+     <string name="editor_java_outside_project">التعريف خارج المشروع (مكتبة أو JDK).</string>
+     <string name="editor_java_not_available">لم يرد خادم اللغة.</string>
+     <string name="editor_java_already_formatted">الملف منسّق بالفعل.</string>
+diff --git a/feature/editor/src/main/res/values/strings.xml b/feature/editor/src/main/res/values/strings.xml
+index 1eeae87..bb21718 100644
+--- a/feature/editor/src/main/res/values/strings.xml
++++ b/feature/editor/src/main/res/values/strings.xml
+@@ -18,6 +18,11 @@
+     <string name="editor_java_hover">Info</string>
+     <string name="editor_java_format">Format</string>
+     <string name="editor_java_nothing_found">Nothing found here.</string>
++    <string name="editor_rename_title">Rename symbol</string>
++    <string name="editor_rename_ok">Rename</string>
++    <string name="editor_rename_nothing">Put the caret on a name first.</string>
++    <string name="editor_rename_empty">The server found nothing to rename.</string>
++    <string name="editor_rename_done">Renamed in %1$d files</string>
+     <string name="editor_java_outside_project">The definition is outside the project (a library or the JDK).</string>
+     <string name="editor_java_not_available">The language server did not answer.</string>
+     <string name="editor_java_already_formatted">Already formatted.</string>
