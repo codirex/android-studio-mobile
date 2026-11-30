@@ -318,6 +318,12 @@ final class JavaLanguageServer {
     return ask(uri, text, s -> s.definition(uri, line, column));
   }
 
+  /** What renaming the symbol at a position (zero based) changes; null if the server did not answer. */
+  org.codirex.asm.domain.lsp.WorkspaceEdit rename(
+      String uri, String text, int line, int column, String newName) {
+    return ask(uri, text, s -> s.rename(uri, line, column, newName));
+  }
+
   /** The edits that format the document, last position first; null if the server did not answer. */
   List<TextEdit> format(String uri, String text, int tabSize) {
     return ask(uri, text, s -> s.format(uri, tabSize));

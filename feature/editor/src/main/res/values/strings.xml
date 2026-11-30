@@ -18,6 +18,11 @@
     <string name="editor_java_hover">Info</string>
     <string name="editor_java_format">Format</string>
     <string name="editor_java_nothing_found">Nothing found here.</string>
+    <string name="editor_rename_title">Rename symbol</string>
+    <string name="editor_rename_ok">Rename</string>
+    <string name="editor_rename_nothing">Put the caret on a name first.</string>
+    <string name="editor_rename_empty">The server found nothing to rename.</string>
+    <string name="editor_rename_done">Renamed in %1$d files</string>
     <string name="editor_java_outside_project">The definition is outside the project (a library or the JDK).</string>
     <string name="editor_java_not_available">The language server did not answer.</string>
     <string name="editor_java_already_formatted">Already formatted.</string>

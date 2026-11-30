@@ -656,6 +656,11 @@ public final class EditorFragment extends Fragment {
     formatDocument();
   }
 
+  /** Rename the symbol at the caret everywhere (the palette). */
+  public void runRename() {
+    renameSymbol();
+  }
+
   /** Go to the definition of the symbol at the caret. */
   public void runDefinition() {
     goToDefinition();
@@ -930,6 +935,168 @@ public final class EditorFragment extends Fragment {
       say(R.string.editor_java_text_changed);
       return;
     }
+    io.github.rosemoe.sora.text.Content content = binding.editor.getText();
+    content.beginBatchEdit();
+    for (TextEdit edit : edits) {
+      int lastLine = content.getLineCount() - 1;
+      int startLine = Math.min(edit.startLine(), lastLine);
+      int endLine = Math.min(edit.endLine(), lastLine);
+      content.replace(
+          startLine,
+          Math.min(edit.startCharacter(), content.getColumnCount(startLine)),
+          endLine,
+          Math.min(edit.endCharacter(), content.getColumnCount(endLine)),
+          edit.newText());
+    }
+    content.endBatchEdit();
+  }
+
+  private static String identifierAt(String line, int column) {
+    int start = Math.min(column, line.length());
+    int end = start;
+    while (start > 0 && Character.isJavaIdentifierPart(line.charAt(start - 1))) {
+      start--;
+    }
+    while (end < line.length() && Character.isJavaIdentifierPart(line.charAt(end))) {
+      end++;
+    }
+    return line.substring(start, end);
+  }
+
+  /** Asks for the new name of the symbol at the caret, then lets the server rename it everywhere. */
+  private void renameSymbol() {
+    final String path = currentPath;
+    final JavaLanguageServer server = serverFor(path);
+    if (binding == null
+        || path == null
+        || server == null
+        || server.state() != JavaLanguageServer.State.READY) {
+      say(R.string.editor_java_not_available);
+      return;
+    }
+    final int line = binding.editor.getCursor().getLeftLine();
+    final int column = binding.editor.getCursor().getLeftColumn();
+    final String current = identifierAt(binding.editor.getText().getLineString(line), column);
+    if (current.isEmpty()) {
+      say(R.string.editor_rename_nothing);
+      return;
+    }
+    final android.widget.EditText input = new android.widget.EditText(requireContext());
+    input.setSingleLine(true);
+    input.setText(current);
+    input.selectAll();
+    new MaterialAlertDialogBuilder(requireContext())
+        .setTitle(R.string.editor_rename_title)
+        .setView(input)
+        .setNegativeButton(android.R.string.cancel, null)
+        .setPositiveButton(
+            R.string.editor_rename_ok,
+            (dialog, which) -> {
+              String name = input.getText().toString().trim();
+              if (!name.isEmpty() && !name.equals(current)) {
+                requestRename(path, server, line, column, name);
+              }
+            })
+        .show();
+  }
+
+  private void requestRename(
+      final String path,
+      final JavaLanguageServer server,
+      final int line,
+      final int column,
+      final String name) {
+    if (binding == null || !path.equals(currentPath)) {
+      return;
+    }
+    snapshotCurrent();
+    final String text = binding.editor.getText().toString();
+    final String uri = uriOf(path);
+    new Thread(
+            () -> {
+              org.codirex.asm.domain.lsp.WorkspaceEdit edit =
+                  server.rename(uri, text, line, column, name);
+              handler.post(() -> applyRename(path, text, edit));
+            },
+            "java-rename")
+        .start();
+  }
+
+  /**
+   * Applies what the server asked for: the shown file through the editor (so undo works), the other
+   * files on disk (their tabs read them again), then the files that change their name.
+   */
+  private void applyRename(
+      String path, String before, @Nullable org.codirex.asm.domain.lsp.WorkspaceEdit edit) {
+    if (binding == null) {
+      return;
+    }
+    if (edit == null) {
+      say(R.string.editor_java_not_available);
+      return;
+    }
+    if (edit.isEmpty()) {
+      say(R.string.editor_rename_empty);
+      return;
+    }
+    if (!path.equals(currentPath) || !before.equals(binding.editor.getText().toString())) {
+      say(R.string.editor_java_text_changed);
+      return;
+    }
+    String prefix = JavaLanguageServer.uriOf(projectDirectory) + "/";
+    int files = 0;
+    for (Map.Entry<String, List<TextEdit>> entry : edit.changes().entrySet()) {
+      if (!entry.getKey().startsWith(prefix)) {
+        continue;
+      }
+      String relative = entry.getKey().substring(prefix.length());
+      List<TextEdit> edits = new ArrayList<>(entry.getValue());
+      if (relative.equals(path)) {
+        applyToEditor(edits);
+        files++;
+        continue;
+      }
+      File file = new File(projectDirectory, relative);
+      try {
+        String old = new String(java.nio.file.Files.readAllBytes(file.toPath()), java.nio.charset.StandardCharsets.UTF_8);
+        String changed = org.codirex.asm.domain.lsp.TextEdits.apply(old, edits);
+        java.nio.file.Files.write(file.toPath(), changed.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        viewModel.externalChange(relative);
+        JavaLanguageServer other = serverFor(relative);
+        if (other != null) {
+          other.documentChanged(entry.getKey(), changed);
+        }
+        files++;
+      } catch (java.io.IOException e) {
+        // One file that cannot be written must not stop the rest; the count below shows it.
+      }
+    }
+    for (org.codirex.asm.domain.lsp.WorkspaceEdit.FileRename move : edit.renames()) {
+      if (!move.oldUri().startsWith(prefix) || !move.newUri().startsWith(prefix)) {
+        continue;
+      }
+      String from = move.oldUri().substring(prefix.length());
+      String to = move.newUri().substring(prefix.length());
+      File target = new File(projectDirectory, to);
+      File parent = target.getParentFile();
+      if (parent != null) {
+        parent.mkdirs();
+      }
+      if (new File(projectDirectory, from).renameTo(target)) {
+        viewModel.renameUnder(from, to);
+      }
+    }
+    Snackbar.make(binding.getRoot(), getString(R.string.editor_rename_done, files), Snackbar.LENGTH_SHORT).show();
+  }
+
+  /** Puts edits of the server into the shown text, last position first. */
+  private void applyToEditor(List<TextEdit> edits) {
+    Collections.sort(
+        edits,
+        (a, b) ->
+            a.startLine() != b.startLine()
+                ? Integer.compare(b.startLine(), a.startLine())
+                : Integer.compare(b.startCharacter(), a.startCharacter()));
     io.github.rosemoe.sora.text.Content content = binding.editor.getText();
     content.beginBatchEdit();
     for (TextEdit edit : edits) {

@@ -12,6 +12,7 @@
     <string name="palette_format">Format document</string>
     <string name="palette_definition">Go to definition</string>
     <string name="palette_info">Show info</string>
+    <string name="palette_rename">Rename symbol</string>
     <string name="palette_gradle">Run Gradle task…</string>
     <string name="palette_problems">Show problems</string>
     <string name="palette_search">Search in project</string>

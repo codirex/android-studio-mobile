@@ -214,6 +214,14 @@ public final class WorkspaceFragment extends Fragment {
     }
   }
 
+  /** Renames the symbol at the caret everywhere. */
+  void rename() {
+    EditorFragment editor = editor();
+    if (editor != null) {
+      editor.runRename();
+    }
+  }
+
   /** Goes to the definition of the symbol at the caret. */
   void definition() {
     EditorFragment editor = editor();

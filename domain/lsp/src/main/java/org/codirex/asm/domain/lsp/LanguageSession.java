@@ -88,7 +88,15 @@ public final class LanguageSession {
     documentSymbol.put("hierarchicalDocumentSymbolSupport", true);
     textDocument.put("documentSymbol", documentSymbol);
     textDocument.put("publishDiagnostics", publish);
+    Map<String, Object> rename = new LinkedHashMap<>();
+    rename.put("dynamicRegistration", false);
+    rename.put("prepareSupport", false);
+    textDocument.put("rename", rename);
     Map<String, Object> workspace = new LinkedHashMap<>();
+    Map<String, Object> workspaceEdit = new LinkedHashMap<>();
+    workspaceEdit.put("documentChanges", true);
+    workspaceEdit.put("resourceOperations", java.util.Arrays.asList("rename"));
+    workspace.put("workspaceEdit", workspaceEdit);
     workspace.put("configuration", true);
     workspace.put("workspaceFolders", true);
     Map<String, Object> workspaceSymbol = new LinkedHashMap<>();
@@ -214,6 +222,72 @@ public final class LanguageSession {
     return client
         .request("workspace/symbol", params)
         .thenApply(LanguageSession::workspaceSymbolsOf);
+  }
+
+  /** Asks what renaming the symbol at a position (zero based) to {@code newName} would change. */
+  public CompletableFuture<WorkspaceEdit> rename(
+      String uri, int line, int character, String newName) {
+    Map<String, Object> params = positionParams(uri, line, character);
+    params.put("newName", newName);
+    return client.request("textDocument/rename", params).thenApply(LanguageSession::workspaceEditOf);
+  }
+
+  /**
+   * The edits of a rename answer: {@code changes} (edits by URI) and/or {@code documentChanges}
+   * (edits of documents and file renames). Other file operations are left out.
+   */
+  static WorkspaceEdit workspaceEditOf(Object result) {
+    Map<String, List<TextEdit>> changes = new LinkedHashMap<>();
+    List<WorkspaceEdit.FileRename> renames = new ArrayList<>();
+    if (result instanceof Map) {
+      Map<?, ?> map = (Map<?, ?>) result;
+      Object byUri = map.get("changes");
+      if (byUri instanceof Map) {
+        for (Map.Entry<?, ?> e : ((Map<?, ?>) byUri).entrySet()) {
+          if (e.getKey() instanceof String) {
+            addEdits(changes, (String) e.getKey(), editsOf(e.getValue()));
+          }
+        }
+      }
+      Object list = map.get("documentChanges");
+      if (list instanceof List) {
+        for (Object entry : (List<?>) list) {
+          if (!(entry instanceof Map)) {
+            continue;
+          }
+          Map<?, ?> change = (Map<?, ?>) entry;
+          Object document = change.get("textDocument");
+          if (document instanceof Map && ((Map<?, ?>) document).get("uri") instanceof String) {
+            addEdits(
+                changes,
+                (String) ((Map<?, ?>) document).get("uri"),
+                editsOf(change.get("edits")));
+          } else if ("rename".equals(change.get("kind"))
+              && change.get("oldUri") instanceof String
+              && change.get("newUri") instanceof String) {
+            renames.add(
+                new WorkspaceEdit.FileRename(
+                    (String) change.get("oldUri"), (String) change.get("newUri")));
+          }
+        }
+      }
+    }
+    return new WorkspaceEdit(changes, renames);
+  }
+
+  private static void addEdits(
+      Map<String, List<TextEdit>> changes, String uri, List<TextEdit> edits) {
+    if (edits.isEmpty()) {
+      return;
+    }
+    List<TextEdit> all = changes.get(uri);
+    if (all == null) {
+      changes.put(uri, edits);
+    } else {
+      all = new ArrayList<>(all);
+      all.addAll(edits);
+      changes.put(uri, all);
+    }
   }
 
   private static Map<String, Object> positionParams(String uri, int line, int character) {

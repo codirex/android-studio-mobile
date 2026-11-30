@@ -150,6 +150,22 @@ final class EditorViewModel extends RealmViewModel {
     }
   }
 
+  /**
+   * A file that is open in a tab (not the shown one) was rewritten on disk by a refactoring: the tab
+   * reads it again.
+   */
+  void externalChange(String path) {
+    EditorState s = state.get();
+    if (!s.tabs().isOpen(path)) {
+      return;
+    }
+    buffers.remove(path);
+    edits.remove(path);
+    queued.remove(path);
+    setState(s.loadingStarted(path));
+    load(path, true);
+  }
+
   /** The user changed the shown document. Cheap: it only marks the tab. */
   void onEdited(String path) {
     EditorState s = state.get();

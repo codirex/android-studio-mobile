@@ -18,6 +18,11 @@
     <string name="editor_java_hover">معلومات</string>
     <string name="editor_java_format">تنسيق</string>
     <string name="editor_java_nothing_found">لا شيء هنا.</string>
+    <string name="editor_rename_title">إعادة تسمية الرمز</string>
+    <string name="editor_rename_ok">إعادة تسمية</string>
+    <string name="editor_rename_nothing">ضع المؤشر على اسم أولًا.</string>
+    <string name="editor_rename_empty">لم يجد الخادم ما يُعاد تسميته.</string>
+    <string name="editor_rename_done">تمت إعادة التسمية في %1$d ملفات</string>
     <string name="editor_java_outside_project">التعريف خارج المشروع (مكتبة أو JDK).</string>
     <string name="editor_java_not_available">لم يرد خادم اللغة.</string>
     <string name="editor_java_already_formatted">الملف منسّق بالفعل.</string>
