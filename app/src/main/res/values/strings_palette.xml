@@ -13,6 +13,7 @@
     <string name="palette_definition">Go to definition</string>
     <string name="palette_info">Show info</string>
     <string name="palette_quickfix">Quick fix</string>
+    <string name="palette_generate">Generate code…</string>
     <string name="palette_organize">Organize imports</string>
     <string name="palette_rename">Rename symbol</string>
     <string name="palette_gradle">Run Gradle task…</string>

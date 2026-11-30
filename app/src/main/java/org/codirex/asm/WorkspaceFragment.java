@@ -214,6 +214,14 @@ public final class WorkspaceFragment extends Fragment {
     }
   }
 
+  /** Opens the menu of code generators (accessors, constructor, toString...). */
+  void generate() {
+    EditorFragment editor = editor();
+    if (editor != null) {
+      editor.openGenerate();
+    }
+  }
+
   /** Opens the quick fixes at the caret. */
   void quickFix() {
     EditorFragment editor = editor();

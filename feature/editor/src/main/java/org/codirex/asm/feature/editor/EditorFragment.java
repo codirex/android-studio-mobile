@@ -514,7 +514,7 @@ public final class EditorFragment extends Fragment {
     dialog.show();
     final JavaLanguageServer server = serverFor(path);
     if (server == null || server.state() != JavaLanguageServer.State.READY) {
-      dialog.setItems(new ArrayList<FixesDialog.Item>());
+      dialog.setItems(localItems());
       return;
     }
     snapshotCurrent();
@@ -538,6 +538,7 @@ public final class EditorFragment extends Fragment {
                                 action.title(), () -> applyAction(path, text, server, action)));
                       }
                     }
+                    items.addAll(localItems());
                     dialog.setItems(items);
                   });
             },
@@ -643,6 +644,217 @@ public final class EditorFragment extends Fragment {
             },
             "java-organize")
         .start();
+  }
+
+  /** The entries every popup of actions ends with: generating code and, on a selection, try/catch. */
+  private List<FixesDialog.Item> localItems() {
+    List<FixesDialog.Item> items = new ArrayList<>();
+    if (currentPath == null || !currentPath.endsWith(".java")) {
+      return items;
+    }
+    io.github.rosemoe.sora.text.Cursor cursor = binding.editor.getCursor();
+    if (cursor.isSelected()) {
+      items.add(
+          new FixesDialog.Item(getString(R.string.generate_try), this::surroundWithTryCatch));
+    }
+    items.add(new FixesDialog.Item(getString(R.string.generate_title), this::openGenerate));
+    return items;
+  }
+
+  /** The menu of generators: accessors, constructor, toString, equals and hashCode. */
+  public void openGenerate() {
+    if (binding == null || currentPath == null || !currentPath.endsWith(".java")) {
+      return;
+    }
+    final FixesDialog dialog =
+        new FixesDialog(requireContext(), getString(R.string.generate_title), "", "", "");
+    List<FixesDialog.Item> items = new ArrayList<>();
+    items.add(
+        new FixesDialog.Item(
+            getString(R.string.generate_getter_setter), () -> generateAccessors(true, true)));
+    items.add(
+        new FixesDialog.Item(
+            getString(R.string.generate_getter), () -> generateAccessors(true, false)));
+    items.add(
+        new FixesDialog.Item(
+            getString(R.string.generate_setter), () -> generateAccessors(false, true)));
+    items.add(new FixesDialog.Item(getString(R.string.generate_constructor), this::generateConstructor));
+    items.add(new FixesDialog.Item(getString(R.string.generate_tostring), this::generateToString));
+    items.add(new FixesDialog.Item(getString(R.string.generate_equals), this::generateEquals));
+    dialog.show();
+    dialog.setItems(items);
+  }
+
+  /** The class at the caret, or null (after telling the user). */
+  private org.codirex.asm.domain.javaassist.ClassOutline outlineAtCaret() {
+    if (binding == null) {
+      return null;
+    }
+    org.codirex.asm.domain.javaassist.ClassOutline outline =
+        org.codirex.asm.domain.javaassist.ClassOutline.at(
+            binding.editor.getText().toString(),
+            binding.editor.getCursor().getLeftLine(),
+            binding.editor.getCursor().getLeftColumn());
+    if (outline == null) {
+      say(R.string.generate_not_in_class);
+    }
+    return outline;
+  }
+
+  /** Puts the generated insertions into the text; says so when there was nothing to write. */
+  private void applyInserts(List<org.codirex.asm.domain.javaassist.CodeGenerator.Insert> inserts) {
+    if (inserts.isEmpty()) {
+      say(R.string.generate_nothing);
+      return;
+    }
+    List<TextEdit> edits = new ArrayList<>();
+    for (org.codirex.asm.domain.javaassist.CodeGenerator.Insert i : inserts) {
+      edits.add(new TextEdit(i.line(), i.column(), i.line(), i.column(), i.text()));
+    }
+    applyToEditor(edits);
+    say(R.string.generate_done);
+  }
+
+  /** A list of fields to tick; calls back with the names ticked (at least one, unless allowed). */
+  private void chooseFields(
+      int title,
+      List<org.codirex.asm.domain.javaassist.ClassOutline.Field> fields,
+      boolean allowNone,
+      final java.util.function.Consumer<List<String>> done) {
+    if (fields.isEmpty() && !allowNone) {
+      say(R.string.generate_no_fields);
+      return;
+    }
+    final String[] labels = new String[fields.size()];
+    final boolean[] checked = new boolean[fields.size()];
+    for (int i = 0; i < labels.length; i++) {
+      labels[i] = fields.get(i).name() + " : " + fields.get(i).type();
+      checked[i] = false;
+    }
+    final List<org.codirex.asm.domain.javaassist.ClassOutline.Field> shown = fields;
+    new MaterialAlertDialogBuilder(requireContext())
+        .setTitle(title)
+        .setMultiChoiceItems(labels, checked, (d, which, isChecked) -> checked[which] = isChecked)
+        .setNegativeButton(android.R.string.cancel, null)
+        .setPositiveButton(
+            android.R.string.ok,
+            (d, which) -> {
+              List<String> names = new ArrayList<>();
+              for (int i = 0; i < checked.length; i++) {
+                if (checked[i]) {
+                  names.add(shown.get(i).name());
+                }
+              }
+              if (names.isEmpty() && !allowNone) {
+                return;
+              }
+              done.accept(names);
+            })
+        .show();
+  }
+
+  private void generateAccessors(final boolean getters, final boolean setters) {
+    final org.codirex.asm.domain.javaassist.ClassOutline outline = outlineAtCaret();
+    if (outline == null) {
+      return;
+    }
+    chooseFields(
+        R.string.generate_choose_fields,
+        outline.fields(),
+        false,
+        names ->
+            applyInserts(
+                org.codirex.asm.domain.javaassist.CodeGenerator.accessors(
+                    outline,
+                    getters ? names : Collections.<String>emptyList(),
+                    setters ? names : Collections.<String>emptyList())));
+  }
+
+  private void generateConstructor() {
+    final org.codirex.asm.domain.javaassist.ClassOutline outline = outlineAtCaret();
+    if (outline == null) {
+      return;
+    }
+    chooseFields(
+        R.string.generate_choose_fields,
+        org.codirex.asm.domain.javaassist.CodeGenerator.constructorFields(outline),
+        true,
+        names ->
+            applyInserts(
+                org.codirex.asm.domain.javaassist.CodeGenerator.constructor(outline, names)));
+  }
+
+  private void generateToString() {
+    final org.codirex.asm.domain.javaassist.ClassOutline outline = outlineAtCaret();
+    if (outline == null) {
+      return;
+    }
+    chooseFields(
+        R.string.generate_choose_fields,
+        instanceFields(outline),
+        true,
+        names ->
+            applyInserts(
+                org.codirex.asm.domain.javaassist.CodeGenerator.toStringMethod(outline, names)));
+  }
+
+  private void generateEquals() {
+    final org.codirex.asm.domain.javaassist.ClassOutline outline = outlineAtCaret();
+    if (outline == null) {
+      return;
+    }
+    chooseFields(
+        R.string.generate_choose_fields,
+        instanceFields(outline),
+        true,
+        names ->
+            applyInserts(
+                org.codirex.asm.domain.javaassist.CodeGenerator.equalsAndHashCode(outline, names)));
+  }
+
+  private static List<org.codirex.asm.domain.javaassist.ClassOutline.Field> instanceFields(
+      org.codirex.asm.domain.javaassist.ClassOutline outline) {
+    List<org.codirex.asm.domain.javaassist.ClassOutline.Field> list = new ArrayList<>();
+    for (org.codirex.asm.domain.javaassist.ClassOutline.Field f : outline.fields()) {
+      if (!f.isStatic()) {
+        list.add(f);
+      }
+    }
+    return list;
+  }
+
+  /** Wraps the selected lines in try { } catch (Exception e) { }. */
+  public void surroundWithTryCatch() {
+    if (binding == null) {
+      return;
+    }
+    io.github.rosemoe.sora.text.Cursor cursor = binding.editor.getCursor();
+    if (!cursor.isSelected()) {
+      say(R.string.generate_select_first);
+      return;
+    }
+    int first = cursor.getLeftLine();
+    int last = cursor.getRightLine();
+    if (last > first && cursor.getRightColumn() == 0) {
+      last--;
+    }
+    String text = binding.editor.getText().toString();
+    org.codirex.asm.domain.javaassist.ClassOutline outline =
+        org.codirex.asm.domain.javaassist.ClassOutline.at(text, first, 0);
+    String unit = outline == null ? "  " : outline.unit();
+    String wrapped =
+        org.codirex.asm.domain.javaassist.CodeGenerator.surroundWithTryCatch(text, first, last, unit);
+    if (wrapped == null) {
+      say(R.string.generate_nothing);
+      return;
+    }
+    // The text replaces the whole lines, without the line break the last of them already has.
+    wrapped = wrapped.substring(0, wrapped.length() - 1);
+    List<TextEdit> edits = new ArrayList<>();
+    edits.add(
+        new TextEdit(first, 0, last, binding.editor.getText().getColumnCount(last), wrapped));
+    applyToEditor(edits);
+    say(R.string.generate_done);
   }
 
   /** Whether the language server of the shown file can answer (Definition, Info, Format). */

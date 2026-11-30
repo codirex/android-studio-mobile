@@ -625,6 +625,17 @@ public final class MainActivity extends AppCompatActivity
             }));
     items.add(
         new PaletteItem(
+            getString(R.string.palette_generate),
+            server,
+            R.drawable.ic_palette_symbol,
+            () -> {
+              WorkspaceFragment workspace = workspace();
+              if (workspace != null) {
+                workspace.generate();
+              }
+            }));
+    items.add(
+        new PaletteItem(
             getString(R.string.palette_organize),
             server,
             R.drawable.ic_palette_format,
