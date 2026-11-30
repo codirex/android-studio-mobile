@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_hint">Search in project</string>
+    <string name="search_case">Aa</string>
+    <string name="search_regex">.*</string>
+    <string name="search_matches">%1$d matches</string>
+    <string name="search_limit">First %1$d matches</string>
+    <string name="search_invalid">Not a valid expression</string>
+    <string name="search_none">No matches</string>
+</resources>

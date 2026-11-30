@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_hint">بحث في المشروع</string>
+    <string name="search_case">Aa</string>
+    <string name="search_regex">.*</string>
+    <string name="search_matches">%1$d نتيجة</string>
+    <string name="search_limit">أول %1$d نتيجة</string>
+    <string name="search_invalid">تعبير غير صالح</string>
+    <string name="search_none">لا توجد نتائج</string>
+</resources>

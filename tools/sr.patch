@@ -1,0 +1,129 @@
+diff --git a/app/src/main/java/org/codirex/asm/MainActivity.java b/app/src/main/java/org/codirex/asm/MainActivity.java
+index 3322302..ef82a66 100644
+--- a/app/src/main/java/org/codirex/asm/MainActivity.java
++++ b/app/src/main/java/org/codirex/asm/MainActivity.java
+@@ -46,6 +46,7 @@ public final class MainActivity extends AppCompatActivity
+         ToolchainNavigator,
+         BuildNavigator,
+         ProblemsFragment.Host,
++        SearchFragment.Host,
+         CommandPaletteFragment.Host {
+ 
+   private static final String TASK_BUILD = "build";
+@@ -357,6 +358,29 @@ public final class MainActivity extends AppCompatActivity
+         .commit();
+   }
+ 
++  /** Shows the search of the text of the open project on its own screen. */
++  void showSearch() {
++    if (workspace() == null) {
++      return;
++    }
++    getSupportFragmentManager()
++        .beginTransaction()
++        .replace(R.id.container, new SearchFragment())
++        .addToBackStack(null)
++        .commit();
++  }
++
++  @Override
++  public File searchProjectDirectory() {
++    return new File(getFilesDir(), "projects/" + problemsProject);
++  }
++
++  /** Goes back from the search screen to the project and opens the file at the line. */
++  @Override
++  public void searchOpen(String relativePath, int line) {
++    problemOpen(relativePath, line);
++  }
++
+   @Override
+   public org.codirex.asm.domain.editor.ProblemBoard problemBoard() {
+     return problems;
+@@ -599,6 +623,9 @@ public final class MainActivity extends AppCompatActivity
+                 workspace.info();
+               }
+             }));
++    items.add(
++        new PaletteItem(
++            getString(R.string.palette_search), "", R.drawable.ic_palette_search, this::showSearch));
+     items.add(
+         new PaletteItem(
+             getString(R.string.palette_problems), "", R.drawable.ic_dock_problems, this::showProblems));
+diff --git a/app/src/main/java/org/codirex/asm/WorkspaceFragment.java b/app/src/main/java/org/codirex/asm/WorkspaceFragment.java
+index e93260f..1957f5e 100644
+--- a/app/src/main/java/org/codirex/asm/WorkspaceFragment.java
++++ b/app/src/main/java/org/codirex/asm/WorkspaceFragment.java
+@@ -66,6 +66,7 @@ public final class WorkspaceFragment extends Fragment {
+     binding.dockBuild.setOnClickListener(
+         v -> ((MainActivity) requireActivity()).showGradleTasks());
+     binding.dockTerminal.setOnClickListener(v -> ((MainActivity) requireActivity()).showTerminal());
++    binding.dockSearch.setOnClickListener(v -> ((MainActivity) requireActivity()).showSearch());
+     binding.dockProblems.setOnClickListener(v -> ((MainActivity) requireActivity()).showProblems());
+     setProblemCount(((MainActivity) requireActivity()).problemBadge());
+     // The dock gives its room back to the code while the keyboard is open.
+diff --git a/app/src/main/res/layout/fragment_workspace.xml b/app/src/main/res/layout/fragment_workspace.xml
+index cbfc151..b9208ab 100644
+--- a/app/src/main/res/layout/fragment_workspace.xml
++++ b/app/src/main/res/layout/fragment_workspace.xml
+@@ -56,6 +56,12 @@
+             android:drawableTop="@drawable/ic_dock_terminal"
+             android:text="@string/dock_terminal" />
+ 
++        <TextView
++            android:id="@+id/dock_search"
++            style="@style/Widget.Asm.DockItem"
++            android:drawableTop="@drawable/ic_palette_search"
++            android:text="@string/dock_search" />
++
+         <TextView
+             android:id="@+id/dock_problems"
+             style="@style/Widget.Asm.DockItem"
+diff --git a/app/src/main/res/values-ar/strings_dock.xml b/app/src/main/res/values-ar/strings_dock.xml
+index 7e3022a..6d0f899 100644
+--- a/app/src/main/res/values-ar/strings_dock.xml
++++ b/app/src/main/res/values-ar/strings_dock.xml
+@@ -3,6 +3,7 @@
+     <string name="dock_files">الملفات</string>
+     <string name="dock_build">بناء</string>
+     <string name="dock_terminal">الطرفية</string>
++    <string name="dock_search">بحث</string>
+     <string name="dock_problems">المشاكل</string>
+     <string name="dock_problems_count">المشاكل %1$d</string>
+ </resources>
+diff --git a/app/src/main/res/values-ar/strings_palette.xml b/app/src/main/res/values-ar/strings_palette.xml
+index 24000f8..5584eea 100644
+--- a/app/src/main/res/values-ar/strings_palette.xml
++++ b/app/src/main/res/values-ar/strings_palette.xml
+@@ -14,6 +14,7 @@
+     <string name="palette_info">عرض المعلومات</string>
+     <string name="palette_gradle">تشغيل مهمة Gradle…</string>
+     <string name="palette_problems">عرض المشاكل</string>
++    <string name="palette_search">بحث في المشروع</string>
+     <string name="palette_terminal">فتح الطرفية</string>
+     <string name="palette_files">إظهار شجرة الملفات</string>
+     <string name="palette_sdk">Android SDK</string>
+diff --git a/app/src/main/res/values/strings_dock.xml b/app/src/main/res/values/strings_dock.xml
+index 72b9847..d61d26f 100644
+--- a/app/src/main/res/values/strings_dock.xml
++++ b/app/src/main/res/values/strings_dock.xml
+@@ -3,6 +3,7 @@
+     <string name="dock_files">Files</string>
+     <string name="dock_build">Build</string>
+     <string name="dock_terminal">Terminal</string>
++    <string name="dock_search">Search</string>
+     <string name="dock_problems">Problems</string>
+     <string name="dock_problems_count">Problems %1$d</string>
+ </resources>
+diff --git a/app/src/main/res/values/strings_palette.xml b/app/src/main/res/values/strings_palette.xml
+index c60eaa7..d301862 100644
+--- a/app/src/main/res/values/strings_palette.xml
++++ b/app/src/main/res/values/strings_palette.xml
+@@ -14,6 +14,7 @@
+     <string name="palette_info">Show info</string>
+     <string name="palette_gradle">Run Gradle task…</string>
+     <string name="palette_problems">Show problems</string>
++    <string name="palette_search">Search in project</string>
+     <string name="palette_terminal">Open terminal</string>
+     <string name="palette_files">Show file tree</string>
+     <string name="palette_sdk">Android SDK</string>
