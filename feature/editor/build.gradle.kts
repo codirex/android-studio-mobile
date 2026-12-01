@@ -15,6 +15,7 @@ dependencies {
     implementation(project(":domain:lsp"))
     implementation(project(":domain:xmlassist"))
     implementation(project(":domain:javaassist"))
+    implementation(project(":domain:gradleassist"))
 
     implementation(project(":core:concurrency"))
     implementation(project(":core:ui"))
