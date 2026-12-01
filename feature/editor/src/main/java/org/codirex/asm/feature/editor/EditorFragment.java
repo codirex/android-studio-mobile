@@ -470,26 +470,6 @@ public final class EditorFragment extends Fragment {
     return hits;
   }
 
-  /**
-   * Opens the fixes popup if the selection (or the caret) is on a problem. Returns whether it did,
-   * so that the caller can leave the usual selection menu out.
-   */
-  private boolean openFixesIfProblem() {
-    if (binding == null || currentPath == null) {
-      return false;
-    }
-    io.github.rosemoe.sora.text.Cursor cursor = binding.editor.getCursor();
-    int sl = cursor.getLeftLine();
-    int sc = cursor.getLeftColumn();
-    int el = cursor.getRightLine();
-    int ec = cursor.getRightColumn();
-    if (diagnosticsIn(sl, sc, el, ec).isEmpty()) {
-      return false;
-    }
-    openFixes(sl, sc, el, ec);
-    return true;
-  }
-
   /** The popup with the message of the problems at a range and the fixes the server offers. */
   private void openFixes(final int sl, final int sc, final int el, final int ec) {
     final String path = currentPath;
@@ -681,6 +661,7 @@ public final class EditorFragment extends Fragment {
     items.add(new FixesDialog.Item(getString(R.string.generate_constructor), this::generateConstructor));
     items.add(new FixesDialog.Item(getString(R.string.generate_tostring), this::generateToString));
     items.add(new FixesDialog.Item(getString(R.string.generate_equals), this::generateEquals));
+    items.add(new FixesDialog.Item(getString(R.string.generate_override), this::openOverride));
     dialog.show();
     dialog.setItems(items);
   }
@@ -917,17 +898,27 @@ public final class EditorFragment extends Fragment {
               public void format() {
                 formatDocument();
               }
+
+              @Override
+              public void more(View anchor) {
+                openMoreMenu(anchor);
+              }
+
+              @Override
+              public void quickFix(View anchor) {
+                openProblemMenu(anchor);
+              }
             });
     binding.editor.subscribeAlways(SelectionChangeEvent.class, this::onSelectionChanged);
     binding.editor.subscribeAlways(ScrollEvent.class, event -> hideSelectionMenu());
-    // A double tap selects the word; on a problem it opens the fixes as a long press does.
+    // A double tap selects the word and opens the same menu a long press does.
     binding.editor.subscribeAlways(
         io.github.rosemoe.sora.event.DoubleClickEvent.class,
         event ->
             handler.post(
                 () -> {
                   if (binding != null && binding.editor.getCursor().isSelected()) {
-                    openFixesIfProblem();
+                    showSelectionMenu();
                   }
                 }));
   }
@@ -949,16 +940,276 @@ public final class EditorFragment extends Fragment {
     // Only a long press (or dragging the handles after one) opens the menu; code and search that
     // move the selection do not.
     if (event.getCause() == SelectionChangeEvent.CAUSE_LONG_PRESS) {
-      // On a problem the popup with its message and fixes replaces the usual menu.
-      if (openFixesIfProblem()) {
-        return;
-      }
-      selectionMenu.show(
-          binding.editor,
-          binding.editor.getCursor().getLeftLine(),
-          binding.editor.getCursor().getLeftColumn(),
-          codeActionsAvailable());
+      showSelectionMenu();
     }
+  }
+
+  /** Shows the selection menu with the rows that fit: the file, the server, a problem. */
+  private void showSelectionMenu() {
+    if (binding == null || selectionMenu == null) {
+      return;
+    }
+    io.github.rosemoe.sora.text.Cursor cursor = binding.editor.getCursor();
+    boolean onProblem =
+        !diagnosticsIn(
+                cursor.getLeftLine(),
+                cursor.getLeftColumn(),
+                cursor.getRightLine(),
+                cursor.getRightColumn())
+            .isEmpty();
+    boolean java = currentPath != null && currentPath.endsWith(".java");
+    selectionMenu.show(
+        binding.editor,
+        cursor.getLeftLine(),
+        cursor.getLeftColumn(),
+        codeActionsAvailable(),
+        java,
+        onProblem);
+  }
+
+  /** The menu after Format: fix imports and the generators, in the order of Android Studio. */
+  private void openMoreMenu(View anchor) {
+    if (binding == null || currentPath == null) {
+      return;
+    }
+    android.widget.PopupMenu menu = new android.widget.PopupMenu(requireContext(), anchor);
+    final int imports = 1;
+    final int constructor = 2;
+    final int accessors = 3;
+    final int toStringId = 4;
+    final int equalsId = 5;
+    final int hashCodeId = 6;
+    final int tryCatch = 7;
+    final int override = 8;
+    menu.getMenu().add(0, imports, 0, R.string.menu_fix_imports);
+    menu.getMenu().add(0, constructor, 1, R.string.generate_constructor);
+    menu.getMenu().add(0, accessors, 2, R.string.generate_getter_setter);
+    menu.getMenu().add(0, toStringId, 3, R.string.generate_tostring);
+    menu.getMenu().add(0, equalsId, 4, R.string.generate_equals_only);
+    menu.getMenu().add(0, hashCodeId, 5, R.string.generate_hashcode_only);
+    android.view.MenuItem surround = menu.getMenu().add(0, tryCatch, 6, R.string.generate_try);
+    surround.setEnabled(binding.editor.getCursor().isSelected());
+    menu.getMenu().add(0, override, 7, R.string.generate_override);
+    menu.setOnMenuItemClickListener(
+        item -> {
+          switch (item.getItemId()) {
+            case imports:
+              runOrganizeImports();
+              break;
+            case constructor:
+              generateConstructor();
+              break;
+            case accessors:
+              generateAccessors(true, true);
+              break;
+            case toStringId:
+              generateToString();
+              break;
+            case equalsId:
+              generateEqualsOnly();
+              break;
+            case hashCodeId:
+              generateHashCodeOnly();
+              break;
+            case tryCatch:
+              surroundWithTryCatch();
+              break;
+            case override:
+              openOverride();
+              break;
+            default:
+              return false;
+          }
+          return true;
+        });
+    menu.setOnDismissListener(m -> hideSelectionMenu());
+    menu.show();
+  }
+
+  /**
+   * The fixes of the problem under the selection: the message as a heading, then what the server
+   * offers. The row says "…" while the server answers.
+   */
+  private void openProblemMenu(final View anchor) {
+    final String path = currentPath;
+    if (binding == null || path == null) {
+      return;
+    }
+    io.github.rosemoe.sora.text.Cursor cursor = binding.editor.getCursor();
+    final int sl = cursor.getLeftLine();
+    final int sc = cursor.getLeftColumn();
+    final int el = cursor.getRightLine();
+    final int ec = cursor.getRightColumn();
+    final List<Diagnostic> hits = diagnosticsIn(sl, sc, el, ec);
+    final JavaLanguageServer server = serverFor(path);
+    if (hits.isEmpty() || server == null || server.state() != JavaLanguageServer.State.READY) {
+      showProblemMenu(anchor, hits, Collections.<org.codirex.asm.domain.lsp.CodeAction>emptyList(), null, path, null);
+      return;
+    }
+    snapshotCurrent();
+    final String text = binding.editor.getText().toString();
+    final String uri = uriOf(path);
+    final CharSequence label = anchor instanceof android.widget.TextView
+        ? ((android.widget.TextView) anchor).getText()
+        : "";
+    if (anchor instanceof android.widget.TextView) {
+      ((android.widget.TextView) anchor).setText("…");
+    }
+    new Thread(
+            () -> {
+              List<org.codirex.asm.domain.lsp.CodeAction> found =
+                  server.codeActions(
+                      uri, text, sl, sc, el, ec, hits, Collections.<String>emptyList());
+              handler.post(
+                  () -> {
+                    if (anchor instanceof android.widget.TextView) {
+                      ((android.widget.TextView) anchor).setText(label);
+                    }
+                    if (binding == null) {
+                      return;
+                    }
+                    showProblemMenu(
+                        anchor,
+                        hits,
+                        found == null
+                            ? Collections.<org.codirex.asm.domain.lsp.CodeAction>emptyList()
+                            : found,
+                        server,
+                        path,
+                        text);
+                  });
+            },
+            "java-actions")
+        .start();
+  }
+
+  private void showProblemMenu(
+      View anchor,
+      List<Diagnostic> hits,
+      final List<org.codirex.asm.domain.lsp.CodeAction> actions,
+      final JavaLanguageServer server,
+      final String path,
+      final String text) {
+    android.widget.PopupMenu menu = new android.widget.PopupMenu(requireContext(), anchor);
+    StringBuilder message = new StringBuilder();
+    for (Diagnostic d : hits) {
+      if (message.length() > 0) {
+        message.append(" · ");
+      }
+      message.append(d.message());
+    }
+    if (message.length() > 0) {
+      android.view.MenuItem header = menu.getMenu().add(0, 0, 0, message.toString());
+      header.setEnabled(false);
+    }
+    for (int i = 0; i < actions.size(); i++) {
+      menu.getMenu().add(0, i + 1, i + 1, actions.get(i).title());
+    }
+    if (actions.isEmpty()) {
+      menu.getMenu().add(0, -1, 1, R.string.editor_fixes_none).setEnabled(false);
+    }
+    menu.setOnMenuItemClickListener(
+        item -> {
+          int index = item.getItemId() - 1;
+          if (index < 0 || index >= actions.size() || server == null) {
+            return false;
+          }
+          applyAction(path, text, server, actions.get(index));
+          return true;
+        });
+    menu.setOnDismissListener(m -> hideSelectionMenu());
+    menu.show();
+  }
+
+  private void generateEqualsOnly() {
+    final org.codirex.asm.domain.javaassist.ClassOutline outline = outlineAtCaret();
+    if (outline == null) {
+      return;
+    }
+    chooseFields(
+        R.string.generate_choose_fields,
+        instanceFields(outline),
+        true,
+        names ->
+            applyInserts(
+                org.codirex.asm.domain.javaassist.CodeGenerator.equalsMethod(outline, names)));
+  }
+
+  private void generateHashCodeOnly() {
+    final org.codirex.asm.domain.javaassist.ClassOutline outline = outlineAtCaret();
+    if (outline == null) {
+      return;
+    }
+    chooseFields(
+        R.string.generate_choose_fields,
+        instanceFields(outline),
+        true,
+        names ->
+            applyInserts(
+                org.codirex.asm.domain.javaassist.CodeGenerator.hashCodeMethod(outline, names)));
+  }
+
+  /** Lists every method the supertypes of the class at the caret allow to override. */
+  private void openOverride() {
+    if (binding == null || projectDirectory == null || currentPath == null) {
+      return;
+    }
+    final org.codirex.asm.domain.javaassist.ClassOutline outline = outlineAtCaret();
+    if (outline == null) {
+      return;
+    }
+    final String text = binding.editor.getText().toString();
+    final String path = currentPath;
+    new Thread(
+            () -> {
+              final List<org.codirex.asm.domain.javaassist.OverrideCompleter.Proposal> list =
+                  OverrideSupport.listAll(projectDirectory, path, text, outline);
+              handler.post(
+                  () -> {
+                    if (binding == null) {
+                      return;
+                    }
+                    if (list == null) {
+                      say(R.string.override_unavailable);
+                    } else if (list.isEmpty()) {
+                      say(R.string.override_none);
+                    } else {
+                      chooseOverrides(outline, list);
+                    }
+                  });
+            },
+            "override-list")
+        .start();
+  }
+
+  private void chooseOverrides(
+      final org.codirex.asm.domain.javaassist.ClassOutline outline,
+      final List<org.codirex.asm.domain.javaassist.OverrideCompleter.Proposal> list) {
+    final String[] labels = new String[list.size()];
+    final boolean[] checked = new boolean[labels.length];
+    for (int i = 0; i < labels.length; i++) {
+      labels[i] = list.get(i).label() + "  —  " + list.get(i).detail();
+    }
+    new MaterialAlertDialogBuilder(requireContext())
+        .setTitle(R.string.override_title)
+        .setMultiChoiceItems(labels, checked, (d, which, isChecked) -> checked[which] = isChecked)
+        .setNegativeButton(android.R.string.cancel, null)
+        .setPositiveButton(
+            android.R.string.ok,
+            (d, which) -> {
+              List<org.codirex.asm.domain.javaassist.OverrideCompleter.Proposal> picked =
+                  new ArrayList<>();
+              for (int i = 0; i < checked.length; i++) {
+                if (checked[i]) {
+                  picked.add(list.get(i));
+                }
+              }
+              if (!picked.isEmpty()) {
+                applyInserts(
+                    org.codirex.asm.domain.javaassist.CodeGenerator.overrides(outline, picked));
+              }
+            })
+        .show();
   }
 
   /** Undo/redo buttons, and the language server state, caret position and encoding at the bottom. */

@@ -165,6 +165,43 @@ public final class OverrideCompleter {
       return Collections.emptyList();
     }
 
+    return collect(
+        text, code, header, prefix, hasOverride, indent, null, start, lineStart, line, MAX_PROPOSALS);
+  }
+
+  /**
+   * Every method the class that ends at {@code outline}'s closing brace could override and does not
+   * yet declare, sorted by name. Each proposal's text starts at the member indent (without it on
+   * the first line) and has the class's own indentation inside.
+   */
+  public List<Proposal> overridable(String text, ClassOutline outline) {
+    String code = mask(text);
+    int close = offsetOf(text, outline.closeLine(), outline.closeColumn());
+    if (close < 0) {
+      return Collections.emptyList();
+    }
+    String header = enclosingClassHeader(code, close);
+    if (header == null) {
+      return Collections.emptyList();
+    }
+    int lineStart = text.lastIndexOf('\n', close - 1) + 1;
+    return collect(
+        text, code, header, "", false, outline.memberIndent(), outline.unit(), close, lineStart,
+        outline.closeLine(), 1000);
+  }
+
+  private List<Proposal> collect(
+      String text,
+      String code,
+      String header,
+      String prefix,
+      boolean hasOverride,
+      String indent,
+      String unitOverride,
+      int start,
+      int lineStart,
+      int line,
+      int maxProposals) {
     Matcher pkgMatcher = PACKAGE.matcher(code);
     boolean hasPackage = pkgMatcher.find();
     String packageName = hasPackage ? pkgMatcher.group(1) : "";
@@ -197,7 +234,7 @@ public final class OverrideCompleter {
     }
 
     Set<String> declared = declaredMethods(code);
-    String unit = indentUnit(code);
+    String unit = unitOverride != null ? unitOverride : indentUnit(code);
     Map<String, Proposal> out = new LinkedHashMap<>();
     Set<String> seen = new HashSet<>();
     Deque<Node> work = new ArrayDeque<>(queue);
@@ -238,7 +275,7 @@ public final class OverrideCompleter {
             return a.label().compareTo(b.label());
           }
         });
-    return list.size() > MAX_PROPOSALS ? list.subList(0, MAX_PROPOSALS) : list;
+    return list.size() > maxProposals ? list.subList(0, maxProposals) : list;
   }
 
   private void addSuper(Deque<Node> work, String internal) {

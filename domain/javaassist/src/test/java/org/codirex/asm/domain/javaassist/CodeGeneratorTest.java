@@ -230,4 +230,57 @@ public final class CodeGeneratorTest {
     assertEquals(Arrays.asList("s", "real"), names);
     assertTrue(o.hasMethod("m", 0));
   }
+
+  private static final ClassSource JDK =
+      new ClassSource() {
+        @Override
+        public byte[] read(String internalName) throws java.io.IOException {
+          try (java.io.InputStream in =
+              ClassLoader.getSystemResourceAsStream(internalName + ".class")) {
+            if (in == null) {
+              return null;
+            }
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            for (int n; (n = in.read(buf)) > 0; ) {
+              out.write(buf, 0, n);
+            }
+            return out.toByteArray();
+          }
+        }
+      };
+
+  @Test
+  public void everyOverridableMethodIsListedAndCanBeWritten() {
+    String text = "package p;\n\nimport java.io.InputStream;\n\nclass S extends InputStream {\n  int a;\n}\n";
+    ClassOutline o = ClassOutline.at(text, 5, 2);
+    List<OverrideCompleter.Proposal> all = new OverrideCompleter(JDK).overridable(text, o);
+    List<String> labels = new ArrayList<>();
+    OverrideCompleter.Proposal read = null;
+    for (OverrideCompleter.Proposal p : all) {
+      labels.add(p.label());
+      if (p.label().equals("read()")) {
+        read = p;
+      }
+    }
+    assertTrue(labels.contains("close()"));
+    assertTrue(labels.contains("toString()"));
+    assertNotNull(read);
+    String result = apply(text, CodeGenerator.overrides(o, Arrays.asList(read)));
+    assertTrue(result.contains("  int a;\n\n  @Override\n  public int read() throws IOException {"));
+    assertTrue(result.endsWith("  }\n}\n"));
+  }
+
+  @Test
+  public void equalsAndHashCodeCanBeWrittenApart() {
+    String text = "class P {\n  int a;\n}\n";
+    String onlyEquals = apply(text, CodeGenerator.equalsMethod(outline(text, 1), Arrays.asList("a")));
+    assertTrue(onlyEquals.contains("public boolean equals(Object o)"));
+    assertFalse(onlyEquals.contains("hashCode"));
+    assertFalse(onlyEquals.contains("import"));
+    String onlyHash = apply(text, CodeGenerator.hashCodeMethod(outline(text, 1), Arrays.asList("a")));
+    assertTrue(onlyHash.contains("public int hashCode()"));
+    assertFalse(onlyHash.contains("equals"));
+    assertTrue(onlyHash.contains("import java.util.Objects;"));
+  }
 }

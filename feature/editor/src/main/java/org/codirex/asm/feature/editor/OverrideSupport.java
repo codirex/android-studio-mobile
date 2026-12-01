@@ -37,16 +37,15 @@ final class OverrideSupport {
 
   private OverrideSupport() {}
 
-  /** The override proposals at a position; empty before a sync or when there is nothing to override. */
-  static synchronized List<CompletionItem> complete(
-      File projectDirectory, String path, String text, int line, int column) {
+  /** The compiled classes of the module of a file, or null before a sync. */
+  private static Entry entryOf(File projectDirectory, String path) {
     if (projectDirectory == null || path == null || !path.endsWith(".java")) {
-      return Collections.emptyList();
+      return null;
     }
     File module = LibraryCache.moduleOf(projectDirectory, path);
     File classpathFile = module == null ? null : new File(module, ".classpath");
     if (classpathFile == null || !classpathFile.isFile()) {
-      return Collections.emptyList();
+      return null;
     }
     Entry entry = ENTRIES.get(module);
     if (entry == null || entry.modified != classpathFile.lastModified()) {
@@ -57,9 +56,32 @@ final class OverrideSupport {
         String xml = new String(Files.readAllBytes(classpathFile.toPath()), StandardCharsets.UTF_8);
         entry = new Entry(classpathFile.lastModified(), new JarClasspath(JarClasspath.libsOf(xml)));
       } catch (IOException e) {
-        return Collections.emptyList();
+        return null;
       }
       ENTRIES.put(module, entry);
+    }
+    return entry;
+  }
+
+  /**
+   * Every method the supertypes of a class allow to override; null before a Gradle sync (no
+   * {@code .classpath}), so the caller can tell the user to sync.
+   */
+  static synchronized List<OverrideCompleter.Proposal> listAll(
+      File projectDirectory,
+      String path,
+      String text,
+      org.codirex.asm.domain.javaassist.ClassOutline outline) {
+    Entry entry = entryOf(projectDirectory, path);
+    return entry == null ? null : entry.completer.overridable(text, outline);
+  }
+
+  /** The override proposals at a position; empty before a sync or when there is nothing to override. */
+  static synchronized List<CompletionItem> complete(
+      File projectDirectory, String path, String text, int line, int column) {
+    Entry entry = entryOf(projectDirectory, path);
+    if (entry == null) {
+      return Collections.emptyList();
     }
     List<CompletionItem> items = new ArrayList<>();
     for (OverrideCompleter.Proposal p : entry.completer.complete(text, line, column)) {

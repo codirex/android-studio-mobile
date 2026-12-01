@@ -129,6 +129,14 @@ public final class ClassOutline {
     return methods.contains(methodName + "/" + parameters);
   }
 
+  int closeLine() {
+    return closeLine;
+  }
+
+  int closeColumn() {
+    return closeColumn;
+  }
+
   String memberIndent() {
     return memberIndent;
   }
@@ -161,6 +169,32 @@ public final class ClassOutline {
       return new CodeGenerator.Insert(0, 0, line + "\n");
     }
     return new CodeGenerator.Insert(importLine + 1, 0, importAfterPackage ? "\n" + line : line);
+  }
+
+  /** One insertion for all the imports (qualified names) the file does not have yet, or null. */
+  CodeGenerator.Insert importsOf(List<String> qualified) {
+    CodeGenerator.Insert position = null;
+    StringBuilder lines = new StringBuilder();
+    Set<String> seen = new HashSet<>();
+    for (String name : qualified) {
+      CodeGenerator.Insert one = seen.add(name) ? importOf(name) : null;
+      if (one == null) {
+        continue;
+      }
+      if (position == null) {
+        position = one;
+      }
+      lines.append("import ").append(name).append(";\n");
+    }
+    if (position == null) {
+      return null;
+    }
+    // The first insertion knows what has to stand around the lines (a blank line after the package).
+    String text = position.text();
+    int at = text.indexOf("import ");
+    String before = text.substring(0, at);
+    String after = text.substring(text.indexOf('\n', at) + 1);
+    return new CodeGenerator.Insert(position.line(), position.column(), before + lines + after);
   }
 
   /**

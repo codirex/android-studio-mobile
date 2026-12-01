@@ -32,11 +32,20 @@ final class SelectionMenu {
     void info();
 
     void format();
+
+    /** Opens the menu of generators and refactorings under {@code anchor}. */
+    void more(View anchor);
+
+    /** Opens the fixes of the problem under the selection, under {@code anchor}. */
+    void quickFix(View anchor);
   }
 
   private final PopupWindow window;
   private final View content;
   private final View codeRow;
+  private final View serverActions;
+  private final View moreButton;
+  private final View problemRow;
 
   SelectionMenu(Context context, Actions actions) {
     content = LayoutInflater.from(context).inflate(R.layout.popup_selection_menu, null, false);
@@ -48,6 +57,12 @@ final class SelectionMenu {
     bind(R.id.menu_definition, actions::definition);
     bind(R.id.menu_info, actions::info);
     bind(R.id.menu_format, actions::format);
+    serverActions = content.findViewById(R.id.menu_definition);
+    moreButton = content.findViewById(R.id.menu_more);
+    problemRow = content.findViewById(R.id.menu_problem);
+    // These two open a popup menu under themselves, so the window must stay until it closes.
+    moreButton.setOnClickListener(v -> actions.more(v));
+    problemRow.setOnClickListener(v -> actions.quickFix(v));
     window =
         new PopupWindow(
             content, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, false);
@@ -80,10 +95,25 @@ final class SelectionMenu {
    * Shows the menu above the selection that starts at {@code line}/{@code column} (below it when
    * there is no room above).
    *
-   * @param codeActions whether to show Definition, Info and Format
+   * @param serverReady whether to show Definition, Info and Format
+   * @param javaFile whether to show More (generators, fix imports, override)
+   * @param onProblem whether to show the quick fix row
    */
-  void show(CodeEditor editor, int line, int column, boolean codeActions) {
-    codeRow.setVisibility(codeActions ? View.VISIBLE : View.GONE);
+  void show(
+      CodeEditor editor,
+      int line,
+      int column,
+      boolean serverReady,
+      boolean javaFile,
+      boolean onProblem) {
+    codeRow.setVisibility(serverReady || javaFile ? View.VISIBLE : View.GONE);
+    // Definition, Info and Format ask the server; More (generators) works from the text alone.
+    int serverVisibility = serverReady ? View.VISIBLE : View.GONE;
+    serverActions.setVisibility(serverVisibility);
+    content.findViewById(R.id.menu_info).setVisibility(serverVisibility);
+    content.findViewById(R.id.menu_format).setVisibility(serverVisibility);
+    moreButton.setVisibility(javaFile ? View.VISIBLE : View.GONE);
+    problemRow.setVisibility(onProblem ? View.VISIBLE : View.GONE);
     content.measure(
         View.MeasureSpec.makeMeasureSpec(editor.getWidth(), View.MeasureSpec.AT_MOST),
         View.MeasureSpec.makeMeasureSpec(editor.getHeight(), View.MeasureSpec.AT_MOST));

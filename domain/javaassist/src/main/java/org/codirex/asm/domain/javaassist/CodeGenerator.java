@@ -202,9 +202,24 @@ public final class CodeGenerator {
 
   /** {@code equals} and {@code hashCode} over the given fields. */
   public static List<Insert> equalsAndHashCode(ClassOutline outline, List<String> names) {
+    return equalsOrHashCode(outline, names, true, true);
+  }
+
+  /** Only {@code equals} over the given fields. */
+  public static List<Insert> equalsMethod(ClassOutline outline, List<String> names) {
+    return equalsOrHashCode(outline, names, true, false);
+  }
+
+  /** Only {@code hashCode} over the given fields. */
+  public static List<Insert> hashCodeMethod(ClassOutline outline, List<String> names) {
+    return equalsOrHashCode(outline, names, false, true);
+  }
+
+  private static List<Insert> equalsOrHashCode(
+      ClassOutline outline, List<String> names, boolean withEquals, boolean withHash) {
     if (!outline.kind().equals("class")
-        || outline.hasMethod("equals", 1)
-        || outline.hasMethod("hashCode", 0)) {
+        || (withEquals && outline.hasMethod("equals", 1))
+        || (withHash && outline.hasMethod("hashCode", 0))) {
       return Collections.emptyList();
     }
     List<ClassOutline.Field> fields = pick(outline, names);
@@ -212,56 +227,95 @@ public final class CodeGenerator {
     String u = outline.unit();
     String n = outline.name();
     StringBuilder sb = new StringBuilder();
-    sb.append(in).append("@Override\n")
-        .append(in).append("public boolean equals(Object o) {\n")
-        .append(in).append(u).append("if (this == o) {\n")
-        .append(in).append(u).append(u).append("return true;\n")
-        .append(in).append(u).append("}\n")
-        .append(in).append(u).append("if (o == null || getClass() != o.getClass()) {\n")
-        .append(in).append(u).append(u).append("return false;\n")
-        .append(in).append(u).append("}\n");
-    if (fields.isEmpty()) {
-      sb.append(in).append(u).append("return true;\n");
-    } else {
-      sb.append(in).append(u).append(n).append(" that = (").append(n).append(") o;\n")
-          .append(in).append(u).append("return ");
-      for (int i = 0; i < fields.size(); i++) {
-        ClassOutline.Field f = fields.get(i);
-        if (i > 0) {
-          sb.append(" &&\n").append(in).append(u).append(u).append(u);
+    boolean usesObjects = withHash;
+    if (withEquals) {
+      sb.append(in).append("@Override\n")
+          .append(in).append("public boolean equals(Object o) {\n")
+          .append(in).append(u).append("if (this == o) {\n")
+          .append(in).append(u).append(u).append("return true;\n")
+          .append(in).append(u).append("}\n")
+          .append(in).append(u).append("if (o == null || getClass() != o.getClass()) {\n")
+          .append(in).append(u).append(u).append("return false;\n")
+          .append(in).append(u).append("}\n");
+      if (fields.isEmpty()) {
+        sb.append(in).append(u).append("return true;\n");
+      } else {
+        sb.append(in).append(u).append(n).append(" that = (").append(n).append(") o;\n")
+            .append(in).append(u).append("return ");
+        for (int i = 0; i < fields.size(); i++) {
+          ClassOutline.Field f = fields.get(i);
+          if (i > 0) {
+            sb.append(" &&\n").append(in).append(u).append(u).append(u);
+          }
+          if (f.type().equals("double") || f.type().equals("float")) {
+            String box = f.type().equals("double") ? "Double" : "Float";
+            sb.append(box).append(".compare(").append(f.name()).append(", that.").append(f.name()).append(") == 0");
+          } else if (f.isPrimitive()) {
+            sb.append(f.name()).append(" == that.").append(f.name());
+          } else if (f.isArray()) {
+            sb.append("java.util.Arrays.equals(").append(f.name()).append(", that.").append(f.name()).append(')');
+          } else {
+            usesObjects = true;
+            sb.append("Objects.equals(").append(f.name()).append(", that.").append(f.name()).append(')');
+          }
         }
-        if (f.type().equals("double") || f.type().equals("float")) {
-          String box = f.type().equals("double") ? "Double" : "Float";
-          sb.append(box).append(".compare(").append(f.name()).append(", that.").append(f.name()).append(") == 0");
-        } else if (f.isPrimitive()) {
-          sb.append(f.name()).append(" == that.").append(f.name());
-        } else if (f.isArray()) {
-          sb.append("java.util.Arrays.equals(").append(f.name()).append(", that.").append(f.name()).append(')');
-        } else {
-          sb.append("Objects.equals(").append(f.name()).append(", that.").append(f.name()).append(')');
+        sb.append(";\n");
+      }
+      sb.append(in).append("}\n");
+    }
+    if (withHash) {
+      sb.append(withEquals ? "\n" : "")
+          .append(in).append("@Override\n")
+          .append(in).append("public int hashCode() {\n");
+      List<String> plain = new ArrayList<>();
+      List<String> arrays = new ArrayList<>();
+      for (ClassOutline.Field f : fields) {
+        (f.isArray() ? arrays : plain).add(f.name());
+      }
+      if (arrays.isEmpty()) {
+        sb.append(in).append(u).append("return Objects.hash(").append(join(plain)).append(");\n");
+      } else {
+        sb.append(in).append(u).append("int result = Objects.hash(").append(join(plain)).append(");\n");
+        for (String a : arrays) {
+          sb.append(in).append(u).append("result = 31 * result + java.util.Arrays.hashCode(").append(a).append(");\n");
+        }
+        sb.append(in).append(u).append("return result;\n");
+      }
+      sb.append(in).append("}\n");
+    }
+    return usesObjects
+        ? result(outline, sb.toString(), "java.util.Objects")
+        : result(outline, sb.toString());
+  }
+
+  /**
+   * The chosen overrides (from {@link OverrideCompleter#overridable}) as members of the class,
+   * with the imports they need.
+   */
+  public static List<Insert> overrides(
+      ClassOutline outline, List<OverrideCompleter.Proposal> chosen) {
+    if (chosen.isEmpty()) {
+      return Collections.emptyList();
+    }
+    StringBuilder sb = new StringBuilder();
+    List<String> imports = new ArrayList<>();
+    for (int i = 0; i < chosen.size(); i++) {
+      OverrideCompleter.Proposal p = chosen.get(i);
+      sb.append(i == 0 ? "" : "\n").append(outline.memberIndent()).append(p.text()).append('\n');
+      for (String line : p.importText().split("\n")) {
+        String t = line.trim();
+        if (t.startsWith("import ") && t.endsWith(";")) {
+          imports.add(t.substring("import ".length(), t.length() - 1).trim());
         }
       }
-      sb.append(";\n");
     }
-    sb.append(in).append("}\n\n")
-        .append(in).append("@Override\n")
-        .append(in).append("public int hashCode() {\n");
-    List<String> plain = new ArrayList<>();
-    List<String> arrays = new ArrayList<>();
-    for (ClassOutline.Field f : fields) {
-      (f.isArray() ? arrays : plain).add(f.name());
+    List<Insert> out = new ArrayList<>();
+    out.add(outline.members(sb.toString()));
+    Insert importInsert = outline.importsOf(imports);
+    if (importInsert != null) {
+      out.add(importInsert);
     }
-    if (arrays.isEmpty()) {
-      sb.append(in).append(u).append("return Objects.hash(").append(join(plain)).append(");\n");
-    } else {
-      sb.append(in).append(u).append("int result = Objects.hash(").append(join(plain)).append(");\n");
-      for (String a : arrays) {
-        sb.append(in).append(u).append("result = 31 * result + java.util.Arrays.hashCode(").append(a).append(");\n");
-      }
-      sb.append(in).append(u).append("return result;\n");
-    }
-    sb.append(in).append("}\n");
-    return result(outline, sb.toString(), "java.util.Objects");
+    return out;
   }
 
   private static String join(List<String> names) {

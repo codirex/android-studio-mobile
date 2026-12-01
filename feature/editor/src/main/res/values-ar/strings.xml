@@ -63,4 +63,13 @@
     <string name="status_java_failed">توقّف خادم %1$s</string>
     <string name="status_java_off">خادم %1$s متوقف</string>
     <string name="editor_xml_server_missing">خادم لغة XML غير مثبّت. يوفّر علامات الأخطاء والإكمال لملفات XML.</string>
+    <string name="menu_quick_fix">إصلاح سريع</string>
+    <string name="menu_more">المزيد</string>
+    <string name="menu_fix_imports">إصلاح الاستيرادات</string>
+    <string name="generate_equals_only">equals()…</string>
+    <string name="generate_hashcode_only">hashCode()…</string>
+    <string name="generate_override">تجاوز دوال الأب…</string>
+    <string name="override_title">تجاوز الدوال</string>
+    <string name="override_unavailable">زامِن مشروع Gradle أولًا.</string>
+    <string name="override_none">لا توجد دوال للتجاوز.</string>
 </resources>

@@ -63,4 +63,13 @@
     <string name="status_java_failed">%1$s server stopped</string>
     <string name="status_java_off">%1$s server off</string>
     <string name="editor_xml_server_missing">The XML language server is not installed. It gives error marks and completion for XML.</string>
+    <string name="menu_quick_fix">Quick fix</string>
+    <string name="menu_more">More</string>
+    <string name="menu_fix_imports">Fix imports</string>
+    <string name="generate_equals_only">equals()…</string>
+    <string name="generate_hashcode_only">hashCode()…</string>
+    <string name="generate_override">Override superclass methods…</string>
+    <string name="override_title">Override methods</string>
+    <string name="override_unavailable">Sync the Gradle project first.</string>
+    <string name="override_none">Nothing to override.</string>
 </resources>
