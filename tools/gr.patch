@@ -1,0 +1,110 @@
+diff --git a/feature/editor/build.gradle.kts b/feature/editor/build.gradle.kts
+--- a/feature/editor/build.gradle.kts
++++ b/feature/editor/build.gradle.kts
+@@ -15,6 +15,7 @@ dependencies {
+     implementation(project(":domain:lsp"))
+     implementation(project(":domain:xmlassist"))
+     implementation(project(":domain:javaassist"))
++    implementation(project(":domain:gradleassist"))
+ 
+     implementation(project(":core:concurrency"))
+     implementation(project(":core:ui"))
+diff --git a/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorFragment.java b/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorFragment.java
+--- a/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorFragment.java
++++ b/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorFragment.java
+@@ -91,6 +91,7 @@ public final class EditorFragment extends Fragment {
+ 
+   private String diagnosticsUri;
+   private final Runnable syncServer = this::syncServerNow;
++  private final Runnable lintGradle = this::lintGradleNow;
+   private final DiagnosticProvider diagnosticProvider = this::provideDiagnostics;
+ 
+   private int appliedRevision = -1;
+@@ -294,6 +295,7 @@ public final class EditorFragment extends Fragment {
+   public void onDestroyView() {
+     handler.removeCallbacks(autoSave);
+     handler.removeCallbacks(syncServer);
++    handler.removeCallbacks(lintGradle);
+     for (JavaLanguageServer server : servers.values()) {
+       server.setListener(null);
+     }
+@@ -321,9 +323,23 @@ public final class EditorFragment extends Fragment {
+     if (serverFor(currentPath) != null) {
+       handler.removeCallbacks(syncServer);
+       handler.postDelayed(syncServer, SERVER_SYNC_DELAY_MS);
++    } else if (org.codirex.asm.domain.gradleassist.GradleCompleter.appliesTo(currentPath)) {
++      handler.removeCallbacks(lintGradle);
++      handler.postDelayed(lintGradle, SERVER_SYNC_DELAY_MS);
+     }
+   }
+ 
++  /** Checks the shown Gradle script (brackets, quotes, removed things) and shows the result. */
++  private void lintGradleNow() {
++    String path = currentPath;
++    if (binding == null
++        || path == null
++        || !org.codirex.asm.domain.gradleassist.GradleCompleter.appliesTo(path)) {
++      return;
++    }
++    onServerDiagnostics(uriOf(path), GradleSupport.check(binding.editor.getText().toString()));
++  }
++
+   /** The language id of the server for a file, or null if its language has none. */
+   @Nullable
+   private static String lspLanguage(@Nullable String path) {
+@@ -395,7 +411,10 @@ public final class EditorFragment extends Fragment {
+     while (relative.startsWith("/")) {
+       relative = relative.substring(1);
+     }
+-    String source = relative.endsWith(".xml") ? "XML" : "Java";
++    String source =
++        relative.endsWith(".xml")
++            ? "XML"
++            : org.codirex.asm.domain.gradleassist.GradleCompleter.appliesTo(relative) ? "Gradle" : "Java";
+     List<org.codirex.asm.domain.editor.Problem> problems = new ArrayList<>();
+     for (Diagnostic d : found) {
+       org.codirex.asm.domain.editor.Problem.Severity severity =
+@@ -1826,6 +1845,7 @@ public final class EditorFragment extends Fragment {
+         shownServer.start();
+         shownServer.documentChanged(uriOf(state.shownPath()), state.shownText().toString());
+       }
++      handler.post(lintGradle);
+     }
+     // A rename changes the shown path without changing the text, so follow it here.
+     currentPath = state.shownPath();
+@@ -1854,7 +1874,11 @@ public final class EditorFragment extends Fragment {
+   @Nullable
+   private Language languageFor(SourceLanguage language) {
+     Language base = TextMateSetup.languageFor(language);
+-    if (base == null || (language != SourceLanguage.JAVA && language != SourceLanguage.XML)) {
++    if (base == null
++        || (language != SourceLanguage.JAVA
++            && language != SourceLanguage.XML
++            && language != SourceLanguage.GROOVY
++            && language != SourceLanguage.KOTLIN)) {
+       return base;
+     }
+     final File filesDirectory = requireContext().getFilesDir();
+@@ -1874,6 +1898,11 @@ public final class EditorFragment extends Fragment {
+     if (path == null) {
+       return null;
+     }
++    if (org.codirex.asm.domain.gradleassist.GradleCompleter.appliesTo(path)) {
++      List<org.codirex.asm.domain.lsp.CompletionItem> found =
++          GradleSupport.complete(projectDirectory, path, text, line, column);
++      return found.isEmpty() ? null : found;
++    }
+     List<org.codirex.asm.domain.lsp.CompletionItem> own =
+         OverrideSupport.complete(projectDirectory, path, text, line, column);
+     if (server == null && !AndroidXmlCompleter.appliesTo(path)) {
+diff --git a/settings.gradle.kts b/settings.gradle.kts
+--- a/settings.gradle.kts
++++ b/settings.gradle.kts
+@@ -45,6 +45,7 @@ include(":domain:lsp")
+ include(":domain:palette")
+ include(":domain:xmlassist")
+ include(":domain:javaassist")
++include(":domain:gradleassist")
+ include(":domain:sdk")
+ include(":feature:build")
+ include(":feature:editor")
