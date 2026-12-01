@@ -72,4 +72,5 @@
     <string name="override_title">Override methods</string>
     <string name="override_unavailable">Sync the Gradle project first.</string>
     <string name="override_none">Nothing to override.</string>
+    <string name="editor_kotlin_server_missing">The Kotlin language server is not installed. It gives completion and error marks for Kotlin.</string>
 </resources>

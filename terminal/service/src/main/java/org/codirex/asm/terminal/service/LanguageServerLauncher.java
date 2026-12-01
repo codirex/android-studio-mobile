@@ -35,6 +35,9 @@ final class LanguageServerLauncher {
     if ("xml".equals(language)) {
       return "lemminx";
     }
+    if ("kotlin".equals(language)) {
+      return "kotlin-ls";
+    }
     return null;
   }
 

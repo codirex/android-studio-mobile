@@ -63,7 +63,7 @@ public final class EditorFragment extends Fragment {
   private static final long RESOURCES_TTL_MS = 5000;
 
   /** The languages that have a language server (ADR-0031, ADR-0033). */
-  private static final String[] LSP_LANGUAGES = {"java", "xml"};
+  private static final String[] LSP_LANGUAGES = {"java", "xml", "kotlin"};
 
   private final Handler handler = new Handler(Looper.getMainLooper());
   private final Runnable autoSave = this::snapshotCurrent;
@@ -340,6 +340,10 @@ public final class EditorFragment extends Fragment {
     onServerDiagnostics(uriOf(path), GradleSupport.check(binding.editor.getText().toString()));
   }
 
+  private static String languageName(@Nullable String language) {
+    return "xml".equals(language) ? "XML" : "kotlin".equals(language) ? "Kotlin" : "Java";
+  }
+
   /** The language id of the server for a file, or null if its language has none. */
   @Nullable
   private static String lspLanguage(@Nullable String path) {
@@ -350,7 +354,16 @@ public final class EditorFragment extends Fragment {
     if (language == SourceLanguage.JAVA) {
       return "java";
     }
-    return language == SourceLanguage.XML ? "xml" : null;
+    if (language == SourceLanguage.XML) {
+      return "xml";
+    }
+    // Gradle scripts have their own assist (GradleSupport); the Kotlin server would only report
+    // the missing Android DSL there.
+    if (language == SourceLanguage.KOTLIN
+        && !org.codirex.asm.domain.gradleassist.GradleCompleter.appliesTo(path)) {
+      return "kotlin";
+    }
+    return null;
   }
 
   /** The server for the language of a file, or null. */
@@ -384,12 +397,15 @@ public final class EditorFragment extends Fragment {
     }
     updateStatus();
     if (state == JavaLanguageServer.State.MISSING && installOffered.add(language)) {
-      final String pack = "xml".equals(language) ? "lemminx" : "jdtls";
+      final String pack =
+          "xml".equals(language) ? "lemminx" : "kotlin".equals(language) ? "kotlin-ls" : "jdtls";
       Snackbar.make(
               binding.getRoot(),
               "xml".equals(language)
                   ? R.string.editor_xml_server_missing
-                  : R.string.editor_java_server_missing,
+                  : "kotlin".equals(language)
+                      ? R.string.editor_kotlin_server_missing
+                      : R.string.editor_java_server_missing,
               Snackbar.LENGTH_INDEFINITE)
           .setAction(
               R.string.editor_java_server_install,
@@ -414,7 +430,9 @@ public final class EditorFragment extends Fragment {
     String source =
         relative.endsWith(".xml")
             ? "XML"
-            : org.codirex.asm.domain.gradleassist.GradleCompleter.appliesTo(relative) ? "Gradle" : "Java";
+            : org.codirex.asm.domain.gradleassist.GradleCompleter.appliesTo(relative)
+                ? "Gradle"
+                : relative.endsWith(".kt") || relative.endsWith(".kts") ? "Kotlin" : "Java";
     List<org.codirex.asm.domain.editor.Problem> problems = new ArrayList<>();
     for (Diagnostic d : found) {
       org.codirex.asm.domain.editor.Problem.Severity severity =
@@ -1296,7 +1314,7 @@ public final class EditorFragment extends Fragment {
           break;
       }
       binding.statusServer.setText(
-          getString(label, "xml".equals(lspLanguage(currentPath)) ? "XML" : "Java"));
+          getString(label, languageName(lspLanguage(currentPath))));
     } else {
       binding.statusServer.setText("");
     }
