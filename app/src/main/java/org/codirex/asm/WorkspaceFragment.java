@@ -153,6 +153,13 @@ public final class WorkspaceFragment extends Fragment {
     }
   }
 
+  /** The relative path of the file shown in the editor, or null. */
+  @androidx.annotation.Nullable
+  String shownFile() {
+    EditorFragment editor = editor();
+    return editor == null ? null : editor.shownFile();
+  }
+
   /** Saves the shown file, so that a screen that reads the project from disk sees it. */
   void saveOpenFiles() {
     EditorFragment editor = editor();

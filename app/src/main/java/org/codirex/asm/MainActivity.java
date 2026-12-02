@@ -48,6 +48,7 @@ public final class MainActivity extends AppCompatActivity
         ProblemsFragment.Host,
         SearchFragment.Host,
         ResourcesFragment.Host,
+        DesignerFragment.Host,
         CommandPaletteFragment.Host {
 
   private static final String TASK_BUILD = "build";
@@ -385,6 +386,35 @@ public final class MainActivity extends AppCompatActivity
         .commit();
   }
 
+  /** Shows the layout designer for the layout file that is open in the editor. */
+  void showDesigner() {
+    WorkspaceFragment workspace = workspace();
+    if (workspace == null) {
+      return;
+    }
+    String shown = workspace.shownFile();
+    if (shown == null || !shown.endsWith(".xml") || !shown.contains("/res/layout")) {
+      android.widget.Toast.makeText(this, R.string.designer_not_layout, android.widget.Toast.LENGTH_SHORT).show();
+      return;
+    }
+    workspace.saveOpenFiles();
+    getSupportFragmentManager()
+        .beginTransaction()
+        .replace(R.id.container, DesignerFragment.newInstance(shown))
+        .addToBackStack(null)
+        .commit();
+  }
+
+  @Override
+  public File designerProjectDirectory() {
+    return new File(getFilesDir(), "projects/" + problemsProject);
+  }
+
+  @Override
+  public void designerChanged(String relativePath) {
+    resourcesChanged(java.util.Collections.singletonList(relativePath));
+  }
+
   @Override
   public File resourcesProjectDirectory() {
     return new File(getFilesDir(), "projects/" + problemsProject);
@@ -698,6 +728,12 @@ public final class MainActivity extends AppCompatActivity
     items.add(
         new PaletteItem(
             getString(R.string.palette_search), "", R.drawable.ic_palette_search, this::showSearch));
+    items.add(
+        new PaletteItem(
+            getString(R.string.palette_designer),
+            "",
+            R.drawable.ic_palette_resources,
+            this::showDesigner));
     items.add(
         new PaletteItem(
             getString(R.string.palette_resources),

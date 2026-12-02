@@ -177,6 +177,12 @@ public final class EditorFragment extends Fragment {
     snapshotCurrent();
   }
 
+  /** The relative path of the file that is shown, or null when no tab is open. */
+  @Nullable
+  public String shownFile() {
+    return currentPath;
+  }
+
   /** A file was changed on disk by another screen (the resources manager): its tab reads it again. */
   public void reloadFromDisk(String relativePath) {
     if (viewModel != null) {
