@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="palette_resources">مدير الموارد</string>
+    <string name="resources_hint">ابحث في الأسماء والقيم</string>
+    <string name="resources_add">إضافة</string>
+    <string name="resources_all">كل الأنواع</string>
+    <string name="resources_type_string">النصوص</string>
+    <string name="resources_type_color">الألوان</string>
+    <string name="resources_type_dimen">الأبعاد</string>
+    <string name="resources_type_integer">الأعداد</string>
+    <string name="resources_type_bool">القيم المنطقية</string>
+    <string name="resources_count">%1$d مورد</string>
+    <string name="resources_count_missing">%1$d مورد، %2$d غير مترجم</string>
+    <string name="resources_none">لا توجد موارد</string>
+    <string name="resources_no_project">افتح مشروعا أولا</string>
+    <string name="resources_missing_in">ناقص: %1$s</string>
+    <string name="resources_new">مورد جديد</string>
+    <string name="resources_name">الاسم</string>
+    <string name="resources_default">الافتراضي</string>
+    <string name="resources_save">حفظ</string>
+    <string name="resources_cancel">إلغاء</string>
+    <string name="resources_delete">حذف</string>
+    <string name="resources_delete_title">حذف %1$s؟</string>
+    <string name="resources_delete_message">سيُحذف من كل اللغات، والكود الذي يستخدمه لن يُترجم بعد ذلك.</string>
+    <string name="resources_add_language">إضافة لغة</string>
+    <string name="resources_language_hint">رمز اللغة، مثل fr أو pt-rBR</string>
+    <string name="resources_language_invalid">ليس رمز لغة</string>
+    <string name="resources_invalid_name">الاسم يحتاج حروفا أو أرقاما أو شرطة سفلية أو نقاطا، ولا يبدأ برقم</string>
+    <string name="resources_exists">%1$s موجود بالفعل</string>
+    <string name="resources_needs_value">اكتب القيمة الافتراضية</string>
+    <string name="resources_failed">تعذرت الكتابة في الملف</string>
+    <string name="resources_saved">تم الحفظ</string>
+</resources>

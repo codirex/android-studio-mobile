@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="palette_resources">Resources manager</string>
+    <string name="resources_hint">Search names and values</string>
+    <string name="resources_add">Add</string>
+    <string name="resources_all">All types</string>
+    <string name="resources_type_string">Strings</string>
+    <string name="resources_type_color">Colors</string>
+    <string name="resources_type_dimen">Dimensions</string>
+    <string name="resources_type_integer">Integers</string>
+    <string name="resources_type_bool">Booleans</string>
+    <string name="resources_count">%1$d resources</string>
+    <string name="resources_count_missing">%1$d resources, %2$d not translated</string>
+    <string name="resources_none">No resources</string>
+    <string name="resources_no_project">Open a project first</string>
+    <string name="resources_missing_in">Missing: %1$s</string>
+    <string name="resources_new">New resource</string>
+    <string name="resources_name">Name</string>
+    <string name="resources_default">Default</string>
+    <string name="resources_save">Save</string>
+    <string name="resources_cancel">Cancel</string>
+    <string name="resources_delete">Delete</string>
+    <string name="resources_delete_title">Delete %1$s?</string>
+    <string name="resources_delete_message">It is removed from every language. Code that uses it will no longer compile.</string>
+    <string name="resources_add_language">Add language</string>
+    <string name="resources_language_hint">Language code, for example fr or pt-rBR</string>
+    <string name="resources_language_invalid">Not a language code</string>
+    <string name="resources_invalid_name">The name needs letters, digits, underscores or dots, and cannot start with a digit</string>
+    <string name="resources_exists">%1$s already exists</string>
+    <string name="resources_needs_value">Give it a default value</string>
+    <string name="resources_failed">Could not write the file</string>
+    <string name="resources_saved">Saved</string>
+</resources>
