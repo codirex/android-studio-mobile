@@ -1,0 +1,137 @@
+diff --git a/app/build.gradle.kts b/app/build.gradle.kts
+index 990b83e..bd63e9d 100644
+--- a/app/build.gradle.kts
++++ b/app/build.gradle.kts
+@@ -27,6 +27,7 @@ dependencies {
+     implementation(project(":domain:filetree"))
+     implementation(project(":domain:lsp"))
+     implementation(project(":domain:palette"))
++    implementation(project(":domain:resmanager"))
+     implementation(project(":domain:template"))
+     implementation(project(":domain:environment"))
+     implementation(project(":domain:toolchain"))
+diff --git a/app/src/main/java/org/codirex/asm/MainActivity.java b/app/src/main/java/org/codirex/asm/MainActivity.java
+index 58fddc6..67d1498 100644
+--- a/app/src/main/java/org/codirex/asm/MainActivity.java
++++ b/app/src/main/java/org/codirex/asm/MainActivity.java
+@@ -47,6 +47,7 @@ public final class MainActivity extends AppCompatActivity
+         BuildNavigator,
+         ProblemsFragment.Host,
+         SearchFragment.Host,
++        ResourcesFragment.Host,
+         CommandPaletteFragment.Host {
+ 
+   private static final String TASK_BUILD = "build";
+@@ -370,6 +371,33 @@ public final class MainActivity extends AppCompatActivity
+         .commit();
+   }
+ 
++  /** Shows the resources manager: the strings, colors and other values of the open project. */
++  void showResources() {
++    WorkspaceFragment workspace = workspace();
++    if (workspace == null) {
++      return;
++    }
++    workspace.saveOpenFiles();
++    getSupportFragmentManager()
++        .beginTransaction()
++        .replace(R.id.container, new ResourcesFragment())
++        .addToBackStack(null)
++        .commit();
++  }
++
++  @Override
++  public File resourcesProjectDirectory() {
++    return new File(getFilesDir(), "projects/" + problemsProject);
++  }
++
++  @Override
++  public void resourcesChanged(java.util.List<String> files) {
++    WorkspaceFragment workspace = workspace();
++    if (workspace != null) {
++      workspace.filesChanged(files);
++    }
++  }
++
+   @Override
+   public File searchProjectDirectory() {
+     return new File(getFilesDir(), "projects/" + problemsProject);
+@@ -670,6 +698,12 @@ public final class MainActivity extends AppCompatActivity
+     items.add(
+         new PaletteItem(
+             getString(R.string.palette_search), "", R.drawable.ic_palette_search, this::showSearch));
++    items.add(
++        new PaletteItem(
++            getString(R.string.palette_resources),
++            "",
++            R.drawable.ic_palette_resources,
++            this::showResources));
+     items.add(
+         new PaletteItem(
+             getString(R.string.palette_problems), "", R.drawable.ic_dock_problems, this::showProblems));
+diff --git a/app/src/main/java/org/codirex/asm/WorkspaceFragment.java b/app/src/main/java/org/codirex/asm/WorkspaceFragment.java
+index c1b9780..30cb629 100644
+--- a/app/src/main/java/org/codirex/asm/WorkspaceFragment.java
++++ b/app/src/main/java/org/codirex/asm/WorkspaceFragment.java
+@@ -153,6 +153,24 @@ public final class WorkspaceFragment extends Fragment {
+     }
+   }
+ 
++  /** Saves the shown file, so that a screen that reads the project from disk sees it. */
++  void saveOpenFiles() {
++    EditorFragment editor = editor();
++    if (editor != null) {
++      editor.saveNow();
++    }
++  }
++
++  /** Files were changed on disk by another screen: their tabs read them again. */
++  void filesChanged(java.util.List<String> relativePaths) {
++    EditorFragment editor = editor();
++    if (editor != null) {
++      for (String path : relativePaths) {
++        editor.reloadFromDisk(path);
++      }
++    }
++  }
++
+   /** The dock's Problems item shows how many errors and warnings there are. */
+   void setProblemCount(int count) {
+     if (binding == null) {
+diff --git a/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorFragment.java b/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorFragment.java
+index 112a0df..aea60ac 100644
+--- a/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorFragment.java
++++ b/feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorFragment.java
+@@ -177,6 +177,20 @@ public final class EditorFragment extends Fragment {
+     snapshotCurrent();
+   }
+ 
++  /** A file was changed on disk by another screen (the resources manager): its tab reads it again. */
++  public void reloadFromDisk(String relativePath) {
++    if (viewModel != null) {
++      viewModel.externalChange(relativePath);
++    }
++  }
++
++  /** Saves the text of the shown file now, so that another screen reads what is on the screen. */
++  public void saveNow() {
++    if (viewModel != null) {
++      snapshotCurrent();
++    }
++  }
++
+   @Nullable
+   @Override
+   public View onCreateView(
+diff --git a/settings.gradle.kts b/settings.gradle.kts
+index 26a4287..ee4e6e1 100644
+--- a/settings.gradle.kts
++++ b/settings.gradle.kts
+@@ -46,6 +46,7 @@ include(":domain:palette")
+ include(":domain:xmlassist")
+ include(":domain:javaassist")
+ include(":domain:gradleassist")
++include(":domain:resmanager")
+ include(":domain:sdk")
+ include(":feature:build")
+ include(":feature:editor")
