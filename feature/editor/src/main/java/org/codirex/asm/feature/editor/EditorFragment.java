@@ -177,6 +177,20 @@ public final class EditorFragment extends Fragment {
     snapshotCurrent();
   }
 
+  /** A file was changed on disk by another screen (the resources manager): its tab reads it again. */
+  public void reloadFromDisk(String relativePath) {
+    if (viewModel != null) {
+      viewModel.externalChange(relativePath);
+    }
+  }
+
+  /** Saves the text of the shown file now, so that another screen reads what is on the screen. */
+  public void saveNow() {
+    if (viewModel != null) {
+      snapshotCurrent();
+    }
+  }
+
   @Nullable
   @Override
   public View onCreateView(

@@ -153,6 +153,24 @@ public final class WorkspaceFragment extends Fragment {
     }
   }
 
+  /** Saves the shown file, so that a screen that reads the project from disk sees it. */
+  void saveOpenFiles() {
+    EditorFragment editor = editor();
+    if (editor != null) {
+      editor.saveNow();
+    }
+  }
+
+  /** Files were changed on disk by another screen: their tabs read them again. */
+  void filesChanged(java.util.List<String> relativePaths) {
+    EditorFragment editor = editor();
+    if (editor != null) {
+      for (String path : relativePaths) {
+        editor.reloadFromDisk(path);
+      }
+    }
+  }
+
   /** The dock's Problems item shows how many errors and warnings there are. */
   void setProblemCount(int count) {
     if (binding == null) {

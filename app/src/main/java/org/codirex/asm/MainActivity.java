@@ -47,6 +47,7 @@ public final class MainActivity extends AppCompatActivity
         BuildNavigator,
         ProblemsFragment.Host,
         SearchFragment.Host,
+        ResourcesFragment.Host,
         CommandPaletteFragment.Host {
 
   private static final String TASK_BUILD = "build";
@@ -370,6 +371,33 @@ public final class MainActivity extends AppCompatActivity
         .commit();
   }
 
+  /** Shows the resources manager: the strings, colors and other values of the open project. */
+  void showResources() {
+    WorkspaceFragment workspace = workspace();
+    if (workspace == null) {
+      return;
+    }
+    workspace.saveOpenFiles();
+    getSupportFragmentManager()
+        .beginTransaction()
+        .replace(R.id.container, new ResourcesFragment())
+        .addToBackStack(null)
+        .commit();
+  }
+
+  @Override
+  public File resourcesProjectDirectory() {
+    return new File(getFilesDir(), "projects/" + problemsProject);
+  }
+
+  @Override
+  public void resourcesChanged(java.util.List<String> files) {
+    WorkspaceFragment workspace = workspace();
+    if (workspace != null) {
+      workspace.filesChanged(files);
+    }
+  }
+
   @Override
   public File searchProjectDirectory() {
     return new File(getFilesDir(), "projects/" + problemsProject);
@@ -670,6 +698,12 @@ public final class MainActivity extends AppCompatActivity
     items.add(
         new PaletteItem(
             getString(R.string.palette_search), "", R.drawable.ic_palette_search, this::showSearch));
+    items.add(
+        new PaletteItem(
+            getString(R.string.palette_resources),
+            "",
+            R.drawable.ic_palette_resources,
+            this::showResources));
     items.add(
         new PaletteItem(
             getString(R.string.palette_problems), "", R.drawable.ic_dock_problems, this::showProblems));

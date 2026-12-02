@@ -27,6 +27,7 @@ dependencies {
     implementation(project(":domain:filetree"))
     implementation(project(":domain:lsp"))
     implementation(project(":domain:palette"))
+    implementation(project(":domain:resmanager"))
     implementation(project(":domain:template"))
     implementation(project(":domain:environment"))
     implementation(project(":domain:toolchain"))
