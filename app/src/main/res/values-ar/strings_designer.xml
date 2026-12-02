@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="palette_designer">مصمم الواجهات</string>
+    <string name="designer_undo">تراجع</string>
+    <string name="designer_delete">حذف</string>
+    <string name="designer_hint">اضغط مطولا على نوع العنصر واسحبه إلى الواجهة. واضغط مطولا على عنصر في الواجهة لنقله.</string>
+    <string name="designer_chip_hint">اضغط مطولا واسحب إلى الواجهة</string>
+    <string name="designer_drop_here">أفلت هنا</string>
+    <string name="designer_no_selection">اضغط على عنصر لعرض خصائصه وتعديلها</string>
+    <string name="designer_add_attribute">إضافة خاصية</string>
+    <string name="designer_custom">قيمة أخرى…</string>
+    <string name="designer_remove">إزالة</string>
+    <string name="designer_invalid">في الملف خطأ XML أو التغيير غير ممكن. أصلح الملف في المحرر أولا.</string>
+    <string name="designer_not_layout">افتح ملف واجهة (res/layout) في المحرر أولا</string>
+</resources>

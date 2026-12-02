@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="palette_designer">Layout designer</string>
+    <string name="designer_undo">Undo</string>
+    <string name="designer_delete">Delete</string>
+    <string name="designer_hint">Long-press a view type and drag it onto the layout. Long-press a view on the layout to move it.</string>
+    <string name="designer_chip_hint">Long-press and drag it onto the layout</string>
+    <string name="designer_drop_here">Drop here</string>
+    <string name="designer_no_selection">Tap a view to see and edit its attributes</string>
+    <string name="designer_add_attribute">Add attribute</string>
+    <string name="designer_custom">Custom value…</string>
+    <string name="designer_remove">Remove</string>
+    <string name="designer_invalid">The layout has an XML error, or the change is not possible. Fix the file in the editor first.</string>
+    <string name="designer_not_layout">Open a layout file (res/layout) in the editor first</string>
+</resources>
