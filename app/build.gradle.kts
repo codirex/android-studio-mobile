@@ -29,6 +29,7 @@ dependencies {
     implementation(project(":domain:palette"))
     implementation(project(":domain:layoutdesigner"))
     implementation(project(":domain:resmanager"))
+    implementation(project(":domain:xmlassist"))
     implementation(project(":domain:template"))
     implementation(project(":domain:environment"))
     implementation(project(":domain:toolchain"))
