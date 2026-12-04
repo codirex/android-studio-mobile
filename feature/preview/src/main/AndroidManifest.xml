@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- Its own process: the views of a project are its code, and may crash or hang (ADR-0040). -->
+        <service
+            android:name="org.codirex.asm.feature.preview.PreviewService"
+            android:exported="false"
+            android:process=":preview" />
+    </application>
+</manifest>
