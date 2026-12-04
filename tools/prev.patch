@@ -1,0 +1,415 @@
+diff --git a/app/build.gradle.kts b/app/build.gradle.kts
+index f5afcbb..1917133 100644
+--- a/app/build.gradle.kts
++++ b/app/build.gradle.kts
+@@ -43,6 +43,7 @@ dependencies {
+     implementation(project(":data:sdk"))
+     implementation(project(":feature:build"))
+     implementation(project(":feature:editor"))
++    implementation(project(":feature:preview"))
+     implementation(project(":feature:filetree"))
+     implementation(project(":feature:project"))
+     implementation(project(":feature:terminal"))
+diff --git a/app/src/main/java/org/codirex/asm/DesignCanvas.java b/app/src/main/java/org/codirex/asm/DesignCanvas.java
+index d92ac67..4cd8407 100644
+--- a/app/src/main/java/org/codirex/asm/DesignCanvas.java
++++ b/app/src/main/java/org/codirex/asm/DesignCanvas.java
+@@ -3,6 +3,7 @@ package org.codirex.asm;
+ import android.content.ClipData;
+ import android.content.Context;
+ import android.content.res.TypedArray;
++import android.graphics.Bitmap;
+ import android.graphics.Canvas;
+ import android.graphics.Paint;
+ import android.graphics.Point;
+@@ -63,6 +64,8 @@ final class DesignCanvas extends View {
+   private Drop drop;
+   private Listener listener;
+   private float contentHeight;
++  private Bitmap render;
++  private final Map<String, RectF> real = new java.util.HashMap<>();
+ 
+   DesignCanvas(Context context) {
+     super(context);
+@@ -115,12 +118,53 @@ final class DesignCanvas extends View {
+     invalidate();
+   }
+ 
++  /**
++   * Shows the real rendering of the layout instead of the boxes (ADR-0040). {@code rectsPx} holds
++   * the rectangle of each view in pixels of the bitmap, by path (see {@code Arrays.toString}); the
++   * boxes are still used for what has none. Null brings the wireframe back.
++   */
++  void setRender(@Nullable Bitmap bitmap, @Nullable Map<String, RectF> rectsPx) {
++    render = bitmap;
++    real.clear();
++    if (bitmap != null && rectsPx != null) {
++      real.putAll(rectsPx);
++    }
++    requestLayout();
++    invalidate();
++  }
++
++  boolean hasRender() {
++    return render != null;
++  }
++
++  /** The width of the screen to render, in dp, for the current size of the canvas. */
++  int renderWidthDp() {
++    float width = getWidth() > 0 ? getWidth() : getResources().getDisplayMetrics().widthPixels;
++    return Math.max(200, (int) (width / density - 2 * PAD));
++  }
++
++  private void placeReal(LayoutNode node, RectF fallback) {
++    RectF px = real.get(Arrays.toString(node.path()));
++    RectF box =
++        px == null
++            ? fallback
++            : new RectF(px.left / density + PAD, px.top / density + PAD, px.right / density + PAD, px.bottom / density + PAD);
++    bounds.put(node, box);
++    for (LayoutNode child : node.children()) {
++      placeReal(child, box);
++    }
++  }
++
+   @Override
+   protected void onMeasure(int widthSpec, int heightSpec) {
+     int width = MeasureSpec.getSize(widthSpec);
+     bounds.clear();
+     contentHeight = 0;
+-    if (root != null) {
++    if (root != null && render != null) {
++      float h = render.getHeight() / density;
++      placeReal(root, new RectF(PAD, PAD, PAD + render.getWidth() / density, PAD + h));
++      contentHeight = h + 2 * PAD;
++    } else if (root != null) {
+       float w = width / density - 2 * PAD;
+       float h = height(root, w);
+       place(root, PAD, PAD, w, h);
+@@ -288,7 +332,12 @@ final class DesignCanvas extends View {
+     }
+     canvas.save();
+     canvas.scale(density, density);
+-    draw(canvas, root, 0);
++    if (render != null) {
++      canvas.drawBitmap(render, null, new RectF(PAD, PAD, PAD + render.getWidth() / density, PAD + render.getHeight() / density), null);
++      drawSelection(canvas);
++    } else {
++      draw(canvas, root, 0);
++    }
+     if (drop != null && drop.indicator != null) {
+       fill.setStyle(Paint.Style.FILL);
+       fill.setColor(ACCENT);
+@@ -297,6 +346,16 @@ final class DesignCanvas extends View {
+     canvas.restore();
+   }
+ 
++  private void drawSelection(Canvas canvas) {
++    LayoutNode node = selected == null ? null : LayoutParser.find(root, selected);
++    RectF r = node == null ? null : bounds.get(node);
++    if (r != null) {
++      stroke.setStrokeWidth(2.5f);
++      stroke.setColor(ACCENT);
++      canvas.drawRoundRect(r, 2, 2, stroke);
++    }
++  }
++
+   private void draw(Canvas canvas, LayoutNode node, int depth) {
+     RectF r = bounds.get(node);
+     if (r == null) {
+diff --git a/app/src/main/java/org/codirex/asm/DesignerFragment.java b/app/src/main/java/org/codirex/asm/DesignerFragment.java
+index ef2f887..9d7af0e 100644
+--- a/app/src/main/java/org/codirex/asm/DesignerFragment.java
++++ b/app/src/main/java/org/codirex/asm/DesignerFragment.java
+@@ -3,6 +3,7 @@ package org.codirex.asm;
+ import android.content.ClipData;
+ import android.content.Context;
+ import android.content.res.ColorStateList;
++import android.graphics.RectF;
+ import android.graphics.Typeface;
+ import android.graphics.drawable.GradientDrawable;
+ import android.os.Bundle;
+@@ -38,16 +39,21 @@ import java.util.ArrayList;
+ import java.util.Arrays;
+ import java.util.Collections;
+ import java.util.Deque;
++import java.util.HashMap;
+ import java.util.List;
+ import java.util.Locale;
++import java.util.Map;
+ import java.util.concurrent.ExecutorService;
+ import java.util.concurrent.Executors;
+ import org.codirex.asm.domain.layoutdesigner.CustomWidgets;
+ import org.codirex.asm.domain.layoutdesigner.LayoutEditor;
+ import org.codirex.asm.domain.layoutdesigner.LayoutNode;
+ import org.codirex.asm.domain.layoutdesigner.LayoutParser;
++import org.codirex.asm.domain.layoutdesigner.RenderOrder;
+ import org.codirex.asm.domain.layoutdesigner.WidgetCatalog;
+ import org.codirex.asm.domain.xmlassist.LibraryIndex;
++import org.codirex.asm.feature.preview.PreviewResult;
++import org.codirex.asm.feature.preview.PreviewSession;
+ 
+ /**
+  * The layout designer (ADR-0040): the layout fills the screen, and three sheets slide over it: the
+@@ -101,6 +107,12 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
+   private boolean showFiles;
+   private boolean librariesLoaded;
+   private boolean dragging;
++  private boolean realMode = true;
++  private int previewSerial;
++  private String lastPreviewError = "";
++  private PreviewSession preview;
++  private TextView modeToggle;
++  private final Runnable previewTask = this::requestPreview;
+ 
+   private int surface;
+   private int field;
+@@ -169,6 +181,7 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
+     onSurface = themeColor(context, "colorOnSurface", 0xFFE6EAF0);
+     muted = (onSurface & 0x00FFFFFF) | 0x99000000;
+ 
++    preview = new PreviewSession(context);
+     page = new FrameLayout(context);
+     page.setBackgroundColor(themeColor(context, "colorSurface", 0xFF0E1116));
+ 
+@@ -228,6 +241,24 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
+     titles.addView(subtitle);
+     bar.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+ 
++    modeToggle = new TextView(context);
++    modeToggle.setTextSize(12);
++    modeToggle.setTypeface(Typeface.DEFAULT_BOLD);
++    modeToggle.setTextColor(onSurface);
++    modeToggle.setGravity(Gravity.CENTER);
++    modeToggle.setPadding(dp(12), 0, dp(12), 0);
++    modeToggle.setBackground(rounded(field, 14, true));
++    modeToggle.setOnClickListener(
++        v -> {
++          realMode = !realMode;
++          updateModeToggle();
++          requestPreview();
++        });
++    updateModeToggle();
++    LinearLayout.LayoutParams toggleParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(28));
++    toggleParams.setMarginEnd(dp(6));
++    bar.addView(modeToggle, toggleParams);
++
+     undoButton = iconButton(context, R.drawable.ic_designer_undo, R.string.designer_undo);
+     undoButton.setOnClickListener(v -> undo());
+     redoButton = iconButton(context, R.drawable.ic_designer_redo, R.string.designer_redo);
+@@ -240,6 +271,76 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
+     return bar;
+   }
+ 
++  private void updateModeToggle() {
++    modeToggle.setText(realMode ? R.string.designer_design : R.string.designer_blueprint);
++  }
++
++  // ---------------------------------------------------------------- real preview (ADR-0040)
++
++  private void schedulePreview() {
++    handler.removeCallbacks(previewTask);
++    handler.postDelayed(previewTask, 350);
++  }
++
++  private void requestPreview() {
++    if (page == null) {
++      return;
++    }
++    if (!realMode || root == null) {
++      previewSerial++;
++      canvas.setRender(null, null);
++      return;
++    }
++    final int serial = ++previewSerial;
++    final String snapshot = text;
++    final int widthDp = canvas.renderWidthDp();
++    File file = new File(((Host) requireActivity()).designerProjectDirectory(), path);
++    preview.render(
++        file,
++        snapshot,
++        widthDp,
++        Math.round(widthDp * 1.9f),
++        null,
++        false,
++        result -> {
++          if (page == null || serial != previewSerial) {
++            return;
++          }
++          showPreview(snapshot, result);
++        });
++  }
++
++  private void showPreview(String snapshot, PreviewResult result) {
++    if (!result.ok()) {
++      canvas.setRender(null, null);
++      String message =
++          result.failure == PreviewResult.Failure.NEEDS_BUILD
++              ? getString(R.string.designer_needs_build)
++              : getString(R.string.designer_preview_failed, abbreviate(result.message));
++      if (!message.equals(lastPreviewError)) {
++        lastPreviewError = message;
++        Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
++      }
++      return;
++    }
++    lastPreviewError = "";
++    List<LayoutNode> nodes = RenderOrder.nodes(LayoutParser.parse(snapshot));
++    Map<String, RectF> rects = new HashMap<>();
++    for (int i = 0; i < result.orders.length && i * 4 + 3 < result.rects.length; i++) {
++      int order = result.orders[i];
++      if (order >= 0 && order < nodes.size()) {
++        rects.put(
++            Arrays.toString(nodes.get(order).path()),
++            new RectF(result.rects[i * 4], result.rects[i * 4 + 1], result.rects[i * 4 + 2], result.rects[i * 4 + 3]));
++      }
++    }
++    canvas.setRender(result.bitmap, rects);
++  }
++
++  private static String abbreviate(String message) {
++    return message.length() > 160 ? message.substring(0, 160) + "…" : message;
++  }
++
+   private ImageButton iconButton(Context context, int icon, int description) {
+     ImageButton button = new ImageButton(context);
+     button.setImageResource(icon);
+@@ -799,6 +900,7 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
+                 root = LayoutParser.parse(text);
+                 canvas.setTree(root, null);
+                 refreshAll();
++                schedulePreview();
+               });
+         });
+   }
+@@ -846,6 +948,7 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
+     selectedPath = root != null && select != null && LayoutParser.find(root, select) != null ? select : null;
+     canvas.setTree(root, selectedPath);
+     refreshAll();
++    schedulePreview();
+   }
+ 
+   private void undo() {
+@@ -1253,12 +1356,16 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
+     undoButton = null;
+     redoButton = null;
+     deleteButton = null;
++    modeToggle = null;
+     super.onDestroyView();
+   }
+ 
+   @Override
+   public void onDestroy() {
+     worker.shutdown();
++    if (preview != null) {
++      preview.close();
++    }
+     super.onDestroy();
+   }
+ }
+diff --git a/app/src/main/res/values-ar/strings_designer.xml b/app/src/main/res/values-ar/strings_designer.xml
+index 30200f9..2a42992 100644
+--- a/app/src/main/res/values-ar/strings_designer.xml
++++ b/app/src/main/res/values-ar/strings_designer.xml
+@@ -37,4 +37,8 @@
+     <string name="designer_section_appearance">المظهر</string>
+     <string name="designer_section_other">أخرى</string>
+     <string name="designer_no_libs">اعمل Gradle sync عشان تظهر عناصر المكتبات وعناصر مشروعك.</string>
++    <string name="designer_design">تصميم</string>
++    <string name="designer_blueprint">مخطط</string>
++    <string name="designer_needs_build">ابنِ المشروع مرة واحدة لتظهر المعاينة الفعلية</string>
++    <string name="designer_preview_failed">فشلت المعاينة: %1$s</string>
+ </resources>
+diff --git a/app/src/main/res/values/strings_designer.xml b/app/src/main/res/values/strings_designer.xml
+index b5524dd..9293c08 100644
+--- a/app/src/main/res/values/strings_designer.xml
++++ b/app/src/main/res/values/strings_designer.xml
+@@ -37,4 +37,8 @@
+     <string name="designer_section_appearance">APPEARANCE</string>
+     <string name="designer_section_other">OTHER</string>
+     <string name="designer_no_libs">Sync the Gradle project to list the views of your libraries and your own views.</string>
++    <string name="designer_design">Design</string>
++    <string name="designer_blueprint">Blueprint</string>
++    <string name="designer_needs_build">Build the project once to see the real preview</string>
++    <string name="designer_preview_failed">Preview failed: %1$s</string>
+ </resources>
+diff --git a/settings.gradle.kts b/settings.gradle.kts
+index 9bbaab9..76966b4 100644
+--- a/settings.gradle.kts
++++ b/settings.gradle.kts
+@@ -51,6 +51,7 @@ include(":domain:resmanager")
+ include(":domain:sdk")
+ include(":feature:build")
+ include(":feature:editor")
++include(":feature:preview")
+ include(":feature:filetree")
+ include(":feature:project")
+ include(":feature:terminal")
+diff --git a/terminal/protocol/src/main/aidl/org/codirex/asm/terminal/protocol/ITerminalService.aidl b/terminal/protocol/src/main/aidl/org/codirex/asm/terminal/protocol/ITerminalService.aidl
+index 6a7c274..9fda55c 100644
+--- a/terminal/protocol/src/main/aidl/org/codirex/asm/terminal/protocol/ITerminalService.aidl
++++ b/terminal/protocol/src/main/aidl/org/codirex/asm/terminal/protocol/ITerminalService.aidl
+@@ -66,4 +66,13 @@ interface ITerminalService {
+      * IllegalArgumentException for a task name or folder that is not allowed.
+      */
+     ParcelFileDescriptor runGradle(String projectDirectory, String task);
++
++    /**
++     * Links the layout of a preview into an overlay package (ADR-0040): compiles the {@code res}
++     * folder of {@code workDirectory} (a folder directly inside the preview cache of the app) and
++     * links it to {@code overlay.apk} there, on top of the framework and of {@code baseApk} (an
++     * APK built in a project of the app). Returns an empty string on success, else what aapt2 said.
++     * Throws IllegalArgumentException for a folder or an APK that is not allowed.
++     */
++    String buildOverlay(String workDirectory, String baseApk);
+ }
+diff --git a/terminal/service/src/main/java/org/codirex/asm/terminal/service/TerminalBinder.java b/terminal/service/src/main/java/org/codirex/asm/terminal/service/TerminalBinder.java
+index f58c3c2..bbb4a04 100644
+--- a/terminal/service/src/main/java/org/codirex/asm/terminal/service/TerminalBinder.java
++++ b/terminal/service/src/main/java/org/codirex/asm/terminal/service/TerminalBinder.java
+@@ -20,6 +20,7 @@ final class TerminalBinder extends ITerminalService.Stub {
+   private final UserlandSetup setup;
+   private final LanguageServerLauncher servers;
+   private final GradleLauncher gradle;
++  private final Aapt2Launcher aapt2;
+   private final Runnable onIdle;
+ 
+   /** The listeners of the UI process, by session and Binder, so that detach finds them. */
+@@ -33,11 +34,13 @@ final class TerminalBinder extends ITerminalService.Stub {
+       UserlandSetup setup,
+       LanguageServerLauncher servers,
+       GradleLauncher gradle,
++      Aapt2Launcher aapt2,
+       Runnable onIdle) {
+     this.sessions = sessions;
+     this.setup = setup;
+     this.servers = servers;
+     this.gradle = gradle;
++    this.aapt2 = aapt2;
+     this.onIdle = onIdle;
+   }
+ 
+@@ -87,6 +90,11 @@ final class TerminalBinder extends ITerminalService.Stub {
+     }
+   }
+ 
++  @Override
++  public String buildOverlay(String workDirectory, String baseApk) {
++    return aapt2.buildOverlay(workDirectory, baseApk);
++  }
++
+   /** A socket joined to the standard streams of a process; closing it stops the process. */
+   private static ParcelFileDescriptor bridge(Process process) throws IOException {
+     ParcelFileDescriptor[] pair = ParcelFileDescriptor.createSocketPair();
+diff --git a/terminal/service/src/main/java/org/codirex/asm/terminal/service/TerminalService.java b/terminal/service/src/main/java/org/codirex/asm/terminal/service/TerminalService.java
+index 484bd58..c36011d 100644
+--- a/terminal/service/src/main/java/org/codirex/asm/terminal/service/TerminalService.java
++++ b/terminal/service/src/main/java/org/codirex/asm/terminal/service/TerminalService.java
+@@ -50,6 +50,7 @@ public final class TerminalService extends Service {
+             setup,
+             new LanguageServerLauncher(getFilesDir()),
+             new GradleLauncher(getFilesDir()),
++            new Aapt2Launcher(getFilesDir()),
+             this::stopWhenUnused);
+   }
+ 
