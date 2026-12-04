@@ -1,0 +1,68 @@
+diff --git a/domain/layoutdesigner/src/main/java/org/codirex/asm/domain/layoutdesigner/OverlayReferences.java b/domain/layoutdesigner/src/main/java/org/codirex/asm/domain/layoutdesigner/OverlayReferences.java
+index 2281b24..ba08f74 100644
+--- a/domain/layoutdesigner/src/main/java/org/codirex/asm/domain/layoutdesigner/OverlayReferences.java
++++ b/domain/layoutdesigner/src/main/java/org/codirex/asm/domain/layoutdesigner/OverlayReferences.java
+@@ -10,7 +10,8 @@ import java.util.regex.Pattern;
+  * own on top of the built app, so a reference such as {@code @string/title} would be looked up in
+  * the overlay and not found. Every reference to a resource of the app is therefore written with the
+  * package of the app ({@code @com.example:string/title}); the ids a layout declares itself
+- * ({@code @+id/name}) and the references to the framework stay as they are.
++ * ({@code @+id/name}) and the references to the framework stay as they are. The star ({@code @*pkg:})
++ * lets the link use resources the built app does not publish, such as the attributes of a library.
+  */
+ public final class OverlayReferences {
+ 
+@@ -41,7 +42,7 @@ public final class OverlayReferences {
+       if (own) {
+         out.append(m.group());
+       } else {
+-        out.append('@').append(appPackage).append(':').append(type).append('/').append(name);
++        out.append("@*").append(appPackage).append(':').append(type).append('/').append(name);
+       }
+       last = m.end();
+     }
+@@ -59,7 +60,7 @@ public final class OverlayReferences {
+       if (name.indexOf(':') >= 0) {
+         out.append(m.group());
+       } else {
+-        out.append("?").append(appPackage).append(":attr/").append(name);
++        out.append("?*").append(appPackage).append(":attr/").append(name);
+       }
+       last = m.end();
+     }
+diff --git a/domain/layoutdesigner/src/test/java/org/codirex/asm/domain/layoutdesigner/OverlayReferencesTest.java b/domain/layoutdesigner/src/test/java/org/codirex/asm/domain/layoutdesigner/OverlayReferencesTest.java
+index 52c8ab1..6549305 100644
+--- a/domain/layoutdesigner/src/test/java/org/codirex/asm/domain/layoutdesigner/OverlayReferencesTest.java
++++ b/domain/layoutdesigner/src/test/java/org/codirex/asm/domain/layoutdesigner/OverlayReferencesTest.java
+@@ -12,8 +12,8 @@ public class OverlayReferencesTest {
+   public void referencesOfTheAppGetItsPackage() {
+     String out = OverlayReferences.qualify(
+         "<TextView android:text=\"@string/title\" android:textColor=\"@color/ink\"/>", "com.example");
+-    assertTrue(out, out.contains("\"@com.example:string/title\""));
+-    assertTrue(out, out.contains("\"@com.example:color/ink\""));
++    assertTrue(out, out.contains("\"@*com.example:string/title\""));
++    assertTrue(out, out.contains("\"@*com.example:color/ink\""));
+   }
+ 
+   @Test
+@@ -24,7 +24,7 @@ public class OverlayReferencesTest {
+     assertTrue(out, out.contains("\"@+id/one\""));
+     assertTrue(out, out.contains("\"@id/one\""));
+     assertTrue(out, out.contains("\"@android:drawable/x\""));
+-    assertTrue(out, out.contains("\"@com.example:id/other\""));
++    assertTrue(out, out.contains("\"@*com.example:id/other\""));
+   }
+ 
+   @Test
+@@ -32,9 +32,9 @@ public class OverlayReferencesTest {
+     String out = OverlayReferences.qualify(
+         "<A android:background=\"?attr/colorPrimary\" android:textColor=\"?android:attr/textColorPrimary\""
+             + " app:x=\"?colorSurface\"/>", "com.example");
+-    assertTrue(out, out.contains("\"?com.example:attr/colorPrimary\""));
++    assertTrue(out, out.contains("\"?*com.example:attr/colorPrimary\""));
+     assertTrue(out, out.contains("\"?android:attr/textColorPrimary\""));
+-    assertTrue(out, out.contains("\"?com.example:attr/colorSurface\""));
++    assertTrue(out, out.contains("\"?*com.example:attr/colorSurface\""));
+   }
+ 
+   @Test
