@@ -405,6 +405,19 @@ public final class MainActivity extends AppCompatActivity
         .commit();
   }
 
+  /** Shows the drawables of the project, with their editor. */
+  void showDrawables() {
+    WorkspaceFragment workspace = workspace();
+    if (workspace != null) {
+      workspace.saveOpenFiles();
+    }
+    getSupportFragmentManager()
+        .beginTransaction()
+        .replace(R.id.container, DrawablesFragment.newInstance())
+        .addToBackStack(null)
+        .commit();
+  }
+
   @Override
   public File designerProjectDirectory() {
     return new File(getFilesDir(), "projects/" + problemsProject);
@@ -734,6 +747,12 @@ public final class MainActivity extends AppCompatActivity
             "",
             R.drawable.ic_palette_resources,
             this::showDesigner));
+    items.add(
+        new PaletteItem(
+            getString(R.string.palette_drawables),
+            "",
+            R.drawable.ic_palette_resources,
+            this::showDrawables));
     items.add(
         new PaletteItem(
             getString(R.string.palette_resources),

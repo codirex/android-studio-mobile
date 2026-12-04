@@ -17,7 +17,22 @@ final class PreviewProtocol {
   static final String NIGHT = "night";
   static final String OUT_PNG = "out_png";
 
+  /** Absent for a layout; {@link #MODE_DRAWABLES} to draw drawables. */
+  static final String MODE = "mode";
+  static final String MODE_DRAWABLES = "drawables";
+  /** Drawables to draw: {@code x:res/<dir>/<name>} inside the overlay, or {@code f:<absolute file>}. */
+  static final String ENTRIES = "entries";
+  static final String TILE_PX = "tile_px";
+  /** Draw the state variants of drawables that react to states. */
+  static final String STATES = "states";
+  /** The folder to write one PNG per entry into, named by its position. */
+  static final String OUT_DIR = "out_dir";
+
   // Result.
+  /** For each entry the text of what went wrong, or an empty string. */
+  static final String ERRORS = "errors";
+  /** For each entry how many tiles its picture has side by side (one, or the number of states). */
+  static final String COUNTS = "counts";
   static final String OK = "ok";
   static final String ERROR = "error";
   /** Numbers of the views in the order they were created (RenderOrder), and their rectangles. */

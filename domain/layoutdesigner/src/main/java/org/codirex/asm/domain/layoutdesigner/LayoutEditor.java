@@ -24,6 +24,16 @@ public final class LayoutEditor {
     return insert(text, parent, index, WidgetCatalog.snippet(widget, id));
   }
 
+  /** Adds an element without an {@code android:id}, for files that are not layouts such as drawables. */
+  public static String addPlain(String text, int[] parentPath, int index, WidgetCatalog.Widget widget) {
+    LayoutNode root = LayoutParser.parse(text);
+    LayoutNode parent = root == null ? null : LayoutParser.find(root, parentPath);
+    if (parent == null) {
+      return null;
+    }
+    return insert(text, parent, index, WidgetCatalog.snippet(widget, null));
+  }
+
   /** Moves the node at {@code path} to be child number {@code index} of the node at {@code parentPath}. */
   public static String move(String text, int[] path, int[] parentPath, int index) {
     LayoutNode root = LayoutParser.parse(text);

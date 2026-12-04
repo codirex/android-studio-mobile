@@ -16,6 +16,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -35,6 +37,11 @@ public final class PreviewSession {
   /** Called on the main thread. */
   public interface Callback {
     void onResult(PreviewResult result);
+  }
+
+  /** Called on the main thread. */
+  public interface DrawablesCallback {
+    void onResult(DrawablePictures pictures);
   }
 
   private static final int CONNECT_SECONDS = 10;
@@ -87,6 +94,30 @@ public final class PreviewSession {
         () -> {
           final PreviewResult result = run(layoutFile, xml, widthDp, heightDp, theme, night);
           main.post(() -> callback.onResult(result));
+        });
+  }
+
+  /**
+   * Draws drawables (ADR-0041), all with one link of the overlay.
+   *
+   * @param files the drawable files to draw: XML under {@code res/drawable*} or {@code res/mipmap*},
+   *     or pictures
+   * @param edited a file whose text is not saved yet, or null; {@code editedXml} is that text
+   * @param tileDp the size of a tile
+   * @param states draw a picture per state for the drawables that react to states
+   */
+  public void renderDrawables(
+      final List<File> files,
+      final File edited,
+      final String editedXml,
+      final int tileDp,
+      final boolean states,
+      final DrawablesCallback callback) {
+    final List<File> copy = new ArrayList<>(files);
+    worker.execute(
+        () -> {
+          final DrawablePictures pictures = runDrawables(copy, edited, editedXml, tileDp, states);
+          main.post(() -> callback.onResult(pictures));
         });
   }
 
@@ -205,6 +236,121 @@ public final class PreviewSession {
           answer.getString(PreviewProtocol.THEME_NAME));
     } catch (IOException | RemoteException | IllegalStateException | IllegalArgumentException e) {
       return PreviewResult.failed(PreviewResult.Failure.FAILED, String.valueOf(e.getMessage()));
+    }
+  }
+
+  private static boolean isPicture(String name) {
+    String lower = name.toLowerCase(java.util.Locale.ROOT);
+    return lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".webp");
+  }
+
+  private DrawablePictures runDrawables(List<File> files, File edited, String editedXml, int tileDp, boolean states) {
+    List<File> list = new ArrayList<>(files);
+    if (edited != null && !list.contains(edited)) {
+      list.add(edited);
+    }
+    if (list.isEmpty()) {
+      return new DrawablePictures(PreviewResult.Failure.NONE, "", new ArrayList<DrawablePictures.Item>());
+    }
+    File apk = findApk(list.get(0));
+    if (apk == null) {
+      return new DrawablePictures(PreviewResult.Failure.NEEDS_BUILD, "", new ArrayList<DrawablePictures.Item>());
+    }
+    try {
+      PackageInfo info = app.getPackageManager().getPackageArchiveInfo(apk.getPath(), 0);
+      if (info == null) {
+        return new DrawablePictures(
+            PreviewResult.Failure.FAILED, "the built APK cannot be read", new ArrayList<DrawablePictures.Item>());
+      }
+      File projectDir = list.get(0);
+      for (File dir = list.get(0).getParentFile(); dir != null; dir = dir.getParentFile()) {
+        if (dir.getParentFile() != null && dir.getParentFile().getName().equals("projects")) {
+          projectDir = dir;
+          break;
+        }
+      }
+      File work = new File(new File(app.getCacheDir(), "preview"), safe(projectDir.getName()) + "-drawables");
+      deleteTree(work);
+      File res = new File(work, "res");
+      List<File> used = new ArrayList<>();
+      List<String> entries = new ArrayList<>();
+      boolean anyXml = false;
+      for (File file : list) {
+        String name = file.getName();
+        File folder = file.getParentFile();
+        String dirName = folder == null ? "" : folder.getName();
+        if (name.endsWith(".xml") && (dirName.startsWith("drawable") || dirName.startsWith("mipmap"))) {
+          String text =
+              file.equals(edited) && editedXml != null
+                  ? editedXml
+                  : new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+          File target = new File(new File(res, dirName), name);
+          target.getParentFile().mkdirs();
+          Files.write(target.toPath(), OverlayReferences.qualify(text, info.packageName).getBytes(StandardCharsets.UTF_8));
+          used.add(file);
+          entries.add("x:res/" + dirName + "/" + name);
+          anyXml = true;
+        } else if (isPicture(name) && file.isFile()) {
+          used.add(file);
+          entries.add("f:" + file.getPath());
+        }
+      }
+      String linkError = "";
+      File overlay = null;
+      if (anyXml) {
+        linkError = link(work, apk);
+        if (linkError.isEmpty()) {
+          overlay = new File(work, "overlay-d.apk");
+          Files.copy(new File(work, "overlay.apk").toPath(), overlay.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        }
+      }
+      int number;
+      synchronized (lock) {
+        number = ++serial;
+      }
+      File outDir = new File(work, "pictures-" + number);
+      float density = app.getResources().getDisplayMetrics().density;
+      Bundle request = new Bundle();
+      request.putString(PreviewProtocol.MODE, PreviewProtocol.MODE_DRAWABLES);
+      request.putString(PreviewProtocol.BASE_APK, apk.getPath());
+      if (overlay != null) {
+        request.putString(PreviewProtocol.OVERLAY_APK, overlay.getPath());
+      }
+      request.putStringArray(PreviewProtocol.ENTRIES, entries.toArray(new String[0]));
+      request.putInt(PreviewProtocol.TILE_PX, Math.round(tileDp * density));
+      request.putBoolean(PreviewProtocol.STATES, states);
+      request.putString(PreviewProtocol.OUT_DIR, outDir.getPath());
+      request.putInt(PreviewProtocol.WIDTH_PX, Math.round(360 * density));
+      request.putInt(PreviewProtocol.HEIGHT_PX, Math.round(640 * density));
+      request.putInt(PreviewProtocol.DPI, Math.round(density * 160));
+      request.putBoolean(PreviewProtocol.NIGHT, false);
+
+      Bundle answer = call(request);
+      if (!answer.getBoolean(PreviewProtocol.OK)) {
+        return new DrawablePictures(
+            PreviewResult.Failure.FAILED,
+            answer.getString(PreviewProtocol.ERROR, ""),
+            new ArrayList<DrawablePictures.Item>());
+      }
+      String[] errors = answer.getStringArray(PreviewProtocol.ERRORS);
+      int[] counts = answer.getIntArray(PreviewProtocol.COUNTS);
+      List<DrawablePictures.Item> items = new ArrayList<>();
+      for (int i = 0; i < used.size(); i++) {
+        String error = errors != null && i < errors.length ? errors[i] : "";
+        Bitmap bitmap = error.isEmpty() ? BitmapFactory.decodeFile(new File(outDir, i + ".png").getPath()) : null;
+        if (bitmap == null && error.isEmpty()) {
+          error = "the picture cannot be read";
+        }
+        if (bitmap == null && entries.get(i).startsWith("x:") && !linkError.isEmpty()) {
+          error = linkError;
+        }
+        items.add(
+            new DrawablePictures.Item(used.get(i), bitmap, counts != null && i < counts.length ? counts[i] : 1, error));
+      }
+      return new DrawablePictures(PreviewResult.Failure.NONE, linkError, items);
+    } catch (IOException | RemoteException | IllegalStateException | IllegalArgumentException e) {
+      return new DrawablePictures(
+          PreviewResult.Failure.FAILED, String.valueOf(e.getMessage()), new ArrayList<DrawablePictures.Item>());
     }
   }
 

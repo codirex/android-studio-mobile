@@ -55,7 +55,11 @@ final class PreviewRenderer {
   static Bundle render(Context app, Bundle request) {
     Bundle out = new Bundle();
     try {
-      draw(app, request, out);
+      if (PreviewProtocol.MODE_DRAWABLES.equals(request.getString(PreviewProtocol.MODE))) {
+        DrawableRenderer.draw(app, request, out);
+      } else {
+        draw(app, request, out);
+      }
       out.putBoolean(PreviewProtocol.OK, true);
     } catch (Throwable t) {
       out.putBoolean(PreviewProtocol.OK, false);
@@ -64,7 +68,7 @@ final class PreviewRenderer {
     return out;
   }
 
-  private static String describe(Throwable t) {
+  static String describe(Throwable t) {
     Throwable root = t;
     while (root.getCause() != null && root.getCause() != root) {
       root = root.getCause();
@@ -133,17 +137,26 @@ final class PreviewRenderer {
     }
   }
 
-  private static void draw(Context app, Bundle request, Bundle out) throws Exception {
+  /** The loaded project: its resources, classes and theme, shared by layouts and drawables. */
+  static final class Env {
+    AssetManager assets;
+    Resources resources;
+    int overlayCookie;
+    String appPackage;
+    ClassLoader loader;
+    Context context;
+  }
+
+  /** Opens the built app (and the overlay when there is one) the way the project sees itself. */
+  static Env open(Context app, Bundle request, Bundle out) throws Exception {
     String baseApk = request.getString(PreviewProtocol.BASE_APK);
     String overlayApk = request.getString(PreviewProtocol.OVERLAY_APK);
-    String layoutFile = request.getString(PreviewProtocol.LAYOUT_FILE);
     String themeName = request.getString(PreviewProtocol.THEME);
     int width = request.getInt(PreviewProtocol.WIDTH_PX);
     int height = request.getInt(PreviewProtocol.HEIGHT_PX);
     int dpi = request.getInt(PreviewProtocol.DPI, 420);
     boolean night = request.getBoolean(PreviewProtocol.NIGHT);
-    String outPng = request.getString(PreviewProtocol.OUT_PNG);
-    if (baseApk == null || overlayApk == null || layoutFile == null || outPng == null || width <= 0 || height <= 0) {
+    if (baseApk == null || width <= 0 || height <= 0) {
       throw new IllegalArgumentException("incomplete request");
     }
 
@@ -169,8 +182,8 @@ final class PreviewRenderer {
 
     AssetManager assets = newAssetManager();
     int baseCookie = addAssetPath(assets, baseApk);
-    int overlayCookie = addAssetPath(assets, overlayApk);
-    if (baseCookie == 0 || overlayCookie == 0) {
+    int overlayCookie = overlayApk == null ? 0 : addAssetPath(assets, overlayApk);
+    if (baseCookie == 0 || (overlayApk != null && overlayCookie == 0)) {
       throw new IOException("the built app or the overlay cannot be opened");
     }
     Resources resources = new Resources(assets, metrics, configuration);
@@ -208,7 +221,31 @@ final class PreviewRenderer {
     }
 
     ClassLoader loader = loaderFor(app, baseApk);
-    PreviewContext context = new PreviewContext(app, resources, loader, themeId);
+    Env env = new Env();
+    env.assets = assets;
+    env.resources = resources;
+    env.overlayCookie = overlayCookie;
+    env.appPackage = appPackage;
+    env.loader = loader;
+    env.context = new PreviewContext(app, resources, loader, themeId);
+    return env;
+  }
+
+  private static void draw(Context app, Bundle request, Bundle out) throws Exception {
+    String layoutFile = request.getString(PreviewProtocol.LAYOUT_FILE);
+    String outPng = request.getString(PreviewProtocol.OUT_PNG);
+    int width = request.getInt(PreviewProtocol.WIDTH_PX);
+    int height = request.getInt(PreviewProtocol.HEIGHT_PX);
+    if (request.getString(PreviewProtocol.OVERLAY_APK) == null || layoutFile == null || outPng == null) {
+      throw new IllegalArgumentException("incomplete request");
+    }
+    Env env = open(app, request, out);
+    AssetManager assets = env.assets;
+    Resources resources = env.resources;
+    int overlayCookie = env.overlayCookie;
+    String appPackage = env.appPackage;
+    ClassLoader loader = env.loader;
+    Context context = env.context;
     FrameLayout root = new FrameLayout(context);
     applyWindowBackground(context, resources, root);
 
