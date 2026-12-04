@@ -12,8 +12,8 @@ public class OverlayReferencesTest {
   public void referencesOfTheAppGetItsPackage() {
     String out = OverlayReferences.qualify(
         "<TextView android:text=\"@string/title\" android:textColor=\"@color/ink\"/>", "com.example");
-    assertTrue(out, out.contains("\"@com.example:string/title\""));
-    assertTrue(out, out.contains("\"@com.example:color/ink\""));
+    assertTrue(out, out.contains("\"@*com.example:string/title\""));
+    assertTrue(out, out.contains("\"@*com.example:color/ink\""));
   }
 
   @Test
@@ -24,7 +24,7 @@ public class OverlayReferencesTest {
     assertTrue(out, out.contains("\"@+id/one\""));
     assertTrue(out, out.contains("\"@id/one\""));
     assertTrue(out, out.contains("\"@android:drawable/x\""));
-    assertTrue(out, out.contains("\"@com.example:id/other\""));
+    assertTrue(out, out.contains("\"@*com.example:id/other\""));
   }
 
   @Test
@@ -32,9 +32,9 @@ public class OverlayReferencesTest {
     String out = OverlayReferences.qualify(
         "<A android:background=\"?attr/colorPrimary\" android:textColor=\"?android:attr/textColorPrimary\""
             + " app:x=\"?colorSurface\"/>", "com.example");
-    assertTrue(out, out.contains("\"?com.example:attr/colorPrimary\""));
+    assertTrue(out, out.contains("\"?*com.example:attr/colorPrimary\""));
     assertTrue(out, out.contains("\"?android:attr/textColorPrimary\""));
-    assertTrue(out, out.contains("\"?com.example:attr/colorSurface\""));
+    assertTrue(out, out.contains("\"?*com.example:attr/colorSurface\""));
   }
 
   @Test

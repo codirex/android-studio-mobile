@@ -10,7 +10,8 @@ import java.util.regex.Pattern;
  * own on top of the built app, so a reference such as {@code @string/title} would be looked up in
  * the overlay and not found. Every reference to a resource of the app is therefore written with the
  * package of the app ({@code @com.example:string/title}); the ids a layout declares itself
- * ({@code @+id/name}) and the references to the framework stay as they are.
+ * ({@code @+id/name}) and the references to the framework stay as they are. The star ({@code @*pkg:})
+ * lets the link use resources the built app does not publish, such as the attributes of a library.
  */
 public final class OverlayReferences {
 
@@ -41,7 +42,7 @@ public final class OverlayReferences {
       if (own) {
         out.append(m.group());
       } else {
-        out.append('@').append(appPackage).append(':').append(type).append('/').append(name);
+        out.append("@*").append(appPackage).append(':').append(type).append('/').append(name);
       }
       last = m.end();
     }
@@ -59,7 +60,7 @@ public final class OverlayReferences {
       if (name.indexOf(':') >= 0) {
         out.append(m.group());
       } else {
-        out.append("?").append(appPackage).append(":attr/").append(name);
+        out.append("?*").append(appPackage).append(":attr/").append(name);
       }
       last = m.end();
     }
