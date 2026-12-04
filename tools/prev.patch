@@ -1,0 +1,124 @@
+diff --git a/app/src/main/java/org/codirex/asm/DesignerFragment.java b/app/src/main/java/org/codirex/asm/DesignerFragment.java
+index 9d7af0e..086aedd 100644
+--- a/app/src/main/java/org/codirex/asm/DesignerFragment.java
++++ b/app/src/main/java/org/codirex/asm/DesignerFragment.java
+@@ -112,6 +112,8 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
+   private String lastPreviewError = "";
+   private PreviewSession preview;
+   private TextView modeToggle;
++  private boolean previewNight;
++  private String previewTheme;
+   private final Runnable previewTask = this::requestPreview;
+ 
+   private int surface;
+@@ -259,6 +261,38 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
+     toggleParams.setMarginEnd(dp(6));
+     bar.addView(modeToggle, toggleParams);
+ 
++    TextView nightToggle = new TextView(context);
++    nightToggle.setTextSize(12);
++    nightToggle.setTypeface(Typeface.DEFAULT_BOLD);
++    nightToggle.setTextColor(onSurface);
++    nightToggle.setGravity(Gravity.CENTER);
++    nightToggle.setPadding(dp(10), 0, dp(10), 0);
++    nightToggle.setBackground(rounded(field, 14, true));
++    nightToggle.setText(R.string.designer_night);
++    nightToggle.setAlpha(previewNight ? 1f : 0.55f);
++    nightToggle.setOnClickListener(
++        v -> {
++          previewNight = !previewNight;
++          nightToggle.setAlpha(previewNight ? 1f : 0.55f);
++          requestPreview();
++        });
++    LinearLayout.LayoutParams nightParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(28));
++    nightParams.setMarginEnd(dp(6));
++    bar.addView(nightToggle, nightParams);
++
++    TextView themeToggle = new TextView(context);
++    themeToggle.setTextSize(12);
++    themeToggle.setTypeface(Typeface.DEFAULT_BOLD);
++    themeToggle.setTextColor(onSurface);
++    themeToggle.setGravity(Gravity.CENTER);
++    themeToggle.setPadding(dp(10), 0, dp(10), 0);
++    themeToggle.setBackground(rounded(field, 14, true));
++    themeToggle.setText(R.string.designer_theme);
++    themeToggle.setOnClickListener(v -> chooseTheme());
++    LinearLayout.LayoutParams themeParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(28));
++    themeParams.setMarginEnd(dp(6));
++    bar.addView(themeToggle, themeParams);
++
+     undoButton = iconButton(context, R.drawable.ic_designer_undo, R.string.designer_undo);
+     undoButton.setOnClickListener(v -> undo());
+     redoButton = iconButton(context, R.drawable.ic_designer_redo, R.string.designer_redo);
+@@ -271,6 +305,60 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
+     return bar;
+   }
+ 
++  /** Lets the person pick one of the themes the project's values files declare, or the manifest's. */
++  private void chooseTheme() {
++    File project = ((Host) requireActivity()).designerProjectDirectory();
++    final List<String> names = new ArrayList<>();
++    collectThemes(project, 0, names);
++    Collections.sort(names);
++    final String[] items = new String[names.size() + 1];
++    items[0] = getString(R.string.designer_theme_manifest);
++    for (int i = 0; i < names.size(); i++) {
++      items[i + 1] = names.get(i);
++    }
++    new AlertDialog.Builder(requireContext())
++        .setTitle(R.string.designer_theme)
++        .setItems(
++            items,
++            (d, which) -> {
++              previewTheme = which == 0 ? null : names.get(which - 1);
++              requestPreview();
++            })
++        .show();
++  }
++
++  private static void collectThemes(File dir, int depth, List<String> out) {
++    File[] children = dir.listFiles();
++    if (children == null || depth > 9 || out.size() > 300) {
++      return;
++    }
++    for (File child : children) {
++      String name = child.getName();
++      if (child.isDirectory()) {
++        if (!name.equals("build") && !name.startsWith(".")) {
++          collectThemes(child, depth + 1, out);
++        }
++      } else if (name.endsWith(".xml")
++          && child.getParentFile() != null
++          && child.getParentFile().getName().startsWith("values")) {
++        try {
++          String text = new String(Files.readAllBytes(child.toPath()), StandardCharsets.UTF_8);
++          java.util.regex.Matcher m =
++              java.util.regex.Pattern.compile("<style\\s+name=\"([^\"]+)\"")
++                  .matcher(text);
++          while (m.find()) {
++            String style = m.group(1);
++            if (style.contains("Theme") && !out.contains(style)) {
++              out.add(style);
++            }
++          }
++        } catch (IOException e) {
++          // An unreadable values file offers no themes.
++        }
++      }
++    }
++  }
++
+   private void updateModeToggle() {
+     modeToggle.setText(realMode ? R.string.designer_design : R.string.designer_blueprint);
+   }
+@@ -300,8 +388,8 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
+         snapshot,
+         widthDp,
+         Math.round(widthDp * 1.9f),
+-        null,
+-        false,
++        previewTheme,
++        previewNight,
+         result -> {
+           if (page == null || serial != previewSerial) {
+             return;
