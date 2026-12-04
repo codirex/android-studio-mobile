@@ -37,4 +37,8 @@
     <string name="designer_section_appearance">المظهر</string>
     <string name="designer_section_other">أخرى</string>
     <string name="designer_no_libs">اعمل Gradle sync عشان تظهر عناصر المكتبات وعناصر مشروعك.</string>
+    <string name="designer_design">تصميم</string>
+    <string name="designer_blueprint">مخطط</string>
+    <string name="designer_needs_build">ابنِ المشروع مرة واحدة لتظهر المعاينة الفعلية</string>
+    <string name="designer_preview_failed">فشلت المعاينة: %1$s</string>
 </resources>

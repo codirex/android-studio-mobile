@@ -37,4 +37,8 @@
     <string name="designer_section_appearance">APPEARANCE</string>
     <string name="designer_section_other">OTHER</string>
     <string name="designer_no_libs">Sync the Gradle project to list the views of your libraries and your own views.</string>
+    <string name="designer_design">Design</string>
+    <string name="designer_blueprint">Blueprint</string>
+    <string name="designer_needs_build">Build the project once to see the real preview</string>
+    <string name="designer_preview_failed">Preview failed: %1$s</string>
 </resources>

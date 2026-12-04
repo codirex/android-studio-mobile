@@ -43,6 +43,7 @@ dependencies {
     implementation(project(":data:sdk"))
     implementation(project(":feature:build"))
     implementation(project(":feature:editor"))
+    implementation(project(":feature:preview"))
     implementation(project(":feature:filetree"))
     implementation(project(":feature:project"))
     implementation(project(":feature:terminal"))

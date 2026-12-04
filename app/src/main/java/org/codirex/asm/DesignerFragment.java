@@ -3,6 +3,7 @@ package org.codirex.asm;
 import android.content.ClipData;
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -38,16 +39,21 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import org.codirex.asm.domain.layoutdesigner.CustomWidgets;
 import org.codirex.asm.domain.layoutdesigner.LayoutEditor;
 import org.codirex.asm.domain.layoutdesigner.LayoutNode;
 import org.codirex.asm.domain.layoutdesigner.LayoutParser;
+import org.codirex.asm.domain.layoutdesigner.RenderOrder;
 import org.codirex.asm.domain.layoutdesigner.WidgetCatalog;
 import org.codirex.asm.domain.xmlassist.LibraryIndex;
+import org.codirex.asm.feature.preview.PreviewResult;
+import org.codirex.asm.feature.preview.PreviewSession;
 
 /**
  * The layout designer (ADR-0040): the layout fills the screen, and three sheets slide over it: the
@@ -101,6 +107,12 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
   private boolean showFiles;
   private boolean librariesLoaded;
   private boolean dragging;
+  private boolean realMode = true;
+  private int previewSerial;
+  private String lastPreviewError = "";
+  private PreviewSession preview;
+  private TextView modeToggle;
+  private final Runnable previewTask = this::requestPreview;
 
   private int surface;
   private int field;
@@ -169,6 +181,7 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
     onSurface = themeColor(context, "colorOnSurface", 0xFFE6EAF0);
     muted = (onSurface & 0x00FFFFFF) | 0x99000000;
 
+    preview = new PreviewSession(context);
     page = new FrameLayout(context);
     page.setBackgroundColor(themeColor(context, "colorSurface", 0xFF0E1116));
 
@@ -228,6 +241,24 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
     titles.addView(subtitle);
     bar.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
 
+    modeToggle = new TextView(context);
+    modeToggle.setTextSize(12);
+    modeToggle.setTypeface(Typeface.DEFAULT_BOLD);
+    modeToggle.setTextColor(onSurface);
+    modeToggle.setGravity(Gravity.CENTER);
+    modeToggle.setPadding(dp(12), 0, dp(12), 0);
+    modeToggle.setBackground(rounded(field, 14, true));
+    modeToggle.setOnClickListener(
+        v -> {
+          realMode = !realMode;
+          updateModeToggle();
+          requestPreview();
+        });
+    updateModeToggle();
+    LinearLayout.LayoutParams toggleParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(28));
+    toggleParams.setMarginEnd(dp(6));
+    bar.addView(modeToggle, toggleParams);
+
     undoButton = iconButton(context, R.drawable.ic_designer_undo, R.string.designer_undo);
     undoButton.setOnClickListener(v -> undo());
     redoButton = iconButton(context, R.drawable.ic_designer_redo, R.string.designer_redo);
@@ -238,6 +269,76 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
     bar.addView(redoButton, new LinearLayout.LayoutParams(dp(44), dp(44)));
     bar.addView(deleteButton, new LinearLayout.LayoutParams(dp(44), dp(44)));
     return bar;
+  }
+
+  private void updateModeToggle() {
+    modeToggle.setText(realMode ? R.string.designer_design : R.string.designer_blueprint);
+  }
+
+  // ---------------------------------------------------------------- real preview (ADR-0040)
+
+  private void schedulePreview() {
+    handler.removeCallbacks(previewTask);
+    handler.postDelayed(previewTask, 350);
+  }
+
+  private void requestPreview() {
+    if (page == null) {
+      return;
+    }
+    if (!realMode || root == null) {
+      previewSerial++;
+      canvas.setRender(null, null);
+      return;
+    }
+    final int serial = ++previewSerial;
+    final String snapshot = text;
+    final int widthDp = canvas.renderWidthDp();
+    File file = new File(((Host) requireActivity()).designerProjectDirectory(), path);
+    preview.render(
+        file,
+        snapshot,
+        widthDp,
+        Math.round(widthDp * 1.9f),
+        null,
+        false,
+        result -> {
+          if (page == null || serial != previewSerial) {
+            return;
+          }
+          showPreview(snapshot, result);
+        });
+  }
+
+  private void showPreview(String snapshot, PreviewResult result) {
+    if (!result.ok()) {
+      canvas.setRender(null, null);
+      String message =
+          result.failure == PreviewResult.Failure.NEEDS_BUILD
+              ? getString(R.string.designer_needs_build)
+              : getString(R.string.designer_preview_failed, abbreviate(result.message));
+      if (!message.equals(lastPreviewError)) {
+        lastPreviewError = message;
+        Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+      }
+      return;
+    }
+    lastPreviewError = "";
+    List<LayoutNode> nodes = RenderOrder.nodes(LayoutParser.parse(snapshot));
+    Map<String, RectF> rects = new HashMap<>();
+    for (int i = 0; i < result.orders.length && i * 4 + 3 < result.rects.length; i++) {
+      int order = result.orders[i];
+      if (order >= 0 && order < nodes.size()) {
+        rects.put(
+            Arrays.toString(nodes.get(order).path()),
+            new RectF(result.rects[i * 4], result.rects[i * 4 + 1], result.rects[i * 4 + 2], result.rects[i * 4 + 3]));
+      }
+    }
+    canvas.setRender(result.bitmap, rects);
+  }
+
+  private static String abbreviate(String message) {
+    return message.length() > 160 ? message.substring(0, 160) + "…" : message;
   }
 
   private ImageButton iconButton(Context context, int icon, int description) {
@@ -799,6 +900,7 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
                 root = LayoutParser.parse(text);
                 canvas.setTree(root, null);
                 refreshAll();
+                schedulePreview();
               });
         });
   }
@@ -846,6 +948,7 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
     selectedPath = root != null && select != null && LayoutParser.find(root, select) != null ? select : null;
     canvas.setTree(root, selectedPath);
     refreshAll();
+    schedulePreview();
   }
 
   private void undo() {
@@ -1253,12 +1356,16 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
     undoButton = null;
     redoButton = null;
     deleteButton = null;
+    modeToggle = null;
     super.onDestroyView();
   }
 
   @Override
   public void onDestroy() {
     worker.shutdown();
+    if (preview != null) {
+      preview.close();
+    }
     super.onDestroy();
   }
 }

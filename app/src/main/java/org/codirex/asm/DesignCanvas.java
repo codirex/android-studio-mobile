@@ -3,6 +3,7 @@ package org.codirex.asm;
 import android.content.ClipData;
 import android.content.Context;
 import android.content.res.TypedArray;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Point;
@@ -63,6 +64,8 @@ final class DesignCanvas extends View {
   private Drop drop;
   private Listener listener;
   private float contentHeight;
+  private Bitmap render;
+  private final Map<String, RectF> real = new java.util.HashMap<>();
 
   DesignCanvas(Context context) {
     super(context);
@@ -115,12 +118,53 @@ final class DesignCanvas extends View {
     invalidate();
   }
 
+  /**
+   * Shows the real rendering of the layout instead of the boxes (ADR-0040). {@code rectsPx} holds
+   * the rectangle of each view in pixels of the bitmap, by path (see {@code Arrays.toString}); the
+   * boxes are still used for what has none. Null brings the wireframe back.
+   */
+  void setRender(@Nullable Bitmap bitmap, @Nullable Map<String, RectF> rectsPx) {
+    render = bitmap;
+    real.clear();
+    if (bitmap != null && rectsPx != null) {
+      real.putAll(rectsPx);
+    }
+    requestLayout();
+    invalidate();
+  }
+
+  boolean hasRender() {
+    return render != null;
+  }
+
+  /** The width of the screen to render, in dp, for the current size of the canvas. */
+  int renderWidthDp() {
+    float width = getWidth() > 0 ? getWidth() : getResources().getDisplayMetrics().widthPixels;
+    return Math.max(200, (int) (width / density - 2 * PAD));
+  }
+
+  private void placeReal(LayoutNode node, RectF fallback) {
+    RectF px = real.get(Arrays.toString(node.path()));
+    RectF box =
+        px == null
+            ? fallback
+            : new RectF(px.left / density + PAD, px.top / density + PAD, px.right / density + PAD, px.bottom / density + PAD);
+    bounds.put(node, box);
+    for (LayoutNode child : node.children()) {
+      placeReal(child, box);
+    }
+  }
+
   @Override
   protected void onMeasure(int widthSpec, int heightSpec) {
     int width = MeasureSpec.getSize(widthSpec);
     bounds.clear();
     contentHeight = 0;
-    if (root != null) {
+    if (root != null && render != null) {
+      float h = render.getHeight() / density;
+      placeReal(root, new RectF(PAD, PAD, PAD + render.getWidth() / density, PAD + h));
+      contentHeight = h + 2 * PAD;
+    } else if (root != null) {
       float w = width / density - 2 * PAD;
       float h = height(root, w);
       place(root, PAD, PAD, w, h);
@@ -288,13 +332,28 @@ final class DesignCanvas extends View {
     }
     canvas.save();
     canvas.scale(density, density);
-    draw(canvas, root, 0);
+    if (render != null) {
+      canvas.drawBitmap(render, null, new RectF(PAD, PAD, PAD + render.getWidth() / density, PAD + render.getHeight() / density), null);
+      drawSelection(canvas);
+    } else {
+      draw(canvas, root, 0);
+    }
     if (drop != null && drop.indicator != null) {
       fill.setStyle(Paint.Style.FILL);
       fill.setColor(ACCENT);
       canvas.drawRoundRect(drop.indicator, 2, 2, fill);
     }
     canvas.restore();
+  }
+
+  private void drawSelection(Canvas canvas) {
+    LayoutNode node = selected == null ? null : LayoutParser.find(root, selected);
+    RectF r = node == null ? null : bounds.get(node);
+    if (r != null) {
+      stroke.setStrokeWidth(2.5f);
+      stroke.setColor(ACCENT);
+      canvas.drawRoundRect(r, 2, 2, stroke);
+    }
   }
 
   private void draw(Canvas canvas, LayoutNode node, int depth) {

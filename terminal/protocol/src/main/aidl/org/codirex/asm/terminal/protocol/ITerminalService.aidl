@@ -66,4 +66,13 @@ interface ITerminalService {
      * IllegalArgumentException for a task name or folder that is not allowed.
      */
     ParcelFileDescriptor runGradle(String projectDirectory, String task);
+
+    /**
+     * Links the layout of a preview into an overlay package (ADR-0040): compiles the {@code res}
+     * folder of {@code workDirectory} (a folder directly inside the preview cache of the app) and
+     * links it to {@code overlay.apk} there, on top of the framework and of {@code baseApk} (an
+     * APK built in a project of the app). Returns an empty string on success, else what aapt2 said.
+     * Throws IllegalArgumentException for a folder or an APK that is not allowed.
+     */
+    String buildOverlay(String workDirectory, String baseApk);
 }

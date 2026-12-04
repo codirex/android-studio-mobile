@@ -20,6 +20,7 @@ final class TerminalBinder extends ITerminalService.Stub {
   private final UserlandSetup setup;
   private final LanguageServerLauncher servers;
   private final GradleLauncher gradle;
+  private final Aapt2Launcher aapt2;
   private final Runnable onIdle;
 
   /** The listeners of the UI process, by session and Binder, so that detach finds them. */
@@ -33,11 +34,13 @@ final class TerminalBinder extends ITerminalService.Stub {
       UserlandSetup setup,
       LanguageServerLauncher servers,
       GradleLauncher gradle,
+      Aapt2Launcher aapt2,
       Runnable onIdle) {
     this.sessions = sessions;
     this.setup = setup;
     this.servers = servers;
     this.gradle = gradle;
+    this.aapt2 = aapt2;
     this.onIdle = onIdle;
   }
 
@@ -85,6 +88,11 @@ final class TerminalBinder extends ITerminalService.Stub {
     } catch (IOException e) {
       throw new IllegalStateException(e.getMessage(), e);
     }
+  }
+
+  @Override
+  public String buildOverlay(String workDirectory, String baseApk) {
+    return aapt2.buildOverlay(workDirectory, baseApk);
   }
 
   /** A socket joined to the standard streams of a process; closing it stops the process. */
