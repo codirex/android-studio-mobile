@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="palette_drawables">الرسومات (Drawables)</string>
+    <string name="drawables_title">الرسومات</string>
+    <string name="drawables_new">رسم جديد</string>
+    <string name="drawables_name">اسم الملف</string>
+    <string name="drawables_exists">يوجد ملف بهذا الاسم</string>
+    <string name="drawables_bad_name">استخدم أحرفًا صغيرة وأرقامًا وشرطة سفلية</string>
+    <string name="drawables_empty">لا توجد رسومات في هذا المشروع بعد</string>
+    <string name="drawables_no_project">افتح مشروعًا أولًا</string>
+    <string name="drawables_link_failed">تعذر رسم بعض الملفات: %1$s</string>
+    <string name="drawables_not_editable">لا يمكن تحرير الصور هنا</string>
+    <string name="drawable_elements">العناصر</string>
+    <string name="drawable_attributes">الخصائص</string>
+    <string name="drawable_add_element">إضافة عنصر</string>
+    <string name="drawable_move_up">تحريك للأعلى</string>
+    <string name="drawable_move_down">تحريك للأسفل</string>
+    <string name="drawable_color">اللون</string>
+    <string name="drawable_state_default">افتراضي</string>
+    <string name="drawable_state_pressed">مضغوط</string>
+    <string name="drawable_state_focused">محدد</string>
+    <string name="drawable_state_selected">مختار</string>
+    <string name="drawable_state_checked">مُعلَّم</string>
+    <string name="drawable_state_disabled">معطل</string>
+</resources>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="palette_drawables">Drawables</string>
+    <string name="drawables_title">Drawables</string>
+    <string name="drawables_new">New drawable</string>
+    <string name="drawables_name">File name</string>
+    <string name="drawables_exists">A file with this name already exists</string>
+    <string name="drawables_bad_name">Use lowercase letters, digits and underscores</string>
+    <string name="drawables_empty">This project has no drawables yet</string>
+    <string name="drawables_no_project">Open a project first</string>
+    <string name="drawables_link_failed">Some drawables could not be drawn: %1$s</string>
+    <string name="drawables_not_editable">Pictures cannot be edited here</string>
+    <string name="drawable_elements">Elements</string>
+    <string name="drawable_attributes">Attributes</string>
+    <string name="drawable_add_element">Add element</string>
+    <string name="drawable_move_up">Move up</string>
+    <string name="drawable_move_down">Move down</string>
+    <string name="drawable_color">Color</string>
+    <string name="drawable_state_default">default</string>
+    <string name="drawable_state_pressed">pressed</string>
+    <string name="drawable_state_focused">focused</string>
+    <string name="drawable_state_selected">selected</string>
+    <string name="drawable_state_checked">checked</string>
+    <string name="drawable_state_disabled">disabled</string>
+</resources>
