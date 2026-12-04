@@ -94,6 +94,11 @@ final class PreviewRenderer {
     return AssetManager.class.getDeclaredConstructor().newInstance();
   }
 
+  /** {@code addAssetPath} is hidden in the newest SDKs; it is still there at run time. */
+  private static int addAssetPath(AssetManager assets, String path) throws ReflectiveOperationException {
+    return (Integer) AssetManager.class.getMethod("addAssetPath", String.class).invoke(assets, path);
+  }
+
   /** A context whose theme is only the project's, never a copy of the IDE's. */
   private static final class PreviewContext extends ContextThemeWrapper {
     private final Resources resources;
@@ -163,8 +168,8 @@ final class PreviewRenderer {
             | (night ? Configuration.UI_MODE_NIGHT_YES : Configuration.UI_MODE_NIGHT_NO);
 
     AssetManager assets = newAssetManager();
-    int baseCookie = assets.addAssetPath(baseApk);
-    int overlayCookie = assets.addAssetPath(overlayApk);
+    int baseCookie = addAssetPath(assets, baseApk);
+    int overlayCookie = addAssetPath(assets, overlayApk);
     if (baseCookie == 0 || overlayCookie == 0) {
       throw new IOException("the built app or the overlay cannot be opened");
     }
