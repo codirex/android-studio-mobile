@@ -114,6 +114,7 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
   private TextView modeToggle;
   private boolean previewNight;
   private String previewTheme;
+  private float previewRatio = 1.9f;
   private final Runnable previewTask = this::requestPreview;
 
   private int surface;
@@ -293,6 +294,19 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
     themeParams.setMarginEnd(dp(6));
     bar.addView(themeToggle, themeParams);
 
+    TextView screenToggle = new TextView(context);
+    screenToggle.setTextSize(12);
+    screenToggle.setTypeface(Typeface.DEFAULT_BOLD);
+    screenToggle.setTextColor(onSurface);
+    screenToggle.setGravity(Gravity.CENTER);
+    screenToggle.setPadding(dp(10), 0, dp(10), 0);
+    screenToggle.setBackground(rounded(field, 14, true));
+    screenToggle.setText(R.string.designer_screen);
+    screenToggle.setOnClickListener(v -> chooseScreen());
+    LinearLayout.LayoutParams screenParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(28));
+    screenParams.setMarginEnd(dp(6));
+    bar.addView(screenToggle, screenParams);
+
     undoButton = iconButton(context, R.drawable.ic_designer_undo, R.string.designer_undo);
     undoButton.setOnClickListener(v -> undo());
     redoButton = iconButton(context, R.drawable.ic_designer_redo, R.string.designer_redo);
@@ -303,6 +317,27 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
     bar.addView(redoButton, new LinearLayout.LayoutParams(dp(44), dp(44)));
     bar.addView(deleteButton, new LinearLayout.LayoutParams(dp(44), dp(44)));
     return bar;
+  }
+
+  /** Lets the person pick the shape of the screen the preview is drawn on. */
+  private void chooseScreen() {
+    final float[] ratios = {2.17f, 1.9f, 1.78f, 1.6f, 1.33f};
+    final String[] items = {
+      getString(R.string.designer_screen_tall),
+      getString(R.string.designer_screen_phone),
+      getString(R.string.designer_screen_classic),
+      getString(R.string.designer_screen_small_tablet),
+      getString(R.string.designer_screen_tablet)
+    };
+    new AlertDialog.Builder(requireContext())
+        .setTitle(R.string.designer_screen)
+        .setItems(
+            items,
+            (d, which) -> {
+              previewRatio = ratios[which];
+              requestPreview();
+            })
+        .show();
   }
 
   /** Lets the person pick one of the themes the project's values files declare, or the manifest's. */
@@ -387,7 +422,7 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
         file,
         snapshot,
         widthDp,
-        Math.round(widthDp * 1.9f),
+        Math.round(widthDp * previewRatio),
         previewTheme,
         previewNight,
         result -> {

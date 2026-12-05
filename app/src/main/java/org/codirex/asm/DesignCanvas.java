@@ -333,7 +333,12 @@ final class DesignCanvas extends View {
     canvas.save();
     canvas.scale(density, density);
     if (render != null) {
-      canvas.drawBitmap(render, null, new RectF(PAD, PAD, PAD + render.getWidth() / density, PAD + render.getHeight() / density), null);
+      RectF screen = new RectF(PAD, PAD, PAD + render.getWidth() / density, PAD + render.getHeight() / density);
+      canvas.drawBitmap(render, null, screen, null);
+      stroke.setStyle(Paint.Style.STROKE);
+      stroke.setStrokeWidth(2);
+      stroke.setColor(0xFF6B7280);
+      canvas.drawRoundRect(screen, 12, 12, stroke);
       drawSelection(canvas);
     } else {
       draw(canvas, root, 0);
