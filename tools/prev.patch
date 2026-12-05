@@ -1,0 +1,33 @@
+diff --git a/domain/layoutdesigner/src/main/java/org/codirex/asm/domain/layoutdesigner/OverlayReferences.java b/domain/layoutdesigner/src/main/java/org/codirex/asm/domain/layoutdesigner/OverlayReferences.java
+index ba08f74..f97e35f 100644
+--- a/domain/layoutdesigner/src/main/java/org/codirex/asm/domain/layoutdesigner/OverlayReferences.java
++++ b/domain/layoutdesigner/src/main/java/org/codirex/asm/domain/layoutdesigner/OverlayReferences.java
+@@ -47,7 +47,9 @@ public final class OverlayReferences {
+       last = m.end();
+     }
+     out.append(xml, last, xml.length());
+-    return qualifyThemeAttributes(out.toString(), appPackage);
++    // The attributes of libraries ({@code app:}) belong to the built app, and are not all public.
++    return qualifyThemeAttributes(out.toString(), appPackage)
++        .replace("http://schemas.android.com/apk/res-auto", "http://schemas.android.com/apk/prv/res/" + appPackage);
+   }
+ 
+   private static String qualifyThemeAttributes(String xml, String appPackage) {
+diff --git a/domain/layoutdesigner/src/test/java/org/codirex/asm/domain/layoutdesigner/OverlayReferencesTest.java b/domain/layoutdesigner/src/test/java/org/codirex/asm/domain/layoutdesigner/OverlayReferencesTest.java
+index 6549305..21c1a8e 100644
+--- a/domain/layoutdesigner/src/test/java/org/codirex/asm/domain/layoutdesigner/OverlayReferencesTest.java
++++ b/domain/layoutdesigner/src/test/java/org/codirex/asm/domain/layoutdesigner/OverlayReferencesTest.java
+@@ -37,6 +37,13 @@ public class OverlayReferencesTest {
+     assertTrue(out, out.contains("\"?*com.example:attr/colorSurface\""));
+   }
+ 
++  @Test
++  public void libraryAttributesPointToTheApp() {
++    String out = OverlayReferences.qualify(
++        "<A xmlns:app=\"http://schemas.android.com/apk/res-auto\" app:cardElevation=\"2dp\"/>", "com.example");
++    assertTrue(out, out.contains("xmlns:app=\"http://schemas.android.com/apk/prv/res/com.example\""));
++  }
++
+   @Test
+   public void xmlDeclarationIsUntouched() {
+     String out = OverlayReferences.qualify("<?xml version=\"1.0\" encoding=\"utf-8\"?><A/>", "com.example");
