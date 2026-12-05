@@ -47,7 +47,9 @@ public final class OverlayReferences {
       last = m.end();
     }
     out.append(xml, last, xml.length());
-    return qualifyThemeAttributes(out.toString(), appPackage);
+    // The attributes of libraries ({@code app:}) belong to the built app, and are not all public.
+    return qualifyThemeAttributes(out.toString(), appPackage)
+        .replace("http://schemas.android.com/apk/res-auto", "http://schemas.android.com/apk/prv/res/" + appPackage);
   }
 
   private static String qualifyThemeAttributes(String xml, String appPackage) {

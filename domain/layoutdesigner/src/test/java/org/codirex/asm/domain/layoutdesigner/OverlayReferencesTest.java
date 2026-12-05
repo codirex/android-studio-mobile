@@ -38,6 +38,13 @@ public class OverlayReferencesTest {
   }
 
   @Test
+  public void libraryAttributesPointToTheApp() {
+    String out = OverlayReferences.qualify(
+        "<A xmlns:app=\"http://schemas.android.com/apk/res-auto\" app:cardElevation=\"2dp\"/>", "com.example");
+    assertTrue(out, out.contains("xmlns:app=\"http://schemas.android.com/apk/prv/res/com.example\""));
+  }
+
+  @Test
   public void xmlDeclarationIsUntouched() {
     String out = OverlayReferences.qualify("<?xml version=\"1.0\" encoding=\"utf-8\"?><A/>", "com.example");
     assertTrue(out, out.startsWith("<?xml version"));
