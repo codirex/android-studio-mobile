@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="designer_screen">Screen</string>
+    <string name="designer_screen_tall">Tall phone (19.5:9)</string>
+    <string name="designer_screen_phone">Phone (19:10)</string>
+    <string name="designer_screen_classic">Classic phone (16:9)</string>
+    <string name="designer_screen_small_tablet">Small tablet (16:10)</string>
+    <string name="designer_screen_tablet">Tablet (4:3)</string>
+</resources>

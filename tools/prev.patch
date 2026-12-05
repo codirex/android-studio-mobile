@@ -1,0 +1,87 @@
+diff --git a/app/src/main/java/org/codirex/asm/DesignCanvas.java b/app/src/main/java/org/codirex/asm/DesignCanvas.java
+index 4cd8407..eedbaa2 100644
+--- a/app/src/main/java/org/codirex/asm/DesignCanvas.java
++++ b/app/src/main/java/org/codirex/asm/DesignCanvas.java
+@@ -333,7 +333,12 @@ final class DesignCanvas extends View {
+     canvas.save();
+     canvas.scale(density, density);
+     if (render != null) {
+-      canvas.drawBitmap(render, null, new RectF(PAD, PAD, PAD + render.getWidth() / density, PAD + render.getHeight() / density), null);
++      RectF screen = new RectF(PAD, PAD, PAD + render.getWidth() / density, PAD + render.getHeight() / density);
++      canvas.drawBitmap(render, null, screen, null);
++      stroke.setStyle(Paint.Style.STROKE);
++      stroke.setStrokeWidth(2);
++      stroke.setColor(0xFF6B7280);
++      canvas.drawRoundRect(screen, 12, 12, stroke);
+       drawSelection(canvas);
+     } else {
+       draw(canvas, root, 0);
+diff --git a/app/src/main/java/org/codirex/asm/DesignerFragment.java b/app/src/main/java/org/codirex/asm/DesignerFragment.java
+index 086aedd..a0db0d9 100644
+--- a/app/src/main/java/org/codirex/asm/DesignerFragment.java
++++ b/app/src/main/java/org/codirex/asm/DesignerFragment.java
+@@ -114,6 +114,7 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
+   private TextView modeToggle;
+   private boolean previewNight;
+   private String previewTheme;
++  private float previewRatio = 1.9f;
+   private final Runnable previewTask = this::requestPreview;
+ 
+   private int surface;
+@@ -293,6 +294,19 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
+     themeParams.setMarginEnd(dp(6));
+     bar.addView(themeToggle, themeParams);
+ 
++    TextView screenToggle = new TextView(context);
++    screenToggle.setTextSize(12);
++    screenToggle.setTypeface(Typeface.DEFAULT_BOLD);
++    screenToggle.setTextColor(onSurface);
++    screenToggle.setGravity(Gravity.CENTER);
++    screenToggle.setPadding(dp(10), 0, dp(10), 0);
++    screenToggle.setBackground(rounded(field, 14, true));
++    screenToggle.setText(R.string.designer_screen);
++    screenToggle.setOnClickListener(v -> chooseScreen());
++    LinearLayout.LayoutParams screenParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(28));
++    screenParams.setMarginEnd(dp(6));
++    bar.addView(screenToggle, screenParams);
++
+     undoButton = iconButton(context, R.drawable.ic_designer_undo, R.string.designer_undo);
+     undoButton.setOnClickListener(v -> undo());
+     redoButton = iconButton(context, R.drawable.ic_designer_redo, R.string.designer_redo);
+@@ -305,6 +319,27 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
+     return bar;
+   }
+ 
++  /** Lets the person pick the shape of the screen the preview is drawn on. */
++  private void chooseScreen() {
++    final float[] ratios = {2.17f, 1.9f, 1.78f, 1.6f, 1.33f};
++    final String[] items = {
++      getString(R.string.designer_screen_tall),
++      getString(R.string.designer_screen_phone),
++      getString(R.string.designer_screen_classic),
++      getString(R.string.designer_screen_small_tablet),
++      getString(R.string.designer_screen_tablet)
++    };
++    new AlertDialog.Builder(requireContext())
++        .setTitle(R.string.designer_screen)
++        .setItems(
++            items,
++            (d, which) -> {
++              previewRatio = ratios[which];
++              requestPreview();
++            })
++        .show();
++  }
++
+   /** Lets the person pick one of the themes the project's values files declare, or the manifest's. */
+   private void chooseTheme() {
+     File project = ((Host) requireActivity()).designerProjectDirectory();
+@@ -387,7 +422,7 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
+         file,
+         snapshot,
+         widthDp,
+-        Math.round(widthDp * 1.9f),
++        Math.round(widthDp * previewRatio),
+         previewTheme,
+         previewNight,
+         result -> {

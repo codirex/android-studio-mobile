@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="designer_screen">الشاشة</string>
+    <string name="designer_screen_tall">هاتف طويل (19.5:9)</string>
+    <string name="designer_screen_phone">هاتف (19:10)</string>
+    <string name="designer_screen_classic">هاتف كلاسيكي (16:9)</string>
+    <string name="designer_screen_small_tablet">تابلت صغير (16:10)</string>
+    <string name="designer_screen_tablet">تابلت (4:3)</string>
+</resources>
