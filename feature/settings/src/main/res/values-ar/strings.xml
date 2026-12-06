@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">الإعدادات</string>
+
+    <string name="settings_group_general">عام</string>
+    <string name="settings_group_development">التطوير</string>
+    <string name="settings_group_about">حول</string>
+
+    <string name="settings_appearance">المظهر</string>
+    <string name="settings_appearance_summary">السمة واللغة</string>
+    <string name="settings_editor">المحرر</string>
+    <string name="settings_editor_summary">حجم الخط والمسافات والتفاف الأسطر وأرقام الأسطر</string>
+    <string name="settings_terminal">الطرفية</string>
+    <string name="settings_terminal_summary">حجم الخط ومتغيرات البيئة</string>
+    <string name="settings_build">البناء والأدوات</string>
+    <string name="settings_build_summary">مزامنة Gradle وJDK وAndroid SDK</string>
+    <string name="settings_projects">المشاريع</string>
+    <string name="settings_projects_summary">التصدير والنسخ الاحتياطي والقوالب</string>
+    <string name="settings_about">حول Android Studio Mobile</string>
+    <string name="settings_about_summary">الإصدار والترخيص والمصدر</string>
+
+    <string name="settings_theme">السمة</string>
+    <string name="settings_theme_system">حسب النظام</string>
+    <string name="settings_theme_light">فاتحة</string>
+    <string name="settings_theme_dark">داكنة</string>
+    <string name="settings_language">اللغة</string>
+    <string name="settings_language_system">حسب النظام</string>
+
+    <string name="settings_editor_text">النص</string>
+    <string name="settings_editor_text_size">حجم الخط (sp)</string>
+    <string name="settings_editor_tab_width">عرض التبويب (Tab)</string>
+    <string name="settings_editor_display">العرض</string>
+    <string name="settings_editor_word_wrap">التفاف الأسطر</string>
+    <string name="settings_editor_word_wrap_summary">كسر الأسطر الطويلة بدل التمرير أفقيًا</string>
+    <string name="settings_editor_line_numbers">أرقام الأسطر</string>
+
+    <string name="settings_terminal_text_size">حجم الخط (sp)</string>
+    <string name="settings_terminal_text_size_summary">يمكنك التكبير بإصبعين داخل الطرفية أيضًا. يسري على الطرفيات التي تُفتح بعد ذلك.</string>
+    <string name="settings_terminal_environment">متغيرات البيئة</string>
+    <string name="settings_terminal_environment_summary">متغيرات تبدأ بها كل جلسة طرفية جديدة</string>
+
+    <string name="settings_build_sync">مزامنة Gradle</string>
+    <string name="settings_build_sync_on_open">المزامنة عند فتح مشروع</string>
+    <string name="settings_build_sync_on_open_summary">تقرأ ملفات Gradle ليعرف إكمال الكود مكتباتك. أوقفها لتزامن من لوحة الأوامر فقط.</string>
+    <string name="settings_build_tools">الأدوات</string>
+    <string name="settings_build_toolchain">JDK وGradle وaapt2</string>
+    <string name="settings_build_toolchain_summary">تثبيت أدوات بناء الطرفية وفحصها</string>
+    <string name="settings_build_sdk">Android SDK</string>
+    <string name="settings_build_sdk_summary">المنصات وأدوات البناء والتراخيص</string>
+
+    <string name="settings_projects_backup">النسخ الاحتياطي</string>
+    <string name="settings_projects_export_build">تضمين ناتج البناء عند التصدير</string>
+    <string name="settings_projects_export_build_summary">يضيف مجلدي build و‎.gradle إلى ملف zip. إيقافه يُبقي الأرشيف صغيرًا.</string>
+    <string name="settings_projects_location">مجلد المشاريع</string>
+    <string name="settings_projects_location_summary">المشاريع محفوظة في التخزين الخاص بالتطبيق. اضغط مطولًا على مشروع واختر تصدير لنسخه أو نقله.</string>
+    <string name="settings_projects_creation">المشاريع الجديدة</string>
+    <string name="settings_projects_templates">القوالب</string>
+    <string name="settings_projects_templates_summary">إنشاء قوالب المشاريع وتعديلها وحذفها</string>
+
+    <string name="settings_about_version">الإصدار</string>
+    <string name="settings_about_unknown">غير معروف</string>
+    <string name="settings_about_license">الترخيص</string>
+    <string name="settings_about_license_summary">Apache License 2.0</string>
+    <string name="settings_about_source">الكود المصدري</string>
+    <string name="settings_about_source_summary">github.com/codirex/android-studio-mobile</string>
+</resources>

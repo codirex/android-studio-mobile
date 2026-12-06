@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Settings</string>
+
+    <string name="settings_group_general">General</string>
+    <string name="settings_group_development">Development</string>
+    <string name="settings_group_about">About</string>
+
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_appearance_summary">Theme and language</string>
+    <string name="settings_editor">Editor</string>
+    <string name="settings_editor_summary">Text size, tabs, word wrap, line numbers</string>
+    <string name="settings_terminal">Terminal</string>
+    <string name="settings_terminal_summary">Text size and environment variables</string>
+    <string name="settings_build">Build and tools</string>
+    <string name="settings_build_summary">Gradle sync, JDK, Android SDK</string>
+    <string name="settings_projects">Projects</string>
+    <string name="settings_projects_summary">Export, backup and templates</string>
+    <string name="settings_about">About Android Studio Mobile</string>
+    <string name="settings_about_summary">Version, licence and source</string>
+
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">System default</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_system">System default</string>
+
+    <string name="settings_editor_text">Text</string>
+    <string name="settings_editor_text_size">Text size (sp)</string>
+    <string name="settings_editor_tab_width">Tab width</string>
+    <string name="settings_editor_display">Display</string>
+    <string name="settings_editor_word_wrap">Word wrap</string>
+    <string name="settings_editor_word_wrap_summary">Break long lines instead of scrolling sideways</string>
+    <string name="settings_editor_line_numbers">Line numbers</string>
+
+    <string name="settings_terminal_text_size">Text size (sp)</string>
+    <string name="settings_terminal_text_size_summary">Pinch inside the terminal to change it too. Applies to terminals opened after this.</string>
+    <string name="settings_terminal_environment">Environment variables</string>
+    <string name="settings_terminal_environment_summary">Variables that every new terminal session starts with</string>
+
+    <string name="settings_build_sync">Gradle sync</string>
+    <string name="settings_build_sync_on_open">Sync when a project opens</string>
+    <string name="settings_build_sync_on_open_summary">Reads the Gradle files so code completion knows your libraries. Turn it off to sync only from the command palette.</string>
+    <string name="settings_build_tools">Tools</string>
+    <string name="settings_build_toolchain">JDK, Gradle and aapt2</string>
+    <string name="settings_build_toolchain_summary">Install and check the build tools of the terminal</string>
+    <string name="settings_build_sdk">Android SDK</string>
+    <string name="settings_build_sdk_summary">Platforms, build tools and licences</string>
+
+    <string name="settings_projects_backup">Backup</string>
+    <string name="settings_projects_export_build">Include build output when exporting</string>
+    <string name="settings_projects_export_build_summary">Adds the build and .gradle folders to the zip. Off keeps archives small.</string>
+    <string name="settings_projects_location">Projects folder</string>
+    <string name="settings_projects_location_summary">Projects live in the app\'s private storage. Long-press a project and choose Export to back it up or move it.</string>
+    <string name="settings_projects_creation">New projects</string>
+    <string name="settings_projects_templates">Templates</string>
+    <string name="settings_projects_templates_summary">Create, edit and delete project templates</string>
+
+    <string name="settings_about_version">Version</string>
+    <string name="settings_about_unknown">Unknown</string>
+    <string name="settings_about_license">Licence</string>
+    <string name="settings_about_license_summary">Apache License 2.0</string>
+    <string name="settings_about_source">Source code</string>
+    <string name="settings_about_source_summary">github.com/codirex/android-studio-mobile</string>
+
+    <string-array name="settings_theme_entries">
+        <item>@string/settings_theme_system</item>
+        <item>@string/settings_theme_light</item>
+        <item>@string/settings_theme_dark</item>
+    </string-array>
+    <string-array name="settings_theme_values" translatable="false">
+        <item>system</item>
+        <item>light</item>
+        <item>dark</item>
+    </string-array>
+    <string-array name="settings_language_entries">
+        <item>@string/settings_language_system</item>
+        <item>English</item>
+        <item>العربية</item>
+    </string-array>
+    <string-array name="settings_language_values" translatable="false">
+        <item>system</item>
+        <item>en</item>
+        <item>ar</item>
+    </string-array>
+    <string-array name="settings_tab_entries" translatable="false">
+        <item>2</item>
+        <item>4</item>
+        <item>8</item>
+    </string-array>
+    <string-array name="settings_tab_values" translatable="false">
+        <item>2</item>
+        <item>4</item>
+        <item>8</item>
+    </string-array>
+</resources>

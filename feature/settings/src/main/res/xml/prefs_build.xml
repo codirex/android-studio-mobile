@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory
+        app:iconSpaceReserved="false"
+        app:title="@string/settings_build_sync">
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="false"
+            app:key="build_sync_on_open"
+            app:summary="@string/settings_build_sync_on_open_summary"
+            app:title="@string/settings_build_sync_on_open" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:iconSpaceReserved="false"
+        app:title="@string/settings_build_tools">
+        <Preference
+            app:iconSpaceReserved="false"
+            app:key="build_toolchain"
+            app:persistent="false"
+            app:summary="@string/settings_build_toolchain_summary"
+            app:title="@string/settings_build_toolchain" />
+        <Preference
+            app:iconSpaceReserved="false"
+            app:key="build_sdk"
+            app:persistent="false"
+            app:summary="@string/settings_build_sdk_summary"
+            app:title="@string/settings_build_sdk" />
+    </PreferenceCategory>
+
+</PreferenceScreen>

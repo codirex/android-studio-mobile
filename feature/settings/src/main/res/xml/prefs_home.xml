@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory
+        app:iconSpaceReserved="false"
+        app:title="@string/settings_group_general">
+        <Preference
+            app:iconSpaceReserved="false"
+            app:key="home_appearance"
+            app:summary="@string/settings_appearance_summary"
+            app:title="@string/settings_appearance" />
+        <Preference
+            app:iconSpaceReserved="false"
+            app:key="home_editor"
+            app:summary="@string/settings_editor_summary"
+            app:title="@string/settings_editor" />
+        <Preference
+            app:iconSpaceReserved="false"
+            app:key="home_terminal"
+            app:summary="@string/settings_terminal_summary"
+            app:title="@string/settings_terminal" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:iconSpaceReserved="false"
+        app:title="@string/settings_group_development">
+        <Preference
+            app:iconSpaceReserved="false"
+            app:key="home_build"
+            app:summary="@string/settings_build_summary"
+            app:title="@string/settings_build" />
+        <Preference
+            app:iconSpaceReserved="false"
+            app:key="home_projects"
+            app:summary="@string/settings_projects_summary"
+            app:title="@string/settings_projects" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:iconSpaceReserved="false"
+        app:title="@string/settings_group_about">
+        <Preference
+            app:iconSpaceReserved="false"
+            app:key="home_about"
+            app:summary="@string/settings_about_summary"
+            app:title="@string/settings_about" />
+    </PreferenceCategory>
+
+</PreferenceScreen>

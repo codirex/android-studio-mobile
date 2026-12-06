@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <Preference
+        app:iconSpaceReserved="false"
+        app:key="about_version"
+        app:selectable="false"
+        app:title="@string/settings_about_version" />
+    <Preference
+        app:iconSpaceReserved="false"
+        app:key="about_license"
+        app:selectable="false"
+        app:summary="@string/settings_about_license_summary"
+        app:title="@string/settings_about_license" />
+    <Preference
+        app:iconSpaceReserved="false"
+        app:key="about_source"
+        app:persistent="false"
+        app:summary="@string/settings_about_source_summary"
+        app:title="@string/settings_about_source" />
+
+</PreferenceScreen>

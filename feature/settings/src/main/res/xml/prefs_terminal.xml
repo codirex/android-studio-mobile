@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <SeekBarPreference
+        android:max="32"
+        app:defaultValue="14"
+        app:iconSpaceReserved="false"
+        app:key="terminal_text_size"
+        app:min="8"
+        app:showSeekBarValue="true"
+        app:summary="@string/settings_terminal_text_size_summary"
+        app:title="@string/settings_terminal_text_size" />
+
+    <Preference
+        app:iconSpaceReserved="false"
+        app:key="terminal_environment"
+        app:persistent="false"
+        app:summary="@string/settings_terminal_environment_summary"
+        app:title="@string/settings_terminal_environment" />
+
+</PreferenceScreen>
