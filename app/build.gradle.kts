@@ -50,6 +50,7 @@ dependencies {
     implementation(project(":feature:environment"))
     implementation(project(":feature:toolchain"))
     implementation(project(":feature:sdk"))
+    implementation(project(":feature:settings"))
 
     implementation(libs.hilt.android)
     annotationProcessor(libs.hilt.compiler)

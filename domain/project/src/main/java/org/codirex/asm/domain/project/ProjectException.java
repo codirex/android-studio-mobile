@@ -13,6 +13,8 @@ public final class ProjectException extends Exception {
     NOT_FOUND,
     /** The project's metadata is missing fields, unreadable or from a newer version. */
     INVALID_METADATA,
+    /** The archive to import is not a zip file, is unsafe, or is too big. */
+    INVALID_ARCHIVE,
     /** The storage failed: disk full, permissions, I/O error. */
     STORAGE
   }

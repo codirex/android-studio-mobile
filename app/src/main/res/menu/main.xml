@@ -20,6 +20,11 @@
         app:showAsAction="always" />
 
     <item
+        android:id="@+id/action_settings"
+        android:title="@string/action_settings"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_templates"
         android:title="@string/action_templates"
         android:visible="false"

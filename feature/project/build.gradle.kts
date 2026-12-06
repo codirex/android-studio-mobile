@@ -15,6 +15,7 @@ dependencies {
     api(project(":domain:template"))
 
     implementation(project(":core:concurrency"))
+    implementation(project(":core:preferences"))
     implementation(project(":core:ui"))
 
     implementation(libs.hilt.android)

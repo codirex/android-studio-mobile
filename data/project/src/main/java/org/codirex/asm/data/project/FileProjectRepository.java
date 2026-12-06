@@ -145,7 +145,7 @@ final class FileProjectRepository implements ProjectRepository {
     }
   }
 
-  private static String serialize(Project project) throws IOException {
+  static String serialize(Project project) throws IOException {
     Properties properties = new Properties();
     properties.setProperty("format", FORMAT);
     properties.setProperty("package", project.packageName().value());

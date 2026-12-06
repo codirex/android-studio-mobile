@@ -37,6 +37,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.codirex.asm.core.preferences.AsmSettings;
 import org.codirex.asm.domain.editor.SourceLanguage;
 import org.codirex.asm.domain.lsp.Diagnostic;
 import org.codirex.asm.domain.lsp.DocumentSymbol;
@@ -277,6 +278,7 @@ public final class EditorFragment extends Fragment {
     if (mono != null) {
       binding.editor.setTypefaceText(mono);
     }
+    applyEditorSettings();
 
     binding.showFiles.setOnClickListener(
         v -> ((EditorNavigator) requireActivity()).showFileTree());
@@ -1461,12 +1463,25 @@ public final class EditorFragment extends Fragment {
     startSync(true);
   }
 
+  /** Applies the editor settings the person chose (ADR-0042); read each time the screen opens. */
+  private void applyEditorSettings() {
+    android.content.Context context = requireContext();
+    int size = AsmSettings.editorTextSize(context);
+    if (size > 0) {
+      binding.editor.setTextSize(size);
+    }
+    binding.editor.setTabWidth(AsmSettings.editorTabWidth(context));
+    binding.editor.setWordwrap(AsmSettings.editorWordWrap(context));
+    binding.editor.setLineNumberEnabled(AsmSettings.editorLineNumbers(context));
+  }
+
   /** Syncs the project's Gradle files for the Java server (ADR-0037), if forced or due. */
   private void startSync(boolean force) {
     if (binding == null || projectDirectory == null) {
       return;
     }
-    if (!force && !GradleSync.needed(projectDirectory)) {
+    // The automatic sync on open can be turned off; "Sync now" and the palette command still work.
+    if (!force && !(AsmSettings.syncOnOpen(requireContext()) && GradleSync.needed(projectDirectory))) {
       return;
     }
     if (!GradleSync.isRunning(projectDirectory)) {

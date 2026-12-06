@@ -18,6 +18,7 @@ dependencies {
     implementation(project(":domain:gradleassist"))
 
     implementation(project(":core:concurrency"))
+    implementation(project(":core:preferences"))
     implementation(project(":core:ui"))
     // The terminal service runs the language server (ADR-0031, ADR-0025).
     implementation(project(":terminal:view"))

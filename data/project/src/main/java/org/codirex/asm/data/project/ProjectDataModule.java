@@ -12,6 +12,7 @@ import org.codirex.asm.domain.editor.ProjectDocuments;
 import org.codirex.asm.domain.editor.WorkspaceStore;
 import org.codirex.asm.domain.filetree.ProjectFiles;
 import org.codirex.asm.domain.project.ProjectRepository;
+import org.codirex.asm.domain.project.ProjectTransfer;
 import org.codirex.asm.domain.template.ProjectScaffold;
 
 /** Hilt wiring for {@code data:project}. Installed automatically in the application graph. */
@@ -21,6 +22,9 @@ abstract class ProjectDataModule {
 
   @Binds
   abstract ProjectRepository bindProjectRepository(FileProjectRepository impl);
+
+  @Binds
+  abstract ProjectTransfer bindProjectTransfer(FileProjectTransfer impl);
 
   @Binds
   abstract ProjectFiles bindProjectFiles(FileProjectFiles impl);

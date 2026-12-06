@@ -29,6 +29,8 @@ import org.codirex.asm.feature.project.ProjectNavigator;
 import org.codirex.asm.feature.project.TemplateEditFragment;
 import org.codirex.asm.feature.project.TemplateListFragment;
 import org.codirex.asm.feature.sdk.SdkFragment;
+import org.codirex.asm.feature.settings.SettingsHomeFragment;
+import org.codirex.asm.feature.settings.SettingsNavigator;
 import org.codirex.asm.feature.terminal.TerminalFragment;
 import org.codirex.asm.feature.environment.EnvironmentFragment;
 import org.codirex.asm.feature.toolchain.ToolchainFragment;
@@ -44,6 +46,7 @@ public final class MainActivity extends AppCompatActivity
         FileTreeNavigator,
         EditorNavigator,
         ToolchainNavigator,
+        SettingsNavigator,
         BuildNavigator,
         ProblemsFragment.Host,
         SearchFragment.Host,
@@ -173,6 +176,10 @@ public final class MainActivity extends AppCompatActivity
       showEnvironment();
       return true;
     }
+    if (item.getItemId() == R.id.action_settings) {
+      showSettings();
+      return true;
+    }
     return super.onOptionsItemSelected(item);
   }
 
@@ -234,7 +241,17 @@ public final class MainActivity extends AppCompatActivity
     getSupportFragmentManager().popBackStack();
   }
 
-  private void showEnvironment() {
+  /** The settings: a list of groups, each of which opens its own page (ADR-0042). */
+  private void showSettings() {
+    getSupportFragmentManager()
+        .beginTransaction()
+        .replace(R.id.container, new SettingsHomeFragment())
+        .addToBackStack(null)
+        .commit();
+  }
+
+  @Override
+  public void showEnvironment() {
     getSupportFragmentManager()
         .beginTransaction()
         .replace(R.id.container, new EnvironmentFragment())
@@ -242,7 +259,8 @@ public final class MainActivity extends AppCompatActivity
         .commit();
   }
 
-  private void showSdk() {
+  @Override
+  public void showSdk() {
     getSupportFragmentManager()
         .beginTransaction()
         .replace(R.id.container, new SdkFragment())
@@ -250,7 +268,8 @@ public final class MainActivity extends AppCompatActivity
         .commit();
   }
 
-  private void showToolchain() {
+  @Override
+  public void showToolchain() {
     getSupportFragmentManager()
         .beginTransaction()
         .replace(R.id.container, new ToolchainFragment())
@@ -800,6 +819,9 @@ public final class MainActivity extends AppCompatActivity
             "",
             R.drawable.ic_dock_terminal,
             this::showEnvironment));
+    items.add(
+        new PaletteItem(
+            getString(R.string.palette_settings), "", R.drawable.ic_dock_build, this::showSettings));
     return items;
   }
 

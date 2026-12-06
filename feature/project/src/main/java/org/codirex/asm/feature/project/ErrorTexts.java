@@ -53,6 +53,8 @@ final class ErrorTexts {
         return R.string.error_not_found;
       case INVALID_METADATA:
         return R.string.error_invalid_metadata;
+      case INVALID_ARCHIVE:
+        return R.string.error_invalid_archive;
       case STORAGE:
       default:
         return R.string.error_storage;
