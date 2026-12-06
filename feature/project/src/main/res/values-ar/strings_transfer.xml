@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="project_import">استيراد مشروع…</string>
+    <string name="project_import_done">تم استيراد «%1$s»</string>
+    <string name="project_actions_export">تصدير كملف zip…</string>
+    <string name="project_actions_delete">حذف…</string>
+    <string name="project_export_done">تم تصدير «%1$s»</string>
+    <string name="error_invalid_archive">هذا الملف ليس أرشيف مشروع صالحًا.</string>
+</resources>
