@@ -9,10 +9,10 @@ android {
 dependencies {
     // The screens store what AsmSettings names; the host app reads some of it at start-up.
     api(project(":core:preferences"))
+    // The pages extend PreferenceFragmentCompat, so the app needs it on its compile classpath.
+    api(libs.androidx.preference)
 
     implementation(project(":core:ui"))
-
-    implementation(libs.androidx.preference)
 
     testImplementation(libs.junit4)
 }
