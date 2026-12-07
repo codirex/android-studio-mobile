@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory
+        app:iconSpaceReserved="false"
+        app:title="@string/settings_native_language">
+        <ListPreference
+            app:defaultValue="c17"
+            app:entries="@array/settings_c_std_entries"
+            app:entryValues="@array/settings_c_std_values"
+            app:iconSpaceReserved="false"
+            app:key="native_c_std"
+            app:title="@string/settings_native_c_std"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            app:defaultValue="c++17"
+            app:entries="@array/settings_cpp_std_entries"
+            app:entryValues="@array/settings_cpp_std_values"
+            app:iconSpaceReserved="false"
+            app:key="native_cpp_std"
+            app:title="@string/settings_native_cpp_std"
+            app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:iconSpaceReserved="false"
+        app:title="@string/settings_native_tools">
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="false"
+            app:key="native_clangd"
+            app:summary="@string/settings_native_clangd_summary"
+            app:title="@string/settings_native_clangd" />
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="false"
+            app:key="native_clang_tidy"
+            app:summary="@string/settings_native_tidy_summary"
+            app:title="@string/settings_native_tidy" />
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="false"
+            app:key="native_clang_format"
+            app:summary="@string/settings_native_format_summary"
+            app:title="@string/settings_native_format" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:iconSpaceReserved="false"
+        app:title="@string/settings_native_build">
+        <ListPreference
+            app:defaultValue="Debug"
+            app:entries="@array/settings_cmake_entries"
+            app:entryValues="@array/settings_cmake_values"
+            app:iconSpaceReserved="false"
+            app:key="native_cmake_type"
+            app:title="@string/settings_native_cmake_type"
+            app:useSimpleSummaryProvider="true" />
+        <MultiSelectListPreference
+            app:defaultValue="@array/settings_abi_default"
+            app:entries="@array/settings_abi_entries"
+            app:entryValues="@array/settings_abi_entries"
+            app:iconSpaceReserved="false"
+            app:key="native_abis"
+            app:summary="@string/settings_native_abis_summary"
+            app:title="@string/settings_native_abis" />
+    </PreferenceCategory>
+
+</PreferenceScreen>

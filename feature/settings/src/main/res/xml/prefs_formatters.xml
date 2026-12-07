@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory
+        app:iconSpaceReserved="false"
+        app:title="@string/settings_fmt_general">
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="false"
+            app:key="format_on_save"
+            app:summary="@string/settings_fmt_on_save_summary"
+            app:title="@string/settings_fmt_on_save" />
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="false"
+            app:key="format_final_newline"
+            app:title="@string/settings_fmt_final_newline" />
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="false"
+            app:key="format_trim_trailing"
+            app:title="@string/settings_fmt_trim" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:iconSpaceReserved="false"
+        app:title="@string/settings_fmt_java">
+        <ListPreference
+            app:defaultValue="google-java-format"
+            app:entries="@array/settings_fmt_java_engine_entries"
+            app:entryValues="@array/settings_fmt_java_engine_values"
+            app:iconSpaceReserved="false"
+            app:key="format_java_engine"
+            app:title="@string/settings_fmt_engine"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            app:defaultValue="google"
+            app:entries="@array/settings_fmt_java_style_entries"
+            app:entryValues="@array/settings_fmt_java_style_values"
+            app:iconSpaceReserved="false"
+            app:key="format_java_style"
+            app:title="@string/settings_fmt_style"
+            app:useSimpleSummaryProvider="true" />
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="false"
+            app:key="format_java_imports"
+            app:summary="@string/settings_fmt_imports_summary"
+            app:title="@string/settings_fmt_imports" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:iconSpaceReserved="false"
+        app:title="@string/settings_fmt_kotlin">
+        <ListPreference
+            app:defaultValue="ktfmt"
+            app:entries="@array/settings_fmt_kotlin_engine_entries"
+            app:entryValues="@array/settings_fmt_kotlin_engine_values"
+            app:iconSpaceReserved="false"
+            app:key="format_kotlin_engine"
+            app:title="@string/settings_fmt_engine"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            app:defaultValue="kotlinlang"
+            app:entries="@array/settings_fmt_kotlin_style_entries"
+            app:entryValues="@array/settings_fmt_kotlin_style_values"
+            app:iconSpaceReserved="false"
+            app:key="format_kotlin_style"
+            app:title="@string/settings_fmt_style"
+            app:useSimpleSummaryProvider="true" />
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="false"
+            app:key="format_kotlin_imports"
+            app:summary="@string/settings_fmt_imports_summary"
+            app:title="@string/settings_fmt_imports" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:iconSpaceReserved="false"
+        app:title="@string/settings_fmt_xml">
+        <ListPreference
+            app:defaultValue="4"
+            app:entries="@array/settings_tab_entries"
+            app:entryValues="@array/settings_tab_values"
+            app:iconSpaceReserved="false"
+            app:key="format_xml_indent"
+            app:title="@string/settings_fmt_xml_indent"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            app:defaultValue="120"
+            app:entries="@array/settings_width_entries"
+            app:entryValues="@array/settings_width_values"
+            app:iconSpaceReserved="false"
+            app:key="format_xml_width"
+            app:title="@string/settings_fmt_xml_width"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            app:defaultValue="wrap"
+            app:entries="@array/settings_attr_entries"
+            app:entryValues="@array/settings_attr_values"
+            app:iconSpaceReserved="false"
+            app:key="format_xml_attributes"
+            app:title="@string/settings_fmt_xml_attributes"
+            app:useSimpleSummaryProvider="true" />
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="false"
+            app:key="format_xml_android_order"
+            app:summary="@string/settings_fmt_xml_order_summary"
+            app:title="@string/settings_fmt_xml_order" />
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="false"
+            app:key="format_xml_space_close"
+            app:title="@string/settings_fmt_xml_space" />
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="false"
+            app:key="format_xml_keep_blank"
+            app:title="@string/settings_fmt_xml_blank" />
+    </PreferenceCategory>
+
+</PreferenceScreen>

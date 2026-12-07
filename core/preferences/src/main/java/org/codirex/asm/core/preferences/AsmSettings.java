@@ -18,6 +18,43 @@ public final class AsmSettings {
   public static final String EDITOR_TAB_WIDTH = "editor_tab_width";
   public static final String EDITOR_WORD_WRAP = "editor_word_wrap";
   public static final String EDITOR_LINE_NUMBERS = "editor_line_numbers";
+  public static final String EDITOR_LINE_SPACING = "editor_line_spacing";
+  public static final String EDITOR_LIGATURES = "editor_ligatures";
+  public static final String EDITOR_PIN_LINE_NUMBERS = "editor_pin_line_numbers";
+  public static final String EDITOR_BLOCK_LINES = "editor_block_lines";
+  public static final String EDITOR_HIGHLIGHT_BRACKETS = "editor_highlight_brackets";
+  public static final String EDITOR_STICKY_SCROLL = "editor_sticky_scroll";
+  public static final String EDITOR_PINCH_ZOOM = "editor_pinch_zoom";
+  public static final String EDITOR_AUTO_INDENT = "editor_auto_indent";
+  public static final String EDITOR_AUTO_PAIR = "editor_auto_pair";
+  public static final String EDITOR_FAST_DELETE = "editor_fast_delete";
+  public static final String FORMAT_ON_SAVE = "format_on_save";
+  public static final String FORMAT_FINAL_NEWLINE = "format_final_newline";
+  public static final String FORMAT_TRIM_TRAILING = "format_trim_trailing";
+  public static final String FORMAT_JAVA_ENGINE = "format_java_engine";
+  public static final String FORMAT_JAVA_STYLE = "format_java_style";
+  public static final String FORMAT_JAVA_IMPORTS = "format_java_imports";
+  public static final String FORMAT_KOTLIN_ENGINE = "format_kotlin_engine";
+  public static final String FORMAT_KOTLIN_STYLE = "format_kotlin_style";
+  public static final String FORMAT_KOTLIN_IMPORTS = "format_kotlin_imports";
+  public static final String FORMAT_XML_INDENT = "format_xml_indent";
+  public static final String FORMAT_XML_WIDTH = "format_xml_width";
+  public static final String FORMAT_XML_ATTRIBUTES = "format_xml_attributes";
+  public static final String FORMAT_XML_ANDROID_ORDER = "format_xml_android_order";
+  public static final String FORMAT_XML_SPACE_CLOSE = "format_xml_space_close";
+  public static final String FORMAT_XML_KEEP_BLANK = "format_xml_keep_blank";
+  public static final String BUILD_JDK = "build_jdk";
+  public static final String BUILD_GRADLE_DAEMON = "build_gradle_daemon";
+  public static final String BUILD_GRADLE_PARALLEL = "build_gradle_parallel";
+  public static final String BUILD_GRADLE_OFFLINE = "build_gradle_offline";
+  public static final String BUILD_GRADLE_HEAP = "build_gradle_heap";
+  public static final String NATIVE_C_STD = "native_c_std";
+  public static final String NATIVE_CPP_STD = "native_cpp_std";
+  public static final String NATIVE_CLANGD = "native_clangd";
+  public static final String NATIVE_CLANG_TIDY = "native_clang_tidy";
+  public static final String NATIVE_CLANG_FORMAT = "native_clang_format";
+  public static final String NATIVE_CMAKE_TYPE = "native_cmake_type";
+  public static final String NATIVE_ABIS = "native_abis";
   public static final String BUILD_SYNC_ON_OPEN = "build_sync_on_open";
   public static final String PROJECTS_EXPORT_BUILD = "projects_export_build";
   /** Set once the first-run setup was finished or skipped (ADR-0043); not shown on any screen. */
@@ -66,6 +103,76 @@ public final class AsmSettings {
 
   public static boolean editorLineNumbers(Context context) {
     return preferences(context).getBoolean(EDITOR_LINE_NUMBERS, true);
+  }
+
+  /** Line height as a multiple of the text size: 1.0, 1.2, 1.4 or 1.6. */
+  public static float editorLineSpacing(Context context) {
+    return lineSpacing(preferences(context).getString(EDITOR_LINE_SPACING, null));
+  }
+
+  public static boolean flag(Context context, String key, boolean fallback) {
+    return preferences(context).getBoolean(key, fallback);
+  }
+
+  /** The stored choice of a list setting if it is one of {@code allowed}, otherwise {@code fallback}. */
+  public static String choice(Context context, String key, String fallback, String... allowed) {
+    return pick(preferences(context).getString(key, null), fallback, allowed);
+  }
+
+  /** The Java formatter: {@code google-java-format} or {@code eclipse}. */
+  public static String javaFormatter(Context context) {
+    return choice(context, FORMAT_JAVA_ENGINE, "google-java-format", "google-java-format", "eclipse");
+  }
+
+  /** The Kotlin formatter: {@code ktfmt} or {@code ktlint}. */
+  public static String kotlinFormatter(Context context) {
+    return choice(context, FORMAT_KOTLIN_ENGINE, "ktfmt", "ktfmt", "ktlint");
+  }
+
+  /** The JDK the build runs on: 21 or 17. */
+  public static int buildJdk(Context context) {
+    return "17".equals(preferences(context).getString(BUILD_JDK, null)) ? 17 : 21;
+  }
+
+  /** The Gradle daemon heap in megabytes: 512, 1024, 2048 or 3072. */
+  public static int gradleHeapMb(Context context) {
+    return heapMb(preferences(context).getString(BUILD_GRADLE_HEAP, null));
+  }
+
+  /** Parses a line spacing; anything but the offered values is 1.0. */
+  static float lineSpacing(String stored) {
+    if ("1.2".equals(stored)) {
+      return 1.2f;
+    }
+    if ("1.4".equals(stored)) {
+      return 1.4f;
+    }
+    if ("1.6".equals(stored)) {
+      return 1.6f;
+    }
+    return 1.0f;
+  }
+
+  static int heapMb(String stored) {
+    if ("512".equals(stored)) {
+      return 512;
+    }
+    if ("2048".equals(stored)) {
+      return 2048;
+    }
+    if ("3072".equals(stored)) {
+      return 3072;
+    }
+    return 1024;
+  }
+
+  static String pick(String stored, String fallback, String... allowed) {
+    for (String value : allowed) {
+      if (value.equals(stored)) {
+        return value;
+      }
+    }
+    return fallback;
   }
 
   /** Whether opening a project syncs its Gradle files for the language servers when they changed. */

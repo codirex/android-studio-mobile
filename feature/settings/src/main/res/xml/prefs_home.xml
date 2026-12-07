@@ -31,6 +31,16 @@
             app:title="@string/settings_build" />
         <Preference
             app:iconSpaceReserved="false"
+            app:key="home_formatters"
+            app:summary="@string/settings_formatters_summary"
+            app:title="@string/settings_formatters" />
+        <Preference
+            app:iconSpaceReserved="false"
+            app:key="home_native"
+            app:summary="@string/settings_native_summary"
+            app:title="@string/settings_native" />
+        <Preference
+            app:iconSpaceReserved="false"
             app:key="home_projects"
             app:summary="@string/settings_projects_summary"
             app:title="@string/settings_projects" />

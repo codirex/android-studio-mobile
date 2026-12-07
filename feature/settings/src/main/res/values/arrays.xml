@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="settings_spacing_entries" translatable="false">
+        <item>1.0</item>
+        <item>1.2</item>
+        <item>1.4</item>
+        <item>1.6</item>
+    </string-array>
+    <string-array name="settings_spacing_values" translatable="false">
+        <item>1.0</item>
+        <item>1.2</item>
+        <item>1.4</item>
+        <item>1.6</item>
+    </string-array>
+    <string-array name="settings_fmt_java_engine_entries" translatable="false">
+        <item>Google Java Format</item>
+        <item>Eclipse JDT</item>
+    </string-array>
+    <string-array name="settings_fmt_java_engine_values" translatable="false">
+        <item>google-java-format</item>
+        <item>eclipse</item>
+    </string-array>
+    <string-array name="settings_fmt_java_style_entries" translatable="false">
+        <item>Google (2 spaces)</item>
+        <item>AOSP (4 spaces)</item>
+    </string-array>
+    <string-array name="settings_fmt_java_style_values" translatable="false">
+        <item>google</item>
+        <item>aosp</item>
+    </string-array>
+    <string-array name="settings_fmt_kotlin_engine_entries" translatable="false">
+        <item>ktfmt</item>
+        <item>ktlint</item>
+    </string-array>
+    <string-array name="settings_fmt_kotlin_engine_values" translatable="false">
+        <item>ktfmt</item>
+        <item>ktlint</item>
+    </string-array>
+    <string-array name="settings_fmt_kotlin_style_entries" translatable="false">
+        <item>Kotlin lang (4 spaces)</item>
+        <item>Google (2 spaces)</item>
+        <item>Meta (2 spaces)</item>
+    </string-array>
+    <string-array name="settings_fmt_kotlin_style_values" translatable="false">
+        <item>kotlinlang</item>
+        <item>google</item>
+        <item>meta</item>
+    </string-array>
+    <string-array name="settings_width_entries" translatable="false">
+        <item>100</item>
+        <item>120</item>
+        <item>140</item>
+    </string-array>
+    <string-array name="settings_width_values" translatable="false">
+        <item>100</item>
+        <item>120</item>
+        <item>140</item>
+    </string-array>
+    <string-array name="settings_jdk_entries" translatable="false">
+        <item>21</item>
+        <item>17</item>
+    </string-array>
+    <string-array name="settings_jdk_values" translatable="false">
+        <item>21</item>
+        <item>17</item>
+    </string-array>
+    <string-array name="settings_heap_entries" translatable="false">
+        <item>512 MB</item>
+        <item>1 GB</item>
+        <item>2 GB</item>
+        <item>3 GB</item>
+    </string-array>
+    <string-array name="settings_heap_values" translatable="false">
+        <item>512</item>
+        <item>1024</item>
+        <item>2048</item>
+        <item>3072</item>
+    </string-array>
+    <string-array name="settings_c_std_entries" translatable="false">
+        <item>C11</item>
+        <item>C17</item>
+        <item>GNU17</item>
+    </string-array>
+    <string-array name="settings_c_std_values" translatable="false">
+        <item>c11</item>
+        <item>c17</item>
+        <item>gnu17</item>
+    </string-array>
+    <string-array name="settings_cpp_std_entries" translatable="false">
+        <item>C++14</item>
+        <item>C++17</item>
+        <item>C++20</item>
+        <item>C++23</item>
+    </string-array>
+    <string-array name="settings_cpp_std_values" translatable="false">
+        <item>c++14</item>
+        <item>c++17</item>
+        <item>c++20</item>
+        <item>c++23</item>
+    </string-array>
+    <string-array name="settings_cmake_entries" translatable="false">
+        <item>Debug</item>
+        <item>Release</item>
+        <item>RelWithDebInfo</item>
+    </string-array>
+    <string-array name="settings_cmake_values" translatable="false">
+        <item>Debug</item>
+        <item>Release</item>
+        <item>RelWithDebInfo</item>
+    </string-array>
+    <string-array name="settings_abi_entries" translatable="false">
+        <item>arm64-v8a</item>
+        <item>armeabi-v7a</item>
+        <item>x86_64</item>
+        <item>x86</item>
+    </string-array>
+    <string-array name="settings_abi_default" translatable="false">
+        <item>arm64-v8a</item>
+    </string-array>
+    <string-array name="settings_attr_entries">
+        <item>@string/settings_fmt_attr_wrap</item>
+        <item>@string/settings_fmt_attr_one</item>
+        <item>@string/settings_fmt_attr_keep</item>
+    </string-array>
+    <string-array name="settings_attr_values" translatable="false">
+        <item>wrap</item>
+        <item>one_per_line</item>
+        <item>keep</item>
+    </string-array>
+</resources>

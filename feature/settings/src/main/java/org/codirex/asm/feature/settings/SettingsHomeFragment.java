@@ -23,6 +23,8 @@ public final class SettingsHomeFragment extends SettingsPage {
     onTap("home_editor", () -> open(new EditorSettingsFragment()));
     onTap("home_terminal", () -> open(new TerminalSettingsFragment()));
     onTap("home_build", () -> open(new BuildSettingsFragment()));
+    onTap("home_formatters", () -> open(new FormatterSettingsFragment()));
+    onTap("home_native", () -> open(new NativeSettingsFragment()));
     onTap("home_projects", () -> open(new ProjectsSettingsFragment()));
     onTap("home_about", () -> open(new AboutSettingsFragment()));
   }

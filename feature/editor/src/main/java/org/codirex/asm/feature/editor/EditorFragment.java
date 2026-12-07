@@ -1473,6 +1473,16 @@ public final class EditorFragment extends Fragment {
     binding.editor.setTabWidth(AsmSettings.editorTabWidth(context));
     binding.editor.setWordwrap(AsmSettings.editorWordWrap(context));
     binding.editor.setLineNumberEnabled(AsmSettings.editorLineNumbers(context));
+    binding.editor.setLineSpacing(0f, AsmSettings.editorLineSpacing(context));
+    binding.editor.setLigatureEnabled(AsmSettings.flag(context, AsmSettings.EDITOR_LIGATURES, false));
+    binding.editor.setPinLineNumber(AsmSettings.flag(context, AsmSettings.EDITOR_PIN_LINE_NUMBERS, false));
+    binding.editor.setBlockLineEnabled(AsmSettings.flag(context, AsmSettings.EDITOR_BLOCK_LINES, true));
+    binding.editor.setHighlightBracketPair(AsmSettings.flag(context, AsmSettings.EDITOR_HIGHLIGHT_BRACKETS, true));
+    binding.editor.setScalable(AsmSettings.flag(context, AsmSettings.EDITOR_PINCH_ZOOM, true));
+    binding.editor.getProps().stickyScroll = AsmSettings.flag(context, AsmSettings.EDITOR_STICKY_SCROLL, false);
+    binding.editor.getProps().autoIndent = AsmSettings.flag(context, AsmSettings.EDITOR_AUTO_INDENT, true);
+    binding.editor.getProps().symbolPairAutoCompletion = AsmSettings.flag(context, AsmSettings.EDITOR_AUTO_PAIR, true);
+    binding.editor.getProps().deleteEmptyLineFast = AsmSettings.flag(context, AsmSettings.EDITOR_FAST_DELETE, true);
   }
 
   /** Syncs the project's Gradle files for the Java server (ADR-0037), if forced or due. */

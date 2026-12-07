@@ -22,6 +22,20 @@
             app:key="editor_tab_width"
             app:title="@string/settings_editor_tab_width"
             app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            app:defaultValue="1.0"
+            app:entries="@array/settings_spacing_entries"
+            app:entryValues="@array/settings_spacing_values"
+            app:iconSpaceReserved="false"
+            app:key="editor_line_spacing"
+            app:title="@string/settings_editor_line_spacing"
+            app:useSimpleSummaryProvider="true" />
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="false"
+            app:key="editor_ligatures"
+            app:summary="@string/settings_editor_ligatures_summary"
+            app:title="@string/settings_editor_ligatures" />
     </PreferenceCategory>
 
     <PreferenceCategory
@@ -38,6 +52,57 @@
             app:iconSpaceReserved="false"
             app:key="editor_line_numbers"
             app:title="@string/settings_editor_line_numbers" />
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="false"
+            app:key="editor_pin_line_numbers"
+            app:summary="@string/settings_editor_pin_numbers_summary"
+            app:title="@string/settings_editor_pin_numbers" />
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="false"
+            app:key="editor_block_lines"
+            app:summary="@string/settings_editor_block_lines_summary"
+            app:title="@string/settings_editor_block_lines" />
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="false"
+            app:key="editor_highlight_brackets"
+            app:title="@string/settings_editor_brackets" />
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="false"
+            app:key="editor_sticky_scroll"
+            app:summary="@string/settings_editor_sticky_summary"
+            app:title="@string/settings_editor_sticky" />
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="false"
+            app:key="editor_pinch_zoom"
+            app:summary="@string/settings_editor_pinch_summary"
+            app:title="@string/settings_editor_pinch" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:iconSpaceReserved="false"
+        app:title="@string/settings_editor_behaviour">
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="false"
+            app:key="editor_auto_indent"
+            app:title="@string/settings_editor_auto_indent" />
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="false"
+            app:key="editor_auto_pair"
+            app:summary="@string/settings_editor_auto_pair_summary"
+            app:title="@string/settings_editor_auto_pair" />
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="false"
+            app:key="editor_fast_delete"
+            app:summary="@string/settings_editor_fast_delete_summary"
+            app:title="@string/settings_editor_fast_delete" />
     </PreferenceCategory>
 
 </PreferenceScreen>

@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <PreferenceCategory
         app:iconSpaceReserved="false"
@@ -10,6 +12,49 @@
             app:key="build_sync_on_open"
             app:summary="@string/settings_build_sync_on_open_summary"
             app:title="@string/settings_build_sync_on_open" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:iconSpaceReserved="false"
+        app:title="@string/settings_build_jdk_group">
+        <ListPreference
+            app:defaultValue="21"
+            app:entries="@array/settings_jdk_entries"
+            app:entryValues="@array/settings_jdk_values"
+            app:iconSpaceReserved="false"
+            app:key="build_jdk"
+            app:title="@string/settings_build_jdk"
+            app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:iconSpaceReserved="false"
+        app:title="@string/settings_build_gradle">
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="false"
+            app:key="build_gradle_daemon"
+            app:summary="@string/settings_build_daemon_summary"
+            app:title="@string/settings_build_daemon" />
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="false"
+            app:key="build_gradle_parallel"
+            app:title="@string/settings_build_parallel" />
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="false"
+            app:key="build_gradle_offline"
+            app:summary="@string/settings_build_offline_summary"
+            app:title="@string/settings_build_offline" />
+        <ListPreference
+            app:defaultValue="1024"
+            app:entries="@array/settings_heap_entries"
+            app:entryValues="@array/settings_heap_values"
+            app:iconSpaceReserved="false"
+            app:key="build_gradle_heap"
+            app:title="@string/settings_build_heap"
+            app:useSimpleSummaryProvider="true" />
     </PreferenceCategory>
 
     <PreferenceCategory
