@@ -52,6 +52,7 @@ public final class TerminalService extends Service {
             new GradleLauncher(getFilesDir()),
             new Aapt2Launcher(getFilesDir()),
             new SetupLauncher(getFilesDir()),
+            new GitLauncher(getFilesDir()),
             this::stopWhenUnused);
   }
 

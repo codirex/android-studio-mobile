@@ -22,6 +22,7 @@ final class TerminalBinder extends ITerminalService.Stub {
   private final GradleLauncher gradle;
   private final Aapt2Launcher aapt2;
   private final SetupLauncher setupScript;
+  private final GitLauncher git;
   private final Runnable onIdle;
 
   /** The listeners of the UI process, by session and Binder, so that detach finds them. */
@@ -37,6 +38,7 @@ final class TerminalBinder extends ITerminalService.Stub {
       GradleLauncher gradle,
       Aapt2Launcher aapt2,
       SetupLauncher setupScript,
+      GitLauncher git,
       Runnable onIdle) {
     this.sessions = sessions;
     this.setup = setup;
@@ -44,6 +46,7 @@ final class TerminalBinder extends ITerminalService.Stub {
     this.gradle = gradle;
     this.aapt2 = aapt2;
     this.setupScript = setupScript;
+    this.git = git;
     this.onIdle = onIdle;
   }
 
@@ -97,6 +100,16 @@ final class TerminalBinder extends ITerminalService.Stub {
   public ParcelFileDescriptor runSetup(String script) {
     try {
       return bridge(setupScript.start(script));
+    } catch (IOException e) {
+      throw new IllegalStateException(e.getMessage(), e);
+    }
+  }
+
+  @Override
+  public ParcelFileDescriptor runGit(
+      String directory, String[] arguments, String token, String input) {
+    try {
+      return bridge(git.start(directory, java.util.Arrays.asList(arguments), token, input));
     } catch (IOException e) {
       throw new IllegalStateException(e.getMessage(), e);
     }
