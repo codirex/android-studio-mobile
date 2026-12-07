@@ -34,6 +34,7 @@ dependencies {
     implementation(project(":domain:environment"))
     implementation(project(":domain:toolchain"))
     implementation(project(":domain:sdk"))
+    implementation(project(":domain:setup"))
 
     // The app wires data modules to the domain ports through Hilt; features never see them.
     implementation(project(":data:project"))
@@ -51,6 +52,7 @@ dependencies {
     implementation(project(":feature:toolchain"))
     implementation(project(":feature:sdk"))
     implementation(project(":feature:settings"))
+    implementation(project(":feature:onboarding"))
 
     implementation(libs.hilt.android)
     annotationProcessor(libs.hilt.compiler)

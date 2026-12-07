@@ -68,6 +68,13 @@ interface ITerminalService {
     ParcelFileDescriptor runGradle(String projectDirectory, String task);
 
     /**
+     * Runs the first-run setup script (ADR-0043) with the environment of the terminal and returns
+     * its output as a socket: the markers {@code @@ASM|n|start|done|fail} and the log. Closing the
+     * descriptor stops the script.
+     */
+    ParcelFileDescriptor runSetup(String script);
+
+    /**
      * Links the layout of a preview into an overlay package (ADR-0040): compiles the {@code res}
      * folder of {@code workDirectory} (a folder directly inside the preview cache of the app) and
      * links it to {@code overlay.apk} there, on top of the framework and of {@code baseApk} (an

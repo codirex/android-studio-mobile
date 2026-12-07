@@ -29,6 +29,8 @@ import org.codirex.asm.feature.project.ProjectNavigator;
 import org.codirex.asm.feature.project.TemplateEditFragment;
 import org.codirex.asm.feature.project.TemplateListFragment;
 import org.codirex.asm.feature.sdk.SdkFragment;
+import org.codirex.asm.feature.onboarding.OnboardingFragment;
+import org.codirex.asm.feature.onboarding.OnboardingNavigator;
 import org.codirex.asm.feature.settings.SettingsHomeFragment;
 import org.codirex.asm.feature.settings.SettingsNavigator;
 import org.codirex.asm.feature.terminal.TerminalFragment;
@@ -47,6 +49,7 @@ public final class MainActivity extends AppCompatActivity
         EditorNavigator,
         ToolchainNavigator,
         SettingsNavigator,
+        OnboardingNavigator,
         BuildNavigator,
         ProblemsFragment.Host,
         SearchFragment.Host,
@@ -80,7 +83,11 @@ public final class MainActivity extends AppCompatActivity
     if (savedInstanceState == null) {
       getSupportFragmentManager()
           .beginTransaction()
-          .replace(R.id.container, new ProjectListFragment())
+          .replace(
+              R.id.container,
+              org.codirex.asm.core.preferences.AsmSettings.onboardingDone(this)
+                  ? new ProjectListFragment()
+                  : new OnboardingFragment())
           .commit();
     }
     updateUpButton();
@@ -239,6 +246,32 @@ public final class MainActivity extends AppCompatActivity
   @Override
   public void onTemplateSaved() {
     getSupportFragmentManager().popBackStack();
+  }
+
+  @Override
+  public void onOnboardingFinished() {
+    showProjectList();
+  }
+
+  @Override
+  public void onOnboardingCreateProject() {
+    showProjectList();
+    showCreateProject();
+  }
+
+  @Override
+  public void onOnboardingOpenSettings() {
+    showProjectList();
+    showSettings();
+  }
+
+  /** The start screen, replacing whatever is shown (the onboarding is not a place to go back to). */
+  private void showProjectList() {
+    getSupportFragmentManager()
+        .beginTransaction()
+        .replace(R.id.container, new ProjectListFragment())
+        .commit();
+    getSupportFragmentManager().executePendingTransactions();
   }
 
   /** The settings: a list of groups, each of which opens its own page (ADR-0042). */

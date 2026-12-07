@@ -21,6 +21,7 @@ final class TerminalBinder extends ITerminalService.Stub {
   private final LanguageServerLauncher servers;
   private final GradleLauncher gradle;
   private final Aapt2Launcher aapt2;
+  private final SetupLauncher setupScript;
   private final Runnable onIdle;
 
   /** The listeners of the UI process, by session and Binder, so that detach finds them. */
@@ -35,12 +36,14 @@ final class TerminalBinder extends ITerminalService.Stub {
       LanguageServerLauncher servers,
       GradleLauncher gradle,
       Aapt2Launcher aapt2,
+      SetupLauncher setupScript,
       Runnable onIdle) {
     this.sessions = sessions;
     this.setup = setup;
     this.servers = servers;
     this.gradle = gradle;
     this.aapt2 = aapt2;
+    this.setupScript = setupScript;
     this.onIdle = onIdle;
   }
 
@@ -85,6 +88,15 @@ final class TerminalBinder extends ITerminalService.Stub {
   public ParcelFileDescriptor runGradle(String projectDirectory, String task) {
     try {
       return bridge(gradle.start(projectDirectory, task));
+    } catch (IOException e) {
+      throw new IllegalStateException(e.getMessage(), e);
+    }
+  }
+
+  @Override
+  public ParcelFileDescriptor runSetup(String script) {
+    try {
+      return bridge(setupScript.start(script));
     } catch (IOException e) {
       throw new IllegalStateException(e.getMessage(), e);
     }

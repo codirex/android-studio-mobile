@@ -30,8 +30,8 @@ final class TerminalEnvironment {
   private static final List<String> RESERVED =
       Arrays.asList("HOME", "PREFIX", "SHELL", "LD_PRELOAD");
 
-  /** The JDK Gradle builds run on (ADR-0027); it is the JAVA_HOME whenever it is installed. */
-  private static final int GRADLE_JDK = 17;
+  /** The one JDK the IDE recommends (ADR-0043); it is the JAVA_HOME whenever it is installed. */
+  private static final int GRADLE_JDK = 21;
 
   private static final String BLOCK_BEGIN = "# >>> Android Studio Mobile (managed, do not edit)";
   private static final String BLOCK_END = "# <<< Android Studio Mobile";

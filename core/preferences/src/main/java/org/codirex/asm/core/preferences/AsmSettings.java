@@ -20,6 +20,8 @@ public final class AsmSettings {
   public static final String EDITOR_LINE_NUMBERS = "editor_line_numbers";
   public static final String BUILD_SYNC_ON_OPEN = "build_sync_on_open";
   public static final String PROJECTS_EXPORT_BUILD = "projects_export_build";
+  /** Set once the first-run setup was finished or skipped (ADR-0043); not shown on any screen. */
+  public static final String ONBOARDING_DONE = "onboarding_done";
 
   public static final String THEME_SYSTEM = "system";
   public static final String THEME_LIGHT = "light";
@@ -74,6 +76,14 @@ public final class AsmSettings {
   /** Whether an exported project archive also holds build output ({@code build}, {@code .gradle}). */
   public static boolean exportIncludesBuildOutput(Context context) {
     return preferences(context).getBoolean(PROJECTS_EXPORT_BUILD, false);
+  }
+
+  public static boolean onboardingDone(Context context) {
+    return preferences(context).getBoolean(ONBOARDING_DONE, false);
+  }
+
+  public static void setOnboardingDone(Context context, boolean done) {
+    preferences(context).edit().putBoolean(ONBOARDING_DONE, done).apply();
   }
 
   /** 0 for "never chosen" or nonsense, otherwise the size kept inside the allowed range. */
