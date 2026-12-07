@@ -69,6 +69,11 @@ public final class GitCommands {
     return a;
   }
 
+  /** An untracked file as one big addition (git exits with 1 when the files differ). */
+  public static List<String> diffUntracked(String path) {
+    return list("diff", "--no-color", "--no-ext-diff", "--no-index", "--", "/dev/null", path(path));
+  }
+
   /** What one commit changed. */
   public static List<String> show(String commit) {
     return list("show", "--no-color", "--no-ext-diff", "--format=", ref(commit));

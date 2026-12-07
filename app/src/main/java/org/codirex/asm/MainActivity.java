@@ -23,6 +23,7 @@ import org.codirex.asm.feature.build.BuildFragment;
 import org.codirex.asm.feature.build.BuildNavigator;
 import org.codirex.asm.feature.editor.EditorNavigator;
 import org.codirex.asm.feature.filetree.FileTreeNavigator;
+import org.codirex.asm.feature.git.GitFragment;
 import org.codirex.asm.feature.project.CreateProjectFragment;
 import org.codirex.asm.feature.project.ProjectListFragment;
 import org.codirex.asm.feature.project.ProjectNavigator;
@@ -575,6 +576,20 @@ public final class MainActivity extends AppCompatActivity
         .commit();
   }
 
+  /** Opens git for the open project: changes, commit, history (ADR-0044). */
+  void showGit() {
+    WorkspaceFragment workspace = workspace();
+    if (workspace == null) {
+      return;
+    }
+    File directory = new File(getFilesDir(), "projects/" + workspace.project().value());
+    getSupportFragmentManager()
+        .beginTransaction()
+        .replace(R.id.container, GitFragment.newInstance(directory.getPath()))
+        .addToBackStack(null)
+        .commit();
+  }
+
   /**
    * Offers the common Gradle tasks of the open project and runs the chosen one on the build screen,
    * which shows the parsed output (ADR-0032).
@@ -831,6 +846,7 @@ public final class MainActivity extends AppCompatActivity
     items.add(
         new PaletteItem(
             getString(R.string.palette_terminal), "", R.drawable.ic_dock_terminal, this::showTerminal));
+    items.add(new PaletteItem(getString(R.string.palette_git), "", R.drawable.ic_git, this::showGit));
     items.add(
         new PaletteItem(
             getString(R.string.palette_files),

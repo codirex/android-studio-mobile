@@ -82,4 +82,11 @@ public final class GitCommandsTest {
     assertEquals("1000", GitCommands.log(99999, null, null).get(2));
     assertEquals("1", GitCommands.log(0, null, null).get(2));
   }
+
+  @Test
+  public void anUntrackedFileIsComparedWithNothing() {
+    assertEquals(
+        Arrays.asList("diff", "--no-color", "--no-ext-diff", "--no-index", "--", "/dev/null", "a.txt"),
+        GitCommands.diffUntracked("a.txt"));
+  }
 }

@@ -53,6 +53,7 @@ dependencies {
     implementation(project(":feature:sdk"))
     implementation(project(":feature:settings"))
     implementation(project(":feature:onboarding"))
+    implementation(project(":feature:git"))
 
     implementation(libs.hilt.android)
     annotationProcessor(libs.hilt.compiler)

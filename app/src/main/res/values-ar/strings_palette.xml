@@ -24,4 +24,5 @@
     <string name="palette_sdk">Android SDK</string>
     <string name="palette_toolchain">أدوات التطوير</string>
     <string name="palette_environment">متغيرات البيئة</string>
+    <string name="palette_git">Git: التغييرات والـ commit والسجل</string>
 </resources>
