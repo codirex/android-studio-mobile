@@ -161,7 +161,7 @@ public final class OnboardingFragment extends Fragment {
           MaterialColors.getColor(
               dot,
               i == page
-                  ? com.google.android.material.R.attr.colorPrimary
+                  ? android.R.attr.colorPrimary
                   : com.google.android.material.R.attr.colorOutlineVariant));
       binding.dots.addView(dot);
     }
