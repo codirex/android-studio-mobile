@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="git_title">Git</string>
+    <string name="git_fetch">جلب</string>
+    <string name="git_pull">سحب</string>
+    <string name="git_push">دفع</string>
+    <string name="git_tab_changes">التغييرات</string>
+    <string name="git_tab_history">السجل</string>
+    <string name="git_init">إنشاء مستودع هنا</string>
+    <string name="git_message_hint">رسالة الـ commit</string>
+    <string name="git_amend">تعديل الأخير</string>
+    <string name="git_signoff">Sign-off</string>
+    <string name="git_commit">Commit</string>
+    <string name="git_commit_count">Commit (%1$d)</string>
+    <string name="git_stage">تجهيز</string>
+    <string name="git_unstage">إلغاء التجهيز</string>
+    <string name="git_all">الكل</string>
+    <string name="git_conflicts">تعارضات</string>
+    <string name="git_staged">جاهزة للـ commit</string>
+    <string name="git_changes">تغييرات</string>
+    <string name="git_discard_title">تجاهل التغييرات؟</string>
+    <string name="git_discard_message">ستضيع تغييرات %1$s.</string>
+    <string name="git_discard">تجاهل</string>
+    <string name="git_no_diff">لا توجد اختلافات لعرضها.</string>
+    <string name="git_not_repository">هذا المجلد ليس مستودع git بعد.</string>
+    <string name="git_detached">HEAD (منفصل)</string>
+    <string name="git_no_commits">لا توجد commits بعد.</string>
+    <string name="git_clean">لا توجد تغييرات.</string>
+</resources>

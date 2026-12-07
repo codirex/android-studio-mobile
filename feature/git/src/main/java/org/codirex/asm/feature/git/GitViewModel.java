@@ -1,0 +1,182 @@
+package org.codirex.asm.feature.git;
+
+import android.app.Application;
+import androidx.annotation.NonNull;
+import androidx.lifecycle.AndroidViewModel;
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MutableLiveData;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import org.codirex.asm.domain.git.GitCommands;
+import org.codirex.asm.domain.git.GitCommit;
+import org.codirex.asm.domain.git.GitDiff;
+import org.codirex.asm.domain.git.GitStatus;
+
+/** The state and the actions of the git screen for one project folder (ADR-0044). */
+public final class GitViewModel extends AndroidViewModel {
+
+  /** Gets the files of a diff. */
+  interface DiffCallback {
+    void done(List<GitDiff.FileDiff> files, String error);
+  }
+
+  private final MutableLiveData<GitState> state = new MutableLiveData<>();
+  private final GitRunner runner;
+  private String directory = "";
+  private GitState current = new GitState(null, null, false, null, null);
+
+  public GitViewModel(@NonNull Application application) {
+    super(application);
+    runner = new GitRunner(application);
+  }
+
+  LiveData<GitState> state() {
+    return state;
+  }
+
+  String directory() {
+    return directory;
+  }
+
+  /** Sets the project folder; a second call with the same folder changes nothing. */
+  void attach(String projectDirectory) {
+    if (!projectDirectory.equals(directory)) {
+      directory = projectDirectory;
+      refresh();
+    }
+  }
+
+  void refresh() {
+    refresh(null);
+  }
+
+  /** Reads the status and the history again; {@code message} (a failure to show) stays visible. */
+  private void refresh(String message) {
+    runner.run(
+        directory,
+        GitCommands.status(),
+        null,
+        out -> {
+          if (!out.ok()) {
+            boolean none = out.text().contains("not a git repository");
+            publish(new GitState(null, null, none, null, none ? null : out.text()));
+            return;
+          }
+          final GitStatus status = GitStatus.parse(out.text());
+          runner.run(
+              directory,
+              GitCommands.log(100, null, null),
+              null,
+              log -> {
+                List<GitCommit> commits = log.ok() ? GitCommit.parse(log.text()) : Collections.<GitCommit>emptyList();
+                publish(new GitState(status, commits, false, null, message));
+              });
+        });
+  }
+
+  void initialise() {
+    act("init", GitCommands.init("main"), null);
+  }
+
+  void stage(List<String> paths) {
+    act("stage", GitCommands.stage(paths), null);
+  }
+
+  void unstage(List<String> paths) {
+    act("unstage", GitCommands.unstage(paths), null);
+  }
+
+  void discard(String path, boolean untracked) {
+    List<String> one = Collections.singletonList(path);
+    act("discard", untracked ? GitCommands.deleteUntracked(one) : GitCommands.discard(one), null);
+  }
+
+  void commit(String message, boolean amend, boolean signOff) {
+    act("commit", GitCommands.commit(message, amend, signOff), null);
+  }
+
+  void fetch() {
+    act("fetch", GitCommands.fetch(null, true), null);
+  }
+
+  void pull(boolean rebase) {
+    act("pull", GitCommands.pull(rebase), null);
+  }
+
+  /** Pushes the current branch; one without an upstream is published to {@code origin}. */
+  void push() {
+    GitStatus status = current.status;
+    if (status == null || status.isDetached()) {
+      return;
+    }
+    boolean publish = status.upstream() == null;
+    act("push", GitCommands.push("origin", status.branch(), publish, false), null);
+  }
+
+  /** Loads the diff of a file (changes in the work tree or in the index), or of a commit. */
+  void loadDiff(String path, boolean staged, boolean untracked, String commit, DiffCallback callback) {
+    List<String> command;
+    if (commit != null) {
+      command = GitCommands.show(commit);
+    } else if (untracked) {
+      command = GitCommands.diffUntracked(path);
+    } else {
+      command = GitCommands.diff(path, staged);
+    }
+    runner.run(
+        directory,
+        command,
+        null,
+        out -> {
+          // git diff --no-index exits with 1 when the files differ.
+          boolean fine = out.exitCode() == 0 || (untracked && out.exitCode() == 1);
+          callback.done(fine ? GitDiff.parse(out.text()) : Collections.<GitDiff.FileDiff>emptyList(), fine ? null : out.text());
+        });
+  }
+
+  /** Stages (or, with {@code reverse}, unstages) one hunk of a file. */
+  void applyHunk(GitDiff.FileDiff file, GitDiff.Hunk hunk, boolean reverse, Runnable done) {
+    runner.run(
+        directory,
+        GitCommands.applyToIndex(reverse),
+        file.patchOf(hunk),
+        out -> {
+          refresh(out.ok() ? null : out.text());
+          done.run();
+        });
+  }
+
+  private void act(String what, List<String> command, Runnable after) {
+    publish(current.withBusy(what));
+    runner.run(
+        directory,
+        command,
+        null,
+        out -> {
+          if (out.ok() && after != null) {
+            after.run();
+          }
+          refresh(out.ok() ? null : out.text());
+        });
+  }
+
+  private void publish(GitState next) {
+    current = next;
+    state.setValue(next);
+  }
+
+  /** The names of the files of a list of entries. */
+  static List<String> paths(List<GitStatus.Entry> entries) {
+    List<String> out = new ArrayList<>();
+    for (GitStatus.Entry e : entries) {
+      out.add(e.path());
+    }
+    return out;
+  }
+
+  @Override
+  protected void onCleared() {
+    runner.close();
+  }
+}

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="git_title">Git</string>
+    <string name="git_fetch">Fetch</string>
+    <string name="git_pull">Pull</string>
+    <string name="git_push">Push</string>
+    <string name="git_tab_changes">Changes</string>
+    <string name="git_tab_history">History</string>
+    <string name="git_init">Create a repository here</string>
+    <string name="git_message_hint">Commit message</string>
+    <string name="git_amend">Amend</string>
+    <string name="git_signoff">Sign off</string>
+    <string name="git_commit">Commit</string>
+    <string name="git_commit_count">Commit (%1$d)</string>
+    <string name="git_stage">Stage</string>
+    <string name="git_unstage">Unstage</string>
+    <string name="git_all">all</string>
+    <string name="git_conflicts">Conflicts</string>
+    <string name="git_staged">Staged</string>
+    <string name="git_changes">Changes</string>
+    <string name="git_discard_title">Discard changes?</string>
+    <string name="git_discard_message">The changes of %1$s will be lost.</string>
+    <string name="git_discard">Discard</string>
+    <string name="git_no_diff">No differences to show.</string>
+    <string name="git_not_repository">This folder is not a git repository yet.</string>
+    <string name="git_detached">HEAD (detached)</string>
+    <string name="git_no_commits">No commits yet.</string>
+    <string name="git_clean">No changes. The work tree is clean.</string>
+</resources>
