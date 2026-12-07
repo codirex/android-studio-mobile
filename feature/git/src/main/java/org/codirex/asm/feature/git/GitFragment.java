@@ -1,0 +1,233 @@
+package org.codirex.asm.feature.git;
+
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import java.util.Collections;
+import java.util.List;
+import org.codirex.asm.domain.git.GitStatus;
+import org.codirex.asm.feature.git.databinding.FragmentGitBinding;
+
+/**
+ * Git for the open project: the changes with stage and commit, the history, and fetch, pull and
+ * push (ADR-0044). It runs the git of the userland through the terminal service.
+ */
+public final class GitFragment extends Fragment {
+
+  private static final String DIRECTORY = "directory";
+
+  /** @param directory the project folder inside the projects folder of the app */
+  public static GitFragment newInstance(String directory) {
+    Bundle args = new Bundle();
+    args.putString(DIRECTORY, directory);
+    GitFragment fragment = new GitFragment();
+    fragment.setArguments(args);
+    return fragment;
+  }
+
+  private FragmentGitBinding binding;
+  private GitViewModel model;
+  private ChangesAdapter changes;
+  private CommitsAdapter history;
+  private String lastBusy;
+
+  @Nullable
+  @Override
+  public View onCreateView(
+      @NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle state) {
+    binding = FragmentGitBinding.inflate(inflater, container, false);
+    return binding.getRoot();
+  }
+
+  @Override
+  public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
+    model = new ViewModelProvider(this).get(GitViewModel.class);
+    model.attach(requireArguments().getString(DIRECTORY));
+
+    changes =
+        new ChangesAdapter(
+            new ChangesAdapter.Listener() {
+              @Override
+              public void open(GitStatus.Entry entry, boolean staged) {
+                GitDiffSheet.of(entry.path(), staged, entry.isUntracked(), null, entry.path())
+                    .show(getChildFragmentManager(), "diff");
+              }
+
+              @Override
+              public void toggle(GitStatus.Entry entry, boolean staged) {
+                List<String> one = Collections.singletonList(entry.path());
+                if (staged) {
+                  model.unstage(one);
+                } else {
+                  model.stage(one);
+                }
+              }
+
+              @Override
+              public void toggleAll(List<GitStatus.Entry> entries, boolean staged) {
+                if (staged) {
+                  model.unstage(GitViewModel.paths(entries));
+                } else {
+                  model.stage(GitViewModel.paths(entries));
+                }
+              }
+
+              @Override
+              public void discard(GitStatus.Entry entry) {
+                new MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.git_discard_title)
+                    .setMessage(getString(R.string.git_discard_message, entry.path()))
+                    .setPositiveButton(R.string.git_discard, (d, w) -> model.discard(entry.path(), entry.isUntracked()))
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+              }
+            },
+            getString(R.string.git_conflicts),
+            getString(R.string.git_staged),
+            getString(R.string.git_changes),
+            getString(R.string.git_stage),
+            getString(R.string.git_unstage),
+            getString(R.string.git_all));
+    binding.changes.setLayoutManager(new LinearLayoutManager(requireContext()));
+    binding.changes.setAdapter(changes);
+
+    history =
+        new CommitsAdapter(
+            commit ->
+                GitDiffSheet.of(null, false, false, commit.hash(), commit.shortHash() + "  " + commit.subject())
+                    .show(getChildFragmentManager(), "diff"));
+    binding.history.setLayoutManager(new LinearLayoutManager(requireContext()));
+    binding.history.setAdapter(history);
+
+    binding.tabs.check(R.id.tabChanges);
+    binding.tabs.addOnButtonCheckedListener((group, id, checked) -> showTab());
+    binding.fetch.setOnClickListener(v -> model.fetch());
+    binding.pull.setOnClickListener(v -> model.pull(false));
+    binding.push.setOnClickListener(v -> model.push());
+    binding.init.setOnClickListener(v -> model.initialise());
+    binding.commit.setOnClickListener(
+        v ->
+            model.commit(
+                String.valueOf(binding.message.getText()),
+                binding.amend.isChecked(),
+                binding.signoff.isChecked()));
+    android.text.TextWatcher watcher =
+        new android.text.TextWatcher() {
+          @Override
+          public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+
+          @Override
+          public void onTextChanged(CharSequence s, int a, int b, int c) {}
+
+          @Override
+          public void afterTextChanged(android.text.Editable s) {
+            updateCommit(model.state().getValue());
+          }
+        };
+    binding.message.addTextChangedListener(watcher);
+    binding.amend.setOnCheckedChangeListener((b, checked) -> updateCommit(model.state().getValue()));
+
+    model.state().observe(getViewLifecycleOwner(), this::render);
+  }
+
+  @Override
+  public void onResume() {
+    super.onResume();
+    requireActivity().setTitle(R.string.git_title);
+    // The files may have changed in the editor or the terminal since the screen was last shown.
+    if (model != null && model.state().getValue() != null) {
+      model.refresh();
+    }
+  }
+
+  private boolean onHistory() {
+    return binding.tabs.getCheckedButtonId() == R.id.tabHistory;
+  }
+
+  private void showTab() {
+    render(model.state().getValue());
+  }
+
+  private void render(GitState state) {
+    if (binding == null || state == null) {
+      return;
+    }
+    boolean idle = state.busy == null;
+    binding.progress.setVisibility(idle ? View.GONE : View.VISIBLE);
+    binding.fetch.setEnabled(idle && state.status != null);
+    binding.pull.setEnabled(idle && state.status != null);
+    binding.push.setEnabled(idle && state.status != null);
+    if (state.error != null) {
+      binding.error.setVisibility(View.VISIBLE);
+      binding.error.setText(state.error.trim());
+    } else {
+      binding.error.setVisibility(View.GONE);
+    }
+    if ("commit".equals(lastBusy) && idle && state.error == null) {
+      binding.message.setText("");
+      binding.amend.setChecked(false);
+    }
+    lastBusy = state.busy;
+
+    GitStatus status = state.status;
+    if (state.notRepository) {
+      binding.branch.setText("");
+      binding.empty.setVisibility(View.VISIBLE);
+      binding.emptyText.setText(R.string.git_not_repository);
+      binding.init.setVisibility(View.VISIBLE);
+      binding.changes.setVisibility(View.GONE);
+      binding.history.setVisibility(View.GONE);
+      binding.commitPanel.setVisibility(View.GONE);
+      binding.tabs.setVisibility(View.GONE);
+      return;
+    }
+    binding.tabs.setVisibility(View.VISIBLE);
+    binding.init.setVisibility(View.GONE);
+    if (status == null) {
+      return;
+    }
+    StringBuilder branch = new StringBuilder(status.isDetached() ? getString(R.string.git_detached) : status.branch());
+    if (status.ahead() > 0) {
+      branch.append("  ↑").append(status.ahead());
+    }
+    if (status.behind() > 0) {
+      branch.append("  ↓").append(status.behind());
+    }
+    binding.branch.setText(branch);
+
+    changes.submit(status);
+    history.submit(state.commits);
+    boolean history = onHistory();
+    binding.changes.setVisibility(history ? View.GONE : View.VISIBLE);
+    binding.history.setVisibility(history ? View.VISIBLE : View.GONE);
+    binding.commitPanel.setVisibility(history ? View.GONE : View.VISIBLE);
+    boolean nothing = history ? state.commits.isEmpty() : status.isClean();
+    binding.empty.setVisibility(nothing ? View.VISIBLE : View.GONE);
+    binding.emptyText.setText(history ? R.string.git_no_commits : R.string.git_clean);
+    updateCommit(state);
+  }
+
+  private void updateCommit(GitState state) {
+    if (binding == null || state == null || state.status == null) {
+      return;
+    }
+    int staged = state.status.staged().size();
+    boolean message = binding.message.getText() != null && binding.message.getText().toString().trim().length() > 0;
+    boolean amend = binding.amend.isChecked();
+    binding.commit.setText(staged > 0 ? getString(R.string.git_commit_count, staged) : getString(R.string.git_commit));
+    binding.commit.setEnabled(state.busy == null && ((staged > 0 && message) || amend));
+  }
+
+  @Override
+  public void onDestroyView() {
+    super.onDestroyView();
+    binding = null;
+  }
+}
