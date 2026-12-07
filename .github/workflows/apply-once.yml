@@ -1,0 +1,18 @@
+name: apply-once
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 tools/gen_settings.py
+          python3 tools/edit_core.py
+          rm tools/gen_settings.py tools/edit_core.py
+          git config user.name asm-bot
+          git config user.email asm-bot@users.noreply.github.com
+          git add -A
+          git commit -m "feat(settings): more editor options, formatter, build and native pages" -m "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>" -m "Claude-Session: https://claude.ai/code/session_01F7fjto5o3b3MMLCyXNFeJr"
+          git push
