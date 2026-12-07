@@ -1,0 +1,24 @@
+diff --git a/terminal/service/src/test/java/org/codirex/asm/terminal/service/TerminalEnvironmentJavaHomeTest.java b/terminal/service/src/test/java/org/codirex/asm/terminal/service/TerminalEnvironmentJavaHomeTest.java
+index ad1cfef..019f4ef 100644
+--- a/terminal/service/src/test/java/org/codirex/asm/terminal/service/TerminalEnvironmentJavaHomeTest.java
++++ b/terminal/service/src/test/java/org/codirex/asm/terminal/service/TerminalEnvironmentJavaHomeTest.java
+@@ -42,8 +42,8 @@ public final class TerminalEnvironmentJavaHomeTest {
+   @Test
+   public void theGradleJdkWinsOverNewerOnes() throws Exception {
+     File files = tmp.newFolder("f");
+-    File gradleJdk = jdk(files, "java-17-openjdk", true);
+-    jdk(files, "java-21-openjdk", true);
++    jdk(files, "java-17-openjdk", true);
++    File gradleJdk = jdk(files, "java-21-openjdk", true);
+     jdk(files, "java-25-openjdk", true);
+     jdk(files, "java-8-openjdk", true);
+     assertEquals(gradleJdk, new TerminalEnvironment(files).javaHome());
+@@ -52,7 +52,7 @@ public final class TerminalEnvironmentJavaHomeTest {
+   @Test
+   public void withoutTheGradleJdkTheNewestWins() throws Exception {
+     File files = tmp.newFolder("f");
+-    jdk(files, "java-21-openjdk", true);
++    jdk(files, "java-17-openjdk", true);
+     File newest = jdk(files, "java-25-openjdk", true);
+     jdk(files, "java-8-openjdk", true);
+     assertEquals(newest, new TerminalEnvironment(files).javaHome());
