@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onb_skip">تخطي</string>
+    <string name="onb_continue">متابعة</string>
+    <string name="onb_get_started">ابدأ</string>
+    <string name="onb_welcome_title">ابنِ تطبيقات أندرويد من هاتفك</string>
+    <string name="onb_welcome_body">محرر حقيقي وطرفية كاملة وبناء Gradle. الإعداد يستغرق بضع دقائق.</string>
+    <string name="onb_feature_code">ذكاء Java وKotlin وXML وC++</string>
+    <string name="onb_feature_code_body">إكمال تلقائي وإصلاحات سريعة ومنسّقات.</string>
+    <string name="onb_feature_build">Gradle وSDK وNDK على الجهاز</string>
+    <string name="onb_feature_build_body">ابنِ وشغّل الـ APK الذي كتبته.</string>
+    <string name="onb_feature_terminal">طرفية كاملة مع git</string>
+    <string name="onb_feature_terminal_body">أدواتك وشِلّك بدون root.</string>
+
+    <string name="onb_permissions_title">اسمح بعدة أشياء</string>
+    <string name="onb_permissions_body">يطلب ASM ما يحتاجه البناء فقط. يمكنك تغيير أي منها لاحقًا من إعدادات النظام.</string>
+    <string name="onb_perm_notifications">الإشعارات</string>
+    <string name="onb_perm_notifications_body">تعرض تقدم البناء وتُبقي الطرفية تعمل في الخلفية.</string>
+    <string name="onb_perm_install">تثبيت تطبيقات غير معروفة</string>
+    <string name="onb_perm_install_body">يتيح لـ ASM تثبيت ملفات APK التي تبنيها.</string>
+    <string name="onb_perm_battery">بطارية بلا قيود</string>
+    <string name="onb_perm_battery_body">يمنع أندرويد من إيقاف عمليات Gradle الطويلة.</string>
+    <string name="onb_perm_files">الوصول لكل الملفات (اختياري)</string>
+    <string name="onb_perm_files_body">افتح مشاريع خارج ASM، مثل مجلد التنزيلات.</string>
+    <string name="onb_allow">سماح</string>
+    <string name="onb_allowed">مسموح</string>
+
+    <string name="onb_options_title">جهّز أدواتك</string>
+    <string name="onb_options_body">سكريبت واحد يثبّت كل ما يلي. اترك الإصدارات الموصى بها أو غيّرها.</string>
+    <string name="onb_jdk">جافا (JDK)</string>
+    <string name="onb_gradle">Gradle</string>
+    <string name="onb_sdk">منصة Android SDK</string>
+    <string name="onb_native">أدوات C وC++ ‏(clang وCMake وNinja)</string>
+    <string name="onb_servers">خوادم اللغات (Java وKotlin وXML)</string>
+    <string name="onb_formatters">المنسّقات</string>
+    <string name="onb_wifi_only">اسأل قبل استخدام بيانات الهاتف</string>
+    <string name="onb_recommended">موصى به</string>
+    <string name="onb_estimate">حوالي %1$s للتنزيل.</string>
+    <string name="onb_install">ثبّت %1$s</string>
+    <string name="onb_later">خصّص لاحقًا</string>
+    <string name="onb_metered_title">بيانات الهاتف</string>
+    <string name="onb_metered_body">أنت لست على Wi-Fi. الإعداد ينزّل حوالي جيجابايت. هل تتابع؟</string>
+    <string name="onb_licence_title">ترخيص Android SDK</string>
+    <string name="onb_licence_body">يوفّر Google الـ Android SDK بموجب اتفاقية ترخيص Android Software Development Kit التي يمكنك قراءتها على developer.android.com/studio/terms. تثبيت الـ SDK يعني قبولها على هذا الجهاز.</string>
+    <string name="onb_licence_accept">أقبل وثبّت</string>
+
+    <string name="onb_progress_title">جارٍ التثبيت…</string>
+    <string name="onb_progress_finished">تم التثبيت</string>
+    <string name="onb_progress_failed">توقف الإعداد</string>
+    <string name="onb_counter">الخطوة %1$d من %2$d</string>
+    <string name="onb_step_userland">النظام الأساسي: bash وapt والأدوات الأساسية</string>
+    <string name="onb_progress_hint">يمكنك التنقل لتطبيق آخر. إن أوقف أندرويد ASM فافتح هذه الشاشة وشغّل الإعداد: الخطوات المنتهية تُتخطى.</string>
+    <string name="onb_retry">حاول مجددًا</string>
+    <string name="onb_background">شغّل في الخلفية</string>
+
+    <string name="onb_done_title">كل شيء جاهز</string>
+    <string name="onb_done_body">تم تثبيت كل شيء. في الإعدادات كل الخيارات عندما تريد تغيير أي منها.</string>
+    <string name="onb_create_project">أنشئ مشروعك الأول</string>
+    <string name="onb_open_settings">افتح الإعدادات</string>
+</resources>

@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onb_skip">Skip</string>
+    <string name="onb_continue">Continue</string>
+    <string name="onb_get_started">Get started</string>
+    <string name="onb_welcome_title">Build Android apps on your phone</string>
+    <string name="onb_welcome_body">A real editor, a full terminal and Gradle builds. Setting up takes a few minutes.</string>
+    <string name="onb_feature_code">Java, Kotlin, XML and C++ intelligence</string>
+    <string name="onb_feature_code_body">Completion, quick fixes and formatters.</string>
+    <string name="onb_feature_build">Gradle, SDK and NDK on the device</string>
+    <string name="onb_feature_build_body">Build and run the APK you just wrote.</string>
+    <string name="onb_feature_terminal">A full terminal with git</string>
+    <string name="onb_feature_terminal_body">Your tools, your shell, no root.</string>
+
+    <string name="onb_permissions_title">Allow a few things</string>
+    <string name="onb_permissions_body">ASM asks only for what builds need. You can change any of this later in the system settings.</string>
+    <string name="onb_perm_notifications">Notifications</string>
+    <string name="onb_perm_notifications_body">Shows build progress and keeps the terminal alive in the background.</string>
+    <string name="onb_perm_install">Install unknown apps</string>
+    <string name="onb_perm_install_body">Lets ASM install the APKs you build.</string>
+    <string name="onb_perm_battery">Unrestricted battery</string>
+    <string name="onb_perm_battery_body">Stops Android from pausing long Gradle builds.</string>
+    <string name="onb_perm_files">All files access (optional)</string>
+    <string name="onb_perm_files_body">Open projects that live outside ASM, for example in Downloads.</string>
+    <string name="onb_allow">Allow</string>
+    <string name="onb_allowed">Allowed</string>
+
+    <string name="onb_options_title">Set up your toolchain</string>
+    <string name="onb_options_body">One script installs everything below. Keep the recommended versions or change them.</string>
+    <string name="onb_jdk">Java (JDK)</string>
+    <string name="onb_gradle">Gradle</string>
+    <string name="onb_sdk">Android SDK platform</string>
+    <string name="onb_native">C and C++ tools (clang, CMake, Ninja)</string>
+    <string name="onb_servers">Language servers (Java, Kotlin, XML)</string>
+    <string name="onb_formatters">Formatters</string>
+    <string name="onb_wifi_only">Ask before using mobile data</string>
+    <string name="onb_recommended">recommended</string>
+    <string name="onb_estimate">About %1$s to download.</string>
+    <string name="onb_install">Install %1$s</string>
+    <string name="onb_later">Customise later</string>
+    <string name="onb_metered_title">Mobile data</string>
+    <string name="onb_metered_body">You are not on Wi-Fi. The setup downloads about a gigabyte. Continue?</string>
+    <string name="onb_licence_title">Android SDK licence</string>
+    <string name="onb_licence_body">The Android SDK is provided by Google under the Android Software Development Kit License Agreement, which you can read at developer.android.com/studio/terms. Installing the SDK accepts it for you on this device.</string>
+    <string name="onb_licence_accept">Accept and install</string>
+
+    <string name="onb_progress_title">Installing…</string>
+    <string name="onb_progress_finished">Installed</string>
+    <string name="onb_progress_failed">The setup stopped</string>
+    <string name="onb_counter">Step %1$d of %2$d</string>
+    <string name="onb_step_userland">Base system: bash, apt, core tools</string>
+    <string name="onb_progress_hint">You can switch to another app. If Android stops ASM, open this screen again and run the setup: finished steps are skipped.</string>
+    <string name="onb_retry">Try again</string>
+    <string name="onb_background">Run in background</string>
+
+    <string name="onb_done_title">You’re all set</string>
+    <string name="onb_done_body">Everything is installed. The settings have every option when you want to change one.</string>
+    <string name="onb_create_project">Create your first project</string>
+    <string name="onb_open_settings">Open settings</string>
+</resources>
