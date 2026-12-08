@@ -108,6 +108,8 @@ public final class GitFragment extends Fragment {
 
     binding.tabs.check(R.id.tabChanges);
     binding.tabs.addOnButtonCheckedListener((group, id, checked) -> showTab());
+    binding.branch.setOnClickListener(
+        v -> new GitBranchesSheet().show(getChildFragmentManager(), "branches"));
     binding.fetch.setOnClickListener(v -> model.fetch());
     binding.pull.setOnClickListener(v -> model.pull(false));
     binding.push.setOnClickListener(v -> model.push());
