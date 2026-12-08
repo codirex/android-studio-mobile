@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="clone_title">Clone a repository</string>
+    <string name="clone_url_hint">Repository address (https, ssh or owner/repo)</string>
+    <string name="clone_detected">%1$s · %2$s</string>
+    <string name="clone_invalid">This is not a repository address.</string>
+    <string name="clone_public">Public</string>
+    <string name="clone_private">Private</string>
+    <string name="clone_token_hint">Access token</string>
+    <string name="clone_token_note">A private repository needs an access token. It is sent only to this host.</string>
+    <string name="clone_token_saved">A token for %1$s is saved. Leave the field empty to use it.</string>
+    <string name="clone_ssh_note">SSH addresses use the keys of the terminal; no token is needed.</string>
+    <string name="clone_remember">Remember the token (encrypted)</string>
+    <string name="clone_folder_hint">Folder name</string>
+    <string name="clone_folder_invalid">Use letters, digits, dot, dash and underscore.</string>
+    <string name="clone_exists">A project with this name already exists.</string>
+    <string name="clone_branch_hint">Branch (optional)</string>
+    <string name="clone_shallow">Shallow clone (latest commit only)</string>
+    <string name="clone_submodules">Include submodules</string>
+    <string name="clone_start">Clone</string>
+    <string name="clone_cancel">Cancel</string>
+    <string name="clone_auth_hint">Authentication failed. Choose Private and enter an access token with read access to the repository.</string>
+</resources>

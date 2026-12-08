@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="clone_title">استنساخ مستودع</string>
+    <string name="clone_url_hint">عنوان المستودع (https أو ssh أو owner/repo)</string>
+    <string name="clone_detected">%1$s · %2$s</string>
+    <string name="clone_invalid">هذا ليس عنوان مستودع.</string>
+    <string name="clone_public">عام</string>
+    <string name="clone_private">خاص</string>
+    <string name="clone_token_hint">رمز الوصول (token)</string>
+    <string name="clone_token_note">المستودع الخاص يحتاج رمز وصول. يُرسل لهذا المضيف فقط.</string>
+    <string name="clone_token_saved">يوجد token محفوظ لـ %1$s. اترك الحقل فارغًا لاستخدامه.</string>
+    <string name="clone_ssh_note">عناوين SSH تستخدم مفاتيح الـ terminal ولا تحتاج token.</string>
+    <string name="clone_remember">تذكّر الـ token (مشفّر)</string>
+    <string name="clone_folder_hint">اسم المجلد</string>
+    <string name="clone_folder_invalid">استخدم حروفًا وأرقامًا ونقطة وشرطة وشرطة سفلية.</string>
+    <string name="clone_exists">يوجد مشروع بهذا الاسم بالفعل.</string>
+    <string name="clone_branch_hint">الفرع (اختياري)</string>
+    <string name="clone_shallow">استنساخ سطحي (آخر commit فقط)</string>
+    <string name="clone_submodules">تضمين الـ submodules</string>
+    <string name="clone_start">استنساخ</string>
+    <string name="clone_cancel">إلغاء</string>
+    <string name="clone_auth_hint">فشلت المصادقة. اختر «خاص» وأدخل token له صلاحية قراءة المستودع.</string>
+</resources>
