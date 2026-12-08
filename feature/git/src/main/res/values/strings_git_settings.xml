@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="git_set_title">Git settings</string>
+    <string name="git_set_identity">Commit author</string>
+    <string name="git_set_name">Name</string>
+    <string name="git_set_email">E-mail</string>
+    <string name="git_set_branch">First branch of a new repository</string>
+    <string name="git_set_save">Save</string>
+    <string name="git_set_saved">Saved.</string>
+    <string name="git_set_accounts">Access tokens</string>
+    <string name="git_set_no_accounts">No token is saved. Add one to clone, fetch, pull and push private repositories.</string>
+    <string name="git_set_host">Host (for example github.com)</string>
+    <string name="git_set_add">Save token</string>
+    <string name="git_set_remove">Remove</string>
+    <string name="git_set_account_invalid">Enter a host name and a token.</string>
+</resources>

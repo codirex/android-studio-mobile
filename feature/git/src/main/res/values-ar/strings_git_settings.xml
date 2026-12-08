@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="git_set_title">إعدادات Git</string>
+    <string name="git_set_identity">كاتب الـ commit</string>
+    <string name="git_set_name">الاسم</string>
+    <string name="git_set_email">البريد الإلكتروني</string>
+    <string name="git_set_branch">الفرع الأول لأي مستودع جديد</string>
+    <string name="git_set_save">حفظ</string>
+    <string name="git_set_saved">تم الحفظ.</string>
+    <string name="git_set_accounts">رموز الوصول (tokens)</string>
+    <string name="git_set_no_accounts">لا يوجد token محفوظ. أضف واحدًا لاستنساخ المستودعات الخاصة وعمل fetch وpull وpush عليها.</string>
+    <string name="git_set_host">المضيف (مثل github.com)</string>
+    <string name="git_set_add">حفظ الـ token</string>
+    <string name="git_set_remove">إزالة</string>
+    <string name="git_set_account_invalid">أدخل اسم المضيف والـ token.</string>
+</resources>
