@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="git_gh_publish">Publish to GitHub</string>
+    <string name="git_gh_name_hint">Repository name</string>
+    <string name="git_gh_private">Private repository</string>
+    <string name="git_gh_no_token">Save a GitHub access token first (Settings, Git, Access tokens) with the host github.com.</string>
+    <string name="git_gh_bad_name">Use letters, digits, dot, dash and underscore.</string>
+</resources>

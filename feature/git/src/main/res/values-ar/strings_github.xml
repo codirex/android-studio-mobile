@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="git_gh_publish">نشر على GitHub</string>
+    <string name="git_gh_name_hint">اسم المستودع</string>
+    <string name="git_gh_private">مستودع خاص</string>
+    <string name="git_gh_no_token">احفظ token لـ GitHub أولًا (الإعدادات ثم Git ثم رموز الوصول) باسم المضيف github.com.</string>
+    <string name="git_gh_bad_name">استخدم حروفًا وأرقامًا ونقطة وشرطة وشرطة سفلية.</string>
+</resources>
