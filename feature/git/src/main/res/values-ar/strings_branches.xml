@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="git_br_title">الفروع</string>
+    <string name="git_br_new">فرع جديد</string>
+    <string name="git_br_create">إنشاء</string>
+    <string name="git_br_name_hint">اسم الفرع</string>
+    <string name="git_br_invalid">اسم الفرع غير صالح.</string>
+    <string name="git_br_stash">Stash</string>
+    <string name="git_br_stash_pop">استرجاع الـ stash</string>
+    <string name="git_br_none">لا توجد فروع بعد. اعمل أول commit.</string>
+    <string name="git_br_switch">التبديل إلى هذا الفرع</string>
+    <string name="git_br_merge">دمجه في الفرع الحالي</string>
+    <string name="git_br_delete">حذف</string>
+    <string name="git_br_force">حذف إجباري</string>
+    <string name="git_br_delete_ask">حذف الفرع %1$s؟</string>
+</resources>

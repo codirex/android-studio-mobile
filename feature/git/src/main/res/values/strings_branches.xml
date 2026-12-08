@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="git_br_title">Branches</string>
+    <string name="git_br_new">New branch</string>
+    <string name="git_br_create">Create</string>
+    <string name="git_br_name_hint">Branch name</string>
+    <string name="git_br_invalid">This is not a valid branch name.</string>
+    <string name="git_br_stash">Stash</string>
+    <string name="git_br_stash_pop">Pop stash</string>
+    <string name="git_br_none">No branches yet. Make a first commit.</string>
+    <string name="git_br_switch">Switch to this branch</string>
+    <string name="git_br_merge">Merge into the current branch</string>
+    <string name="git_br_delete">Delete</string>
+    <string name="git_br_force">Force delete</string>
+    <string name="git_br_delete_ask">Delete the branch %1$s?</string>
+</resources>
