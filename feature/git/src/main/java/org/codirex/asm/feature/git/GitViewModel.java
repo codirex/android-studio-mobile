@@ -8,9 +8,11 @@ import androidx.lifecycle.MutableLiveData;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import org.codirex.asm.core.preferences.GitCredentials;
 import org.codirex.asm.domain.git.GitCommands;
 import org.codirex.asm.domain.git.GitCommit;
 import org.codirex.asm.domain.git.GitDiff;
+import org.codirex.asm.domain.git.GitRemote;
 import org.codirex.asm.domain.git.GitStatus;
 
 /** The state and the actions of the git screen for one project folder (ADR-0044). */
@@ -23,12 +25,14 @@ public final class GitViewModel extends AndroidViewModel {
 
   private final MutableLiveData<GitState> state = new MutableLiveData<>();
   private final GitRunner runner;
+  private final GitCredentials credentials;
   private String directory = "";
   private GitState current = new GitState(null, null, false, null, null);
 
   public GitViewModel(@NonNull Application application) {
     super(application);
     runner = new GitRunner(application);
+    credentials = new GitCredentials(application);
   }
 
   LiveData<GitState> state() {
@@ -97,11 +101,11 @@ public final class GitViewModel extends AndroidViewModel {
   }
 
   void fetch() {
-    act("fetch", GitCommands.fetch(null, true), null);
+    network("fetch", GitCommands.fetch(null, true));
   }
 
   void pull(boolean rebase) {
-    act("pull", GitCommands.pull(rebase), null);
+    network("pull", GitCommands.pull(rebase));
   }
 
   /** Pushes the current branch; one without an upstream is published to {@code origin}. */
@@ -111,7 +115,7 @@ public final class GitViewModel extends AndroidViewModel {
       return;
     }
     boolean publish = status.upstream() == null;
-    act("push", GitCommands.push("origin", status.branch(), publish, false), null);
+    network("push", GitCommands.push("origin", status.branch(), publish, false));
   }
 
   /** Loads the diff of a file (changes in the work tree or in the index), or of a commit. */
@@ -158,6 +162,29 @@ public final class GitViewModel extends AndroidViewModel {
             after.run();
           }
           refresh(out.ok() ? null : out.text());
+        });
+  }
+
+  /** Runs a command that talks to the remote, with the saved token of the host of {@code origin}. */
+  private void network(String what, List<String> command) {
+    publish(current.withBusy(what));
+    runner.run(
+        directory,
+        GitCommands.originUrl(),
+        null,
+        found -> {
+          String token = "";
+          GitRemote remote = found.ok() ? GitRemote.parse(found.text().trim()) : null;
+          if (remote != null && !remote.isSsh()) {
+            String saved = credentials.token(remote.host());
+            token = saved == null ? "" : saved;
+          }
+          runner.run(
+              directory,
+              command,
+              token,
+              null,
+              out -> refresh(out.ok() ? null : out.text()));
         });
   }
 

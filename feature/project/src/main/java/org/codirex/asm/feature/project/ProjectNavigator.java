@@ -9,6 +9,9 @@ import org.codirex.asm.domain.project.ProjectName;
  */
 public interface ProjectNavigator {
 
+  /** Show the screen that clones a repository into a new project. */
+  void showCloneProject();
+
   /** Show the screen that creates a project. */
   void showCreateProject();
 

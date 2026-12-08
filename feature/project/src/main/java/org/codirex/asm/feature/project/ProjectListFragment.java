@@ -80,10 +80,16 @@ public final class ProjectListFragment extends Fragment {
                 MenuItem item =
                     menu.add(Menu.NONE, R.id.action_import_project, 10, R.string.project_import);
                 item.setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
+                menu.add(Menu.NONE, R.id.action_clone_project, 11, R.string.project_clone)
+                    .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
               }
 
               @Override
               public boolean onMenuItemSelected(@NonNull MenuItem item) {
+                if (item.getItemId() == R.id.action_clone_project) {
+                  navigator().showCloneProject();
+                  return true;
+                }
                 if (item.getItemId() == R.id.action_import_project) {
                   importPicker.launch(ARCHIVE_TYPES);
                   return true;

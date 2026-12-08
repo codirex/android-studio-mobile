@@ -23,7 +23,9 @@ import org.codirex.asm.feature.build.BuildFragment;
 import org.codirex.asm.feature.build.BuildNavigator;
 import org.codirex.asm.feature.editor.EditorNavigator;
 import org.codirex.asm.feature.filetree.FileTreeNavigator;
+import org.codirex.asm.feature.git.CloneFragment;
 import org.codirex.asm.feature.git.GitFragment;
+import org.codirex.asm.feature.git.GitNavigator;
 import org.codirex.asm.feature.project.CreateProjectFragment;
 import org.codirex.asm.feature.project.ProjectListFragment;
 import org.codirex.asm.feature.project.ProjectNavigator;
@@ -46,6 +48,7 @@ import org.codirex.asm.feature.toolchain.ToolchainNavigator;
 @AndroidEntryPoint
 public final class MainActivity extends AppCompatActivity
     implements ProjectNavigator,
+        GitNavigator,
         FileTreeNavigator,
         EditorNavigator,
         ToolchainNavigator,
@@ -206,6 +209,23 @@ public final class MainActivity extends AppCompatActivity
         .replace(R.id.container, new CreateProjectFragment())
         .addToBackStack(null)
         .commit();
+  }
+
+  @Override
+  public void showCloneProject() {
+    getSupportFragmentManager()
+        .beginTransaction()
+        .replace(R.id.container, new CloneFragment())
+        .addToBackStack(null)
+        .commit();
+  }
+
+  @Override
+  public void onCloned(String folderName) {
+    getSupportFragmentManager().popBackStack();
+    if (ProjectName.validate(folderName).isValid()) {
+      showProject(ProjectName.of(folderName));
+    }
   }
 
   @Override

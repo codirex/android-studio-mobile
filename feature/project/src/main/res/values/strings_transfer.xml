@@ -6,4 +6,5 @@
     <string name="project_actions_delete">Delete…</string>
     <string name="project_export_done">Exported “%1$s”</string>
     <string name="error_invalid_archive">This file is not a usable project archive.</string>
+    <string name="project_clone">Clone from Git…</string>
 </resources>

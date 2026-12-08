@@ -211,6 +211,11 @@ public final class GitCommands {
     return list("tag", "-a", ref(name), "-m", message);
   }
 
+  /** The address of {@code origin}. */
+  public static List<String> originUrl() {
+    return list("remote", "get-url", "origin");
+  }
+
   public static List<String> remotes() {
     return list("remote", "-v");
   }

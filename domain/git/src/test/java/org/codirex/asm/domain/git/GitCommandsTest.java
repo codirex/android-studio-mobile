@@ -89,4 +89,9 @@ public final class GitCommandsTest {
         Arrays.asList("diff", "--no-color", "--no-ext-diff", "--no-index", "--", "/dev/null", "a.txt"),
         GitCommands.diffUntracked("a.txt"));
   }
+
+  @Test
+  public void originUrlAsksForTheOrigin() {
+    assertEquals(Arrays.asList("remote", "get-url", "origin"), GitCommands.originUrl());
+  }
 }
