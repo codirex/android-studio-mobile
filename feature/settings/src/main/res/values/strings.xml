@@ -161,4 +161,6 @@
     <string name="settings_native_cmake_type">CMake build type</string>
     <string name="settings_native_abis">ABIs</string>
     <string name="settings_native_abis_summary">Architectures a native build produces</string>
+    <string name="settings_git">Git</string>
+    <string name="settings_git_summary">Author, branch and access tokens</string>
 </resources>

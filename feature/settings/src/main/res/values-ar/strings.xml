@@ -130,4 +130,6 @@
     <string name="settings_native_cmake_type">نوع بناء CMake</string>
     <string name="settings_native_abis">المعماريات (ABIs)</string>
     <string name="settings_native_abis_summary">المعماريات التي ينتجها بناء native</string>
+    <string name="settings_git">Git</string>
+    <string name="settings_git_summary">الكاتب والفرع ورموز الوصول</string>
 </resources>

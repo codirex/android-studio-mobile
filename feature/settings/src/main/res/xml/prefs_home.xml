@@ -41,6 +41,11 @@
             app:title="@string/settings_native" />
         <Preference
             app:iconSpaceReserved="false"
+            app:key="home_git"
+            app:summary="@string/settings_git_summary"
+            app:title="@string/settings_git" />
+        <Preference
+            app:iconSpaceReserved="false"
             app:key="home_projects"
             app:summary="@string/settings_projects_summary"
             app:title="@string/settings_projects" />

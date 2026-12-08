@@ -16,6 +16,9 @@ public interface SettingsNavigator {
   /** Show the environment variables of the terminal. */
   void showEnvironment();
 
+  /** Show the git settings (author, first branch, access tokens). */
+  void showGitSettings();
+
   /** Show the template manager. */
   void showTemplates();
 }

@@ -26,6 +26,7 @@ import org.codirex.asm.feature.filetree.FileTreeNavigator;
 import org.codirex.asm.feature.git.CloneFragment;
 import org.codirex.asm.feature.git.GitFragment;
 import org.codirex.asm.feature.git.GitNavigator;
+import org.codirex.asm.feature.git.GitSettingsFragment;
 import org.codirex.asm.feature.project.CreateProjectFragment;
 import org.codirex.asm.feature.project.ProjectListFragment;
 import org.codirex.asm.feature.project.ProjectNavigator;
@@ -300,6 +301,15 @@ public final class MainActivity extends AppCompatActivity
     getSupportFragmentManager()
         .beginTransaction()
         .replace(R.id.container, new SettingsHomeFragment())
+        .addToBackStack(null)
+        .commit();
+  }
+
+  @Override
+  public void showGitSettings() {
+    getSupportFragmentManager()
+        .beginTransaction()
+        .replace(R.id.container, new GitSettingsFragment())
         .addToBackStack(null)
         .commit();
   }
