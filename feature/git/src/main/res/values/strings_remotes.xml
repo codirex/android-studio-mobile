@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="git_rt_open">Remotes and tags</string>
+    <string name="git_rt_title">Remotes and tags</string>
+    <string name="git_rt_remotes">Remotes</string>
+    <string name="git_rt_tags">Tags</string>
+    <string name="git_rt_add_remote">Add a remote</string>
+    <string name="git_rt_add_tag">New tag</string>
+    <string name="git_rt_no_remotes">No remote yet. Add one to publish this repository.</string>
+    <string name="git_rt_no_tags">No tags yet.</string>
+    <string name="git_rt_name_hint">Name (for example origin)</string>
+    <string name="git_rt_url_hint">Repository address</string>
+    <string name="git_rt_tag_hint">Tag name</string>
+    <string name="git_rt_message_hint">Message (optional, makes an annotated tag)</string>
+    <string name="git_rt_invalid">Check the name and the repository address.</string>
+    <string name="git_rt_change_url">Change the address</string>
+    <string name="git_rt_remove">Remove the remote</string>
+    <string name="git_rt_push_tag">Push the tag to origin</string>
+    <string name="git_rt_delete_tag">Delete the tag</string>
+</resources>

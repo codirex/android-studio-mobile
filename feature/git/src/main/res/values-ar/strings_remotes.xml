@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="git_rt_open">الـ remotes والـ tags</string>
+    <string name="git_rt_title">الـ remotes والـ tags</string>
+    <string name="git_rt_remotes">Remotes</string>
+    <string name="git_rt_tags">Tags</string>
+    <string name="git_rt_add_remote">إضافة remote</string>
+    <string name="git_rt_add_tag">tag جديد</string>
+    <string name="git_rt_no_remotes">لا يوجد remote بعد. أضف واحدًا لنشر هذا المستودع.</string>
+    <string name="git_rt_no_tags">لا توجد tags بعد.</string>
+    <string name="git_rt_name_hint">الاسم (مثل origin)</string>
+    <string name="git_rt_url_hint">عنوان المستودع</string>
+    <string name="git_rt_tag_hint">اسم الـ tag</string>
+    <string name="git_rt_message_hint">رسالة (اختيارية، تجعله annotated tag)</string>
+    <string name="git_rt_invalid">راجع الاسم وعنوان المستودع.</string>
+    <string name="git_rt_change_url">تغيير العنوان</string>
+    <string name="git_rt_remove">حذف الـ remote</string>
+    <string name="git_rt_push_tag">دفع الـ tag إلى origin</string>
+    <string name="git_rt_delete_tag">حذف الـ tag</string>
+</resources>
