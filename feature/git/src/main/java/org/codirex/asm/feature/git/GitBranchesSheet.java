@@ -62,6 +62,11 @@ public final class GitBranchesSheet extends BottomSheetDialogFragment {
     binding.list.setLayoutManager(new LinearLayoutManager(requireContext()));
     binding.list.setAdapter(adapter);
     binding.create.setOnClickListener(v -> askName());
+    binding.remotes.setOnClickListener(
+        v -> {
+          new GitRemotesSheet().show(getParentFragmentManager(), "remotes");
+          dismiss();
+        });
     binding.stash.setOnClickListener(
         v -> {
           model.stash();

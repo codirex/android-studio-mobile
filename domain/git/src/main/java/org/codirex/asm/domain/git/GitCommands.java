@@ -211,6 +211,15 @@ public final class GitCommands {
     return list("tag", "-a", ref(name), "-m", message);
   }
 
+  /** The tags, newest first. */
+  public static List<String> tags() {
+    return list("tag", "--list", "--sort=-creatordate");
+  }
+
+  public static List<String> deleteTag(String name) {
+    return list("tag", "-d", ref(name));
+  }
+
   /** The address of {@code origin}. */
   public static List<String> originUrl() {
     return list("remote", "get-url", "origin");

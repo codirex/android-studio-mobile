@@ -91,6 +91,12 @@ public final class GitCommandsTest {
   }
 
   @Test
+  public void tagsAreListedAndDeletedByName() {
+    assertEquals(Arrays.asList("tag", "--list", "--sort=-creatordate"), GitCommands.tags());
+    assertEquals(Arrays.asList("tag", "-d", "v1"), GitCommands.deleteTag("v1"));
+  }
+
+  @Test
   public void originUrlAsksForTheOrigin() {
     assertEquals(Arrays.asList("remote", "get-url", "origin"), GitCommands.originUrl());
   }

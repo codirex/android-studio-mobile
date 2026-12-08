@@ -120,6 +120,64 @@ public final class GitViewModel extends AndroidViewModel {
     act("stash", GitCommands.stashPop(0), null);
   }
 
+  /** Gets a list of texts. */
+  interface ListCallback {
+    void done(List<String> items);
+  }
+
+  /** Gets the remotes, each as {name, address}. */
+  interface RemotesCallback {
+    void done(List<String[]> remotes);
+  }
+
+  void loadRemotes(RemotesCallback callback) {
+    runner.run(
+        directory,
+        GitCommands.remotes(),
+        null,
+        out ->
+            callback.done(
+                out.ok()
+                    ? org.codirex.asm.domain.git.GitRemoteList.parse(out.text())
+                    : Collections.<String[]>emptyList()));
+  }
+
+  void loadTags(ListCallback callback) {
+    runner.run(
+        directory,
+        GitCommands.tags(),
+        null,
+        out ->
+            callback.done(
+                out.ok()
+                    ? org.codirex.asm.domain.git.GitRemoteList.parseTags(out.text())
+                    : Collections.<String>emptyList()));
+  }
+
+  void addRemote(String name, String url) {
+    act("remote", GitCommands.addRemote(name, url), null);
+  }
+
+  void setRemoteUrl(String name, String url) {
+    act("remote", GitCommands.setRemoteUrl(name, url), null);
+  }
+
+  void removeRemote(String name) {
+    act("remote", GitCommands.removeRemote(name), null);
+  }
+
+  void createTag(String name, String message) {
+    act("tag", GitCommands.tag(name, message), null);
+  }
+
+  void deleteTag(String name) {
+    act("tag", GitCommands.deleteTag(name), null);
+  }
+
+  void pushTag(String name) {
+    network("push", GitCommands.pushTag("origin", name));
+  }
+
   void initialise() {
     act("init", GitCommands.init("main"), null);
   }

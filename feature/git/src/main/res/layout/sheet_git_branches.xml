@@ -41,6 +41,14 @@
             android:text="@string/git_br_stash_pop" />
     </LinearLayout>
 
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/remotes"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:text="@string/git_rt_open" />
+
     <TextView
         android:id="@+id/empty"
         android:layout_width="match_parent"
