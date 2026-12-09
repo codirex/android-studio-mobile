@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="git_blame">Blame</string>
+    <string name="git_file_history">History</string>
+    <string name="git_blame_title">Blame · %1$s</string>
+    <string name="git_blame_empty">Nothing to show. The file may not be committed yet.</string>
+    <string name="git_file_history_empty">This file has no commits yet.</string>
+</resources>

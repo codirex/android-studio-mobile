@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="git_blame">Blame</string>
+    <string name="git_file_history">التاريخ</string>
+    <string name="git_blame_title">Blame · %1$s</string>
+    <string name="git_blame_empty">مفيش حاجة تتعرض. ممكن الملف لسه ما اتعملوش commit.</string>
+    <string name="git_file_history_empty">الملف ده ما لهوش commits لسه.</string>
+</resources>
