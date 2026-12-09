@@ -56,6 +56,11 @@ public final class GitCommands {
     return a;
   }
 
+  /** Who last changed each line of a file (machine readable, one full record per line). */
+  public static List<String> blame(String path) {
+    return list("blame", "--line-porcelain", "--", path(path));
+  }
+
   /** The changes of one file or, with a null path, of everything, in the work tree or in the index. */
   public static List<String> diff(String path, boolean staged) {
     List<String> a = list("diff", "--no-color", "--no-ext-diff");

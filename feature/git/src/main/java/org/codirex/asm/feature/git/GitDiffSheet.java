@@ -57,6 +57,12 @@ public final class GitDiffSheet extends BottomSheetDialogFragment {
     boolean untracked = args.getBoolean(UNTRACKED);
     String commit = args.getString(COMMIT);
     binding.title.setText(args.getString(TITLE));
+    final String filePath = args.getString(PATH);
+    boolean fileLevel = filePath != null && commit == null && !untracked;
+    binding.fileActions.setVisibility(fileLevel ? View.VISIBLE : View.GONE);
+    binding.blame.setOnClickListener(
+        v -> GitBlameSheet.of(filePath).show(getParentFragmentManager(), "blame"));
+    binding.history.setOnClickListener(v -> showHistory(filePath));
     String label = commit != null || untracked ? null : getString(staged ? R.string.git_unstage : R.string.git_stage);
     adapter =
         new DiffAdapter(
@@ -65,6 +71,36 @@ public final class GitDiffSheet extends BottomSheetDialogFragment {
     binding.lines.setLayoutManager(new LinearLayoutManager(requireContext()));
     binding.lines.setAdapter(adapter);
     load();
+  }
+
+  /** The commits that changed the file; a tap opens one of them. */
+  private void showHistory(String path) {
+    model.loadFileHistory(
+        path,
+        (commits, error) -> {
+          if (binding == null) {
+            return;
+          }
+          if (commits.isEmpty()) {
+            binding.note.setVisibility(View.VISIBLE);
+            binding.note.setText(error != null ? error : getString(R.string.git_file_history_empty));
+            return;
+          }
+          String[] labels = new String[commits.size()];
+          for (int i = 0; i < labels.length; i++) {
+            labels[i] = commits.get(i).shortHash() + "  " + commits.get(i).subject();
+          }
+          new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+              .setTitle(path)
+              .setItems(
+                  labels,
+                  (d, which) -> {
+                    org.codirex.asm.domain.git.GitCommit c = commits.get(which);
+                    GitDiffSheet.of(null, false, false, c.hash(), c.shortHash() + "  " + c.subject())
+                        .show(getParentFragmentManager(), "diff");
+                  })
+              .show();
+        });
   }
 
   private void load() {

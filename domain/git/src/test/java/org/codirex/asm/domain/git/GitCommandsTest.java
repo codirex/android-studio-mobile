@@ -125,6 +125,12 @@ public final class GitCommandsTest {
   }
 
   @Test
+  public void blameReadsOneFile() {
+    assertEquals(
+        Arrays.asList("blame", "--line-porcelain", "--", "a/b.txt"), GitCommands.blame("a/b.txt"));
+  }
+
+  @Test
   public void originUrlAsksForTheOrigin() {
     assertEquals(Arrays.asList("remote", "get-url", "origin"), GitCommands.originUrl());
   }

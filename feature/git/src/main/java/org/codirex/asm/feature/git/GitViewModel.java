@@ -371,6 +371,38 @@ public final class GitViewModel extends AndroidViewModel {
         });
   }
 
+  /** Loads who last changed each line of a file. */
+  void loadBlame(
+      String path,
+      java.util.function.BiConsumer<List<org.codirex.asm.domain.git.GitBlame.Line>, String> done) {
+    runner.run(
+        directory,
+        GitCommands.blame(path),
+        null,
+        out ->
+            done.accept(
+                out.ok()
+                    ? org.codirex.asm.domain.git.GitBlame.parse(out.text())
+                    : Collections.<org.codirex.asm.domain.git.GitBlame.Line>emptyList(),
+                out.ok() ? null : out.text()));
+  }
+
+  /** Loads the commits that changed one file. */
+  void loadFileHistory(
+      String path,
+      java.util.function.BiConsumer<List<org.codirex.asm.domain.git.GitCommit>, String> done) {
+    runner.run(
+        directory,
+        GitCommands.log(200, null, path),
+        null,
+        out ->
+            done.accept(
+                out.ok()
+                    ? org.codirex.asm.domain.git.GitCommit.parse(out.text())
+                    : Collections.<org.codirex.asm.domain.git.GitCommit>emptyList(),
+                out.ok() ? null : out.text()));
+  }
+
   /** Stages (or, with {@code reverse}, unstages) one hunk of a file. */
   void applyHunk(GitDiff.FileDiff file, GitDiff.Hunk hunk, boolean reverse, Runnable done) {
     runner.run(
