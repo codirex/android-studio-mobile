@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="git_op_text">عملية %1$s متوقفة في المنتصف. حلّ التعارضات ثم تابع.</string>
+    <string name="git_op_continue">متابعة</string>
+    <string name="git_op_abort">إلغاء العملية</string>
+    <string name="git_op_abort_ask">إلغاء عملية %1$s والرجوع لما كان قبلها؟</string>
+    <string name="git_res_mine">إبقاء نسختي (ours)</string>
+    <string name="git_res_theirs">أخذ نسختهم (theirs)</string>
+    <string name="git_res_mark">وضع علامة «تم الحل»</string>
+    <string name="git_cm_pick">Cherry-pick إلى الفرع الحالي</string>
+    <string name="git_cm_revert">عكس هذا الـ commit (revert)</string>
+    <string name="git_cm_reset_soft">رجوع إلى هنا مع إبقاء التغييرات staged</string>
+    <string name="git_cm_reset_mixed">رجوع إلى هنا مع إبقاء التغييرات unstaged</string>
+    <string name="git_cm_reset_hard">رجوع إلى هنا مع حذف كل التغييرات</string>
+    <string name="git_cm_branch">فرع جديد من هنا</string>
+    <string name="git_cm_hard_ask">حذف كل تغيير بعد هذا الـ commit؟ لا يمكن التراجع.</string>
+    <string name="git_cm_branch_name">اسم الفرع</string>
+    <string name="git_br_rebase">عمل rebase للفرع الحالي عليه</string>
+</resources>

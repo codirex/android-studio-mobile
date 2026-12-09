@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="git_op_text">A %1$s is in progress. Resolve the conflicts, then continue.</string>
+    <string name="git_op_continue">Continue</string>
+    <string name="git_op_abort">Abort</string>
+    <string name="git_op_abort_ask">Abort the %1$s and go back to how it was before?</string>
+    <string name="git_res_mine">Keep mine (ours)</string>
+    <string name="git_res_theirs">Take theirs</string>
+    <string name="git_res_mark">Mark as resolved</string>
+    <string name="git_cm_pick">Cherry-pick onto the current branch</string>
+    <string name="git_cm_revert">Revert this commit</string>
+    <string name="git_cm_reset_soft">Reset here, keep changes staged</string>
+    <string name="git_cm_reset_mixed">Reset here, keep changes unstaged</string>
+    <string name="git_cm_reset_hard">Reset here and discard all changes</string>
+    <string name="git_cm_branch">New branch from here</string>
+    <string name="git_cm_hard_ask">Discard every change after this commit? This cannot be undone.</string>
+    <string name="git_cm_branch_name">Branch name</string>
+    <string name="git_br_rebase">Rebase the current branch onto it</string>
+</resources>
