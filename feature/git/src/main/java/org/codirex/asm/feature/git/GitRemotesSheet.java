@@ -78,6 +78,7 @@ public final class GitRemotesSheet extends BottomSheetDialogFragment {
       }
     });
     binding.add.setOnClickListener(v -> add());
+    binding.publishGithub.setOnClickListener(v -> askPublish());
     load();
   }
 
@@ -87,6 +88,7 @@ public final class GitRemotesSheet extends BottomSheetDialogFragment {
 
   private void load() {
     binding.add.setText(remotesTab() ? R.string.git_rt_add_remote : R.string.git_rt_add_tag);
+    binding.publishGithub.setVisibility(remotesTab() ? View.VISIBLE : View.GONE);
     if (remotesTab()) {
       model.loadRemotes(
           list -> {
@@ -151,6 +153,39 @@ public final class GitRemotesSheet extends BottomSheetDialogFragment {
             dismiss();
           });
     }
+  }
+
+  private void askPublish() {
+    int pad = (int) (20 * getResources().getDisplayMetrics().density);
+    LinearLayout box = new LinearLayout(requireContext());
+    box.setOrientation(LinearLayout.VERTICAL);
+    box.setPadding(pad, pad / 2, pad, 0);
+    EditText name = new EditText(requireContext());
+    name.setSingleLine(true);
+    name.setHint(R.string.git_gh_name_hint);
+    java.io.File folder = new java.io.File(model.directory());
+    name.setText(folder.getName());
+    box.addView(name);
+    android.widget.CheckBox priv = new android.widget.CheckBox(requireContext());
+    priv.setText(R.string.git_gh_private);
+    priv.setChecked(true);
+    box.addView(priv);
+    new MaterialAlertDialogBuilder(requireContext())
+        .setTitle(R.string.git_gh_publish)
+        .setView(box)
+        .setPositiveButton(
+            android.R.string.ok,
+            (d, w) -> {
+              String value = name.getText().toString().trim();
+              if (!org.codirex.asm.domain.git.GitHubApi.isValidRepoName(value)) {
+                note(R.string.git_gh_bad_name);
+                return;
+              }
+              model.publishToGitHub(value, priv.isChecked());
+              dismiss();
+            })
+        .setNegativeButton(android.R.string.cancel, null)
+        .show();
   }
 
   private void note(@StringRes int text) {

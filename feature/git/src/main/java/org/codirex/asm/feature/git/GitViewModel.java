@@ -178,6 +178,62 @@ public final class GitViewModel extends AndroidViewModel {
     network("push", GitCommands.pushTag("origin", name));
   }
 
+  /**
+   * Makes the repository {@code name} on GitHub with the saved token of github.com, sets it as
+   * {@code origin} and pushes the current branch to it.
+   */
+  void publishToGitHub(String name, boolean isPrivate) {
+    final String token = credentials.token("github.com");
+    if (token == null || token.isEmpty()) {
+      publish(current.withError(getApplication().getString(R.string.git_gh_no_token)));
+      return;
+    }
+    final GitStatus status = current.status;
+    if (status == null || status.isDetached()) {
+      return;
+    }
+    publish(current.withBusy("publish"));
+    new Thread(
+            () -> {
+              final GitHubClient.Result made = GitHubClient.createRepository(token, name, isPrivate);
+              new android.os.Handler(android.os.Looper.getMainLooper())
+                  .post(
+                      () -> {
+                        if (made.url == null) {
+                          publish(current.withError(made.error));
+                          return;
+                        }
+                        runner.run(
+                            directory,
+                            GitCommands.addRemote("origin", made.url),
+                            null,
+                            added -> {
+                              if (added.ok()) {
+                                pushNew(status.branch());
+                              } else {
+                                runner.run(
+                                    directory,
+                                    GitCommands.setRemoteUrl("origin", made.url),
+                                    null,
+                                    set -> {
+                                      if (set.ok()) {
+                                        pushNew(status.branch());
+                                      } else {
+                                        refresh(set.text());
+                                      }
+                                    });
+                              }
+                            });
+                      });
+            },
+            "github-publish")
+        .start();
+  }
+
+  private void pushNew(String branch) {
+    network("push", GitCommands.push("origin", branch, true, false));
+  }
+
   void initialise() {
     act("init", GitCommands.init("main"), null);
   }
