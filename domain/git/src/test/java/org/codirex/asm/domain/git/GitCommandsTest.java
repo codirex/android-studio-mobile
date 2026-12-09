@@ -97,6 +97,34 @@ public final class GitCommandsTest {
   }
 
   @Test
+  public void operationsCanBeContinuedAndAborted() {
+    assertEquals(Arrays.asList("commit", "--no-edit"), GitCommands.continueOperation("merge"));
+    assertEquals(Arrays.asList("rebase", "--continue"), GitCommands.continueOperation("rebase"));
+    assertEquals(Arrays.asList("revert", "--abort"), GitCommands.abort("revert"));
+  }
+
+  @Test(expected = IllegalArgumentException.class)
+  public void anUnknownOperationCannotBeContinued() {
+    GitCommands.continueOperation("bisect");
+  }
+
+  @Test
+  public void aConflictIsResolvedBySide() {
+    assertEquals(Arrays.asList("restore", "--ours", "--", "a.txt"), GitCommands.resolveSide("a.txt", true));
+    assertEquals(Arrays.asList("restore", "--theirs", "--", "a.txt"), GitCommands.resolveSide("a.txt", false));
+  }
+
+  @Test
+  public void resetTakesAKnownMode() {
+    assertEquals(Arrays.asList("reset", "--hard", "abc123"), GitCommands.reset("hard", "abc123"));
+  }
+
+  @Test(expected = IllegalArgumentException.class)
+  public void resetRefusesAnUnknownMode() {
+    GitCommands.reset("merge", "abc123");
+  }
+
+  @Test
   public void originUrlAsksForTheOrigin() {
     assertEquals(Arrays.asList("remote", "get-url", "origin"), GitCommands.originUrl());
   }

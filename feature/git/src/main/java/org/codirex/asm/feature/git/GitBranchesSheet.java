@@ -134,6 +134,12 @@ public final class GitBranchesSheet extends BottomSheetDialogFragment {
             model.merge(name);
             dismiss();
           });
+      labels.add(getString(R.string.git_br_rebase));
+      actions.add(
+          () -> {
+            model.rebaseOnto(name);
+            dismiss();
+          });
     }
     if (!branch.isRemote() && !branch.isCurrent()) {
       labels.add(getString(R.string.git_br_delete));

@@ -74,7 +74,7 @@ public final class GitViewModel extends AndroidViewModel {
               null,
               log -> {
                 List<GitCommit> commits = log.ok() ? GitCommit.parse(log.text()) : Collections.<GitCommit>emptyList();
-                publish(new GitState(status, commits, false, null, message));
+                publish(new GitState(status, commits, false, null, message, detectOperation()));
               });
         });
   }
@@ -232,6 +232,83 @@ public final class GitViewModel extends AndroidViewModel {
 
   private void pushNew(String branch) {
     network("push", GitCommands.push("origin", branch, true, false));
+  }
+
+  /** The operation that stopped halfway in this repository, or null. */
+  private String detectOperation() {
+    java.io.File git = new java.io.File(directory, ".git");
+    if (new java.io.File(git, "MERGE_HEAD").exists()) {
+      return "merge";
+    }
+    if (new java.io.File(git, "rebase-merge").exists() || new java.io.File(git, "rebase-apply").exists()) {
+      return "rebase";
+    }
+    if (new java.io.File(git, "CHERRY_PICK_HEAD").exists()) {
+      return "cherry-pick";
+    }
+    if (new java.io.File(git, "REVERT_HEAD").exists()) {
+      return "revert";
+    }
+    return null;
+  }
+
+  void continueOperation() {
+    String op = current.operation;
+    if (op != null) {
+      act("continue", GitCommands.continueOperation(op), null);
+    }
+  }
+
+  void abortOperation() {
+    String op = current.operation;
+    if (op != null) {
+      act("abort", GitCommands.abort(op), null);
+    }
+  }
+
+  /** Resolves a conflicted file: {@code "ours"}, {@code "theirs"} (both then staged) or {@code "mark"}. */
+  void resolve(String path, String how) {
+    final List<String> one = Collections.singletonList(path);
+    if ("mark".equals(how)) {
+      act("stage", GitCommands.stage(one), null);
+      return;
+    }
+    publish(current.withBusy("resolve"));
+    runner.run(
+        directory,
+        GitCommands.resolveSide(path, "ours".equals(how)),
+        null,
+        side -> {
+          if (!side.ok()) {
+            refresh(side.text());
+            return;
+          }
+          runner.run(
+              directory,
+              GitCommands.stage(one),
+              null,
+              staged -> refresh(staged.ok() ? null : staged.text()));
+        });
+  }
+
+  void cherryPick(String commit) {
+    act("cherry-pick", GitCommands.cherryPick(commit), null);
+  }
+
+  void revertCommit(String commit) {
+    act("revert", GitCommands.revert(commit), null);
+  }
+
+  void resetTo(String mode, String commit) {
+    act("reset", GitCommands.reset(mode, commit), null);
+  }
+
+  void branchAt(String name, String commit) {
+    act("branch", GitCommands.createBranch(name, commit), null);
+  }
+
+  void rebaseOnto(String branch) {
+    act("rebase", GitCommands.rebase(branch), null);
   }
 
   void initialise() {

@@ -82,6 +82,9 @@ final class GitLauncher {
     env.putAll(environment.variables());
     env.put("GIT_TERMINAL_PROMPT", "0");
     env.put("GIT_OPTIONAL_LOCKS", "0");
+    // Nothing can answer an editor: commits made by continuing an operation keep their message.
+    env.put("GIT_EDITOR", "true");
+    env.put("GIT_MERGE_AUTOEDIT", "no");
     env.put("GIT_SSH_COMMAND", "ssh -o StrictHostKeyChecking=accept-new -o BatchMode=yes");
     if (token != null && !token.isEmpty()) {
       env.put("GIT_ASKPASS", askpass().getPath());

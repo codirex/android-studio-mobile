@@ -24,6 +24,8 @@ final class ChangesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
     void toggleAll(List<GitStatus.Entry> entries, boolean staged);
 
     void discard(GitStatus.Entry entry);
+
+    void resolve(GitStatus.Entry entry);
   }
 
   private static final int HEADER = 0;
@@ -137,7 +139,11 @@ final class ChangesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
     h.binding.getRoot().setOnClickListener(v -> listener.open(e, row.staged));
     h.binding.getRoot().setOnLongClickListener(
         v -> {
-          if (row.staged || e.isConflict()) {
+          if (e.isConflict()) {
+            listener.resolve(e);
+            return true;
+          }
+          if (row.staged) {
             return false;
           }
           listener.discard(e);

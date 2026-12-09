@@ -168,10 +168,34 @@ public final class GitCommands {
 
   /** Ends a merge, rebase or cherry-pick that stopped on a conflict. */
   public static List<String> abort(String operation) {
-    if (!Arrays.asList("merge", "rebase", "cherry-pick").contains(operation)) {
+    if (!Arrays.asList("merge", "rebase", "cherry-pick", "revert").contains(operation)) {
       throw new IllegalArgumentException("unknown operation " + operation);
     }
     return list(operation, "--abort");
+  }
+
+  /** Finishes an operation that stopped on a conflict once the conflicts are resolved and staged. */
+  public static List<String> continueOperation(String operation) {
+    if ("merge".equals(operation)) {
+      return list("commit", "--no-edit");
+    }
+    if (Arrays.asList("rebase", "cherry-pick", "revert").contains(operation)) {
+      return list(operation, "--continue");
+    }
+    throw new IllegalArgumentException("unknown operation " + operation);
+  }
+
+  /** Takes {@code ours} or {@code theirs} for a file that is in conflict (stage it afterwards). */
+  public static List<String> resolveSide(String path, boolean ours) {
+    return list("restore", ours ? "--ours" : "--theirs", "--", path(path));
+  }
+
+  /** Moves the current branch to {@code commit}; {@code mode} is soft, mixed or hard. */
+  public static List<String> reset(String mode, String commit) {
+    if (!Arrays.asList("soft", "mixed", "hard").contains(mode)) {
+      throw new IllegalArgumentException("unknown reset mode " + mode);
+    }
+    return list("reset", "--" + mode, ref(commit));
   }
 
   public static List<String> cherryPick(String commit) {

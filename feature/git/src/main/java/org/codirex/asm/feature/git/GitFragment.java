@@ -79,6 +79,19 @@ public final class GitFragment extends Fragment {
                 }
               }
 
+              public void resolve(GitStatus.Entry entry) {
+                String[] labels = {
+                  getString(R.string.git_res_mine),
+                  getString(R.string.git_res_theirs),
+                  getString(R.string.git_res_mark)
+                };
+                String[] how = {"ours", "theirs", "mark"};
+                new MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(entry.path())
+                    .setItems(labels, (d, which) -> model.resolve(entry.path(), how[which]))
+                    .show();
+              }
+
               @Override
               public void discard(GitStatus.Entry entry) {
                 new MaterialAlertDialogBuilder(requireContext())
@@ -100,9 +113,18 @@ public final class GitFragment extends Fragment {
 
     history =
         new CommitsAdapter(
-            commit ->
+            new CommitsAdapter.Listener() {
+              @Override
+              public void open(org.codirex.asm.domain.git.GitCommit commit) {
                 GitDiffSheet.of(null, false, false, commit.hash(), commit.shortHash() + "  " + commit.subject())
-                    .show(getChildFragmentManager(), "diff"));
+                    .show(getChildFragmentManager(), "diff");
+              }
+
+              @Override
+              public void actions(org.codirex.asm.domain.git.GitCommit commit) {
+                commitActions(commit);
+              }
+            });
     binding.history.setLayoutManager(new LinearLayoutManager(requireContext()));
     binding.history.setAdapter(history);
 
@@ -114,6 +136,19 @@ public final class GitFragment extends Fragment {
     binding.pull.setOnClickListener(v -> model.pull(false));
     binding.push.setOnClickListener(v -> model.push());
     binding.init.setOnClickListener(v -> model.initialise());
+    binding.opContinue.setOnClickListener(v -> model.continueOperation());
+    binding.opAbort.setOnClickListener(
+        v -> {
+          GitState now = model.state().getValue();
+          if (now == null || now.operation == null) {
+            return;
+          }
+          new MaterialAlertDialogBuilder(requireContext())
+              .setMessage(getString(R.string.git_op_abort_ask, now.operation))
+              .setPositiveButton(R.string.git_op_abort, (d, w) -> model.abortOperation())
+              .setNegativeButton(android.R.string.cancel, null)
+              .show();
+        });
     binding.commit.setOnClickListener(
         v ->
             model.commit(
@@ -177,6 +212,11 @@ public final class GitFragment extends Fragment {
       binding.amend.setChecked(false);
     }
     lastBusy = state.busy;
+    binding.opBanner.setVisibility(state.operation != null ? View.VISIBLE : View.GONE);
+    if (state.operation != null) {
+      binding.opText.setText(getString(R.string.git_op_text, state.operation));
+      binding.opContinue.setEnabled(idle && (state.status == null || state.status.conflicts().isEmpty()));
+    }
 
     GitStatus status = state.status;
     if (state.notRepository) {
@@ -214,6 +254,72 @@ public final class GitFragment extends Fragment {
     binding.empty.setVisibility(nothing ? View.VISIBLE : View.GONE);
     binding.emptyText.setText(history ? R.string.git_no_commits : R.string.git_clean);
     updateCommit(state);
+  }
+
+  /** What can be done with a commit of the history. */
+  private void commitActions(org.codirex.asm.domain.git.GitCommit commit) {
+    String[] labels = {
+      getString(R.string.git_cm_pick),
+      getString(R.string.git_cm_revert),
+      getString(R.string.git_cm_branch),
+      getString(R.string.git_cm_reset_soft),
+      getString(R.string.git_cm_reset_mixed),
+      getString(R.string.git_cm_reset_hard)
+    };
+    new MaterialAlertDialogBuilder(requireContext())
+        .setTitle(commit.shortHash() + "  " + commit.subject())
+        .setItems(
+            labels,
+            (d, which) -> {
+              switch (which) {
+                case 0:
+                  model.cherryPick(commit.hash());
+                  break;
+                case 1:
+                  model.revertCommit(commit.hash());
+                  break;
+                case 2:
+                  askBranchAt(commit);
+                  break;
+                case 3:
+                  model.resetTo("soft", commit.hash());
+                  break;
+                case 4:
+                  model.resetTo("mixed", commit.hash());
+                  break;
+                default:
+                  new MaterialAlertDialogBuilder(requireContext())
+                      .setMessage(R.string.git_cm_hard_ask)
+                      .setPositiveButton(
+                          R.string.git_cm_reset_hard, (x, y) -> model.resetTo("hard", commit.hash()))
+                      .setNegativeButton(android.R.string.cancel, null)
+                      .show();
+              }
+            })
+        .show();
+  }
+
+  private void askBranchAt(org.codirex.asm.domain.git.GitCommit commit) {
+    final android.widget.EditText input = new android.widget.EditText(requireContext());
+    input.setSingleLine(true);
+    input.setHint(R.string.git_cm_branch_name);
+    int pad = (int) (20 * getResources().getDisplayMetrics().density);
+    android.widget.FrameLayout box = new android.widget.FrameLayout(requireContext());
+    box.setPadding(pad, pad / 2, pad, 0);
+    box.addView(input);
+    new MaterialAlertDialogBuilder(requireContext())
+        .setTitle(R.string.git_cm_branch)
+        .setView(box)
+        .setPositiveButton(
+            android.R.string.ok,
+            (d, w) -> {
+              String name = input.getText().toString().trim();
+              if (org.codirex.asm.domain.git.GitCommands.isSafeRef(name)) {
+                model.branchAt(name, commit.hash());
+              }
+            })
+        .setNegativeButton(android.R.string.cancel, null)
+        .show();
   }
 
   private void updateCommit(GitState state) {

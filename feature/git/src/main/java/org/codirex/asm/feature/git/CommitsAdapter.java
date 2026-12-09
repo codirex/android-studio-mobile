@@ -16,6 +16,8 @@ final class CommitsAdapter extends RecyclerView.Adapter<CommitsAdapter.Holder> {
 
   interface Listener {
     void open(GitCommit commit);
+
+    void actions(GitCommit commit);
   }
 
   private final List<GitCommit> commits = new ArrayList<>();
@@ -47,6 +49,11 @@ final class CommitsAdapter extends RecyclerView.Adapter<CommitsAdapter.Holder> {
     holder.binding.refs.setText(c.refs());
     holder.binding.refs.setVisibility(c.refs().isEmpty() ? View.GONE : View.VISIBLE);
     holder.binding.getRoot().setOnClickListener(v -> listener.open(c));
+    holder.binding.getRoot().setOnLongClickListener(
+        v -> {
+          listener.actions(c);
+          return true;
+        });
   }
 
   @Override
