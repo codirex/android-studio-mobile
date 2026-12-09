@@ -58,6 +58,7 @@ final class JavaLanguageServer {
   private final Context context;
   private final String rootUri;
   private final String workspaceKey;
+  private final File projectDirectory;
   private final String language;
   private volatile Listener listener;
   private final ExecutorService executor =
@@ -87,6 +88,7 @@ final class JavaLanguageServer {
       Context context, File projectDirectory, String workspaceKey, String language) {
     this.context = context.getApplicationContext();
     this.rootUri = uriOf(projectDirectory);
+    this.projectDirectory = projectDirectory;
     this.workspaceKey = workspaceKey;
     this.language = language;
   }
@@ -365,6 +367,9 @@ final class JavaLanguageServer {
 
   private void open(ITerminalService service) {
     ParcelFileDescriptor descriptor;
+    if ("cpp".equals(language)) {
+      ClangdSupport.prepare(context, projectDirectory);
+    }
     try {
       descriptor = service.openLanguageServer(language, workspaceKey);
     } catch (IllegalStateException e) {

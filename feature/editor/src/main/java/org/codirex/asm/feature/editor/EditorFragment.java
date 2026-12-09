@@ -64,7 +64,7 @@ public final class EditorFragment extends Fragment {
   private static final long RESOURCES_TTL_MS = 5000;
 
   /** The languages that have a language server (ADR-0031, ADR-0033). */
-  private static final String[] LSP_LANGUAGES = {"java", "xml", "kotlin"};
+  private static final String[] LSP_LANGUAGES = {"java", "xml", "kotlin", "cpp"};
 
   private final Handler handler = new Handler(Looper.getMainLooper());
   private final Runnable autoSave = this::snapshotCurrent;
@@ -363,18 +363,26 @@ public final class EditorFragment extends Fragment {
   }
 
   private static String languageName(@Nullable String language) {
-    return "xml".equals(language) ? "XML" : "kotlin".equals(language) ? "Kotlin" : "Java";
+    return "xml".equals(language)
+        ? "XML"
+        : "kotlin".equals(language) ? "Kotlin" : "cpp".equals(language) ? "C/C++" : "Java";
   }
 
   /** The language id of the server for a file, or null if its language has none. */
   @Nullable
-  private static String lspLanguage(@Nullable String path) {
+  private String lspLanguage(@Nullable String path) {
     if (path == null) {
       return null;
     }
     SourceLanguage language = SourceLanguage.forPath(path);
     if (language == SourceLanguage.JAVA) {
       return "java";
+    }
+    android.content.Context context = getContext();
+    if ((language == SourceLanguage.C || language == SourceLanguage.CPP)
+        && context != null
+        && AsmSettings.flag(context, AsmSettings.NATIVE_CLANGD, true)) {
+      return "cpp";
     }
     if (language == SourceLanguage.XML) {
       return "xml";
@@ -420,14 +428,18 @@ public final class EditorFragment extends Fragment {
     updateStatus();
     if (state == JavaLanguageServer.State.MISSING && installOffered.add(language)) {
       final String pack =
-          "xml".equals(language) ? "lemminx" : "kotlin".equals(language) ? "kotlin-ls" : "jdtls";
+          "xml".equals(language)
+              ? "lemminx"
+              : "cpp".equals(language) ? "clang" : "kotlin".equals(language) ? "kotlin-ls" : "jdtls";
       Snackbar.make(
               binding.getRoot(),
               "xml".equals(language)
                   ? R.string.editor_xml_server_missing
-                  : "kotlin".equals(language)
-                      ? R.string.editor_kotlin_server_missing
-                      : R.string.editor_java_server_missing,
+                  : "cpp".equals(language)
+                      ? R.string.editor_cpp_server_missing
+                      : "kotlin".equals(language)
+                          ? R.string.editor_kotlin_server_missing
+                          : R.string.editor_java_server_missing,
               Snackbar.LENGTH_INDEFINITE)
           .setAction(
               R.string.editor_java_server_install,
@@ -437,6 +449,11 @@ public final class EditorFragment extends Fragment {
     if (state == JavaLanguageServer.State.READY) {
       syncServerNow();
     }
+  }
+
+  private static boolean isNative(String path) {
+    SourceLanguage language = SourceLanguage.forPath(path);
+    return language == SourceLanguage.C || language == SourceLanguage.CPP;
   }
 
   /** Tells the host about the problems of a file, wherever it is shown (or not shown at all). */
@@ -454,7 +471,9 @@ public final class EditorFragment extends Fragment {
             ? "XML"
             : org.codirex.asm.domain.gradleassist.GradleCompleter.appliesTo(relative)
                 ? "Gradle"
-                : relative.endsWith(".kt") || relative.endsWith(".kts") ? "Kotlin" : "Java";
+                : relative.endsWith(".kt") || relative.endsWith(".kts")
+                    ? "Kotlin"
+                    : isNative(relative) ? "C/C++" : "Java";
     List<org.codirex.asm.domain.editor.Problem> problems = new ArrayList<>();
     for (Diagnostic d : found) {
       org.codirex.asm.domain.editor.Problem.Severity severity =
@@ -1941,6 +1960,8 @@ public final class EditorFragment extends Fragment {
         || (language != SourceLanguage.JAVA
             && language != SourceLanguage.XML
             && language != SourceLanguage.GROOVY
+            && language != SourceLanguage.C
+            && language != SourceLanguage.CPP
             && language != SourceLanguage.KOTLIN)) {
       return base;
     }

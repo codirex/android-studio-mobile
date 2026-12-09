@@ -19,6 +19,10 @@ final class LanguageServerLauncher {
 
   private static final String TAG = "LanguageServer";
 
+  /** clangd on a phone: few jobs, the precompiled headers on disk, quiet. */
+  private static final List<String> CLANGD_SWITCHES =
+      java.util.Arrays.asList("--background-index", "-j=2", "--pch-storage=disk", "--log=error");
+
   private final TerminalEnvironment environment;
   private final File prefix;
 
@@ -38,6 +42,9 @@ final class LanguageServerLauncher {
     if ("kotlin".equals(language)) {
       return "kotlin-ls";
     }
+    if ("cpp".equals(language)) {
+      return "clangd";
+    }
     return null;
   }
 
@@ -56,7 +63,16 @@ final class LanguageServerLauncher {
     }
     List<String> command = new ArrayList<>();
     command.add(new File(prefix, "bin/sh").getPath());
+    if ("cpp".equals(language)) {
+      // clangd is a program, not a script: the shell starts it so that termux-exec can run it.
+      command.add("-c");
+      command.add("exec \"$@\"");
+      command.add("asm-clangd");
+    }
     command.add(script.getPath());
+    if ("cpp".equals(language)) {
+      command.addAll(CLANGD_SWITCHES);
+    }
     if ("java".equals(language)) {
       // jdt.ls keeps its data per workspace; lemminx keeps none.
       command.add(new File(environment.home(), ".cache/jdtls/workspace-" + workspaceKey).getPath());
