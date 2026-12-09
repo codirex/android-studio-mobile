@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="editor_cpp_server_missing">clangd غير مثبّت. يوفّر الإكمال التلقائي وعلامات الأخطاء لـ C و C++، وهو جزء من حزمة clang.</string>
+</resources>

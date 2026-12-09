@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="editor_cpp_server_missing">clangd is not installed. It gives completion and error marks for C and C++, and is part of the clang package.</string>
+</resources>
