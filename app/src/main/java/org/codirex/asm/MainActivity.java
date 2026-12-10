@@ -85,6 +85,19 @@ public final class MainActivity extends AppCompatActivity
     binding.projectChip.setOnClickListener(v -> showPalette());
 
     getSupportFragmentManager().addOnBackStackChangedListener(this::updateUpButton);
+    // The home screen draws its own header (the design has no toolbar there); the rest keep it.
+    getSupportFragmentManager()
+        .registerFragmentLifecycleCallbacks(
+            new androidx.fragment.app.FragmentManager.FragmentLifecycleCallbacks() {
+              @Override
+              public void onFragmentStarted(
+                  androidx.fragment.app.FragmentManager manager, Fragment fragment) {
+                if (fragment.getId() == R.id.container) {
+                  setHomeChrome(fragment instanceof ProjectListFragment);
+                }
+              }
+            },
+            false);
     if (savedInstanceState == null) {
       getSupportFragmentManager()
           .beginTransaction()
@@ -297,7 +310,8 @@ public final class MainActivity extends AppCompatActivity
   }
 
   /** The settings: a list of groups, each of which opens its own page (ADR-0042). */
-  private void showSettings() {
+  @Override
+  public void showSettings() {
     getSupportFragmentManager()
         .beginTransaction()
         .replace(R.id.container, new SettingsHomeFragment())
@@ -924,6 +938,13 @@ public final class MainActivity extends AppCompatActivity
   private WorkspaceFragment workspace() {
     Fragment current = getSupportFragmentManager().findFragmentById(R.id.container);
     return current instanceof WorkspaceFragment ? (WorkspaceFragment) current : null;
+  }
+
+  /** Hides the toolbar and the line under it on the home screen, shows them elsewhere. */
+  private void setHomeChrome(boolean home) {
+    int visibility = home ? View.GONE : View.VISIBLE;
+    binding.toolbar.setVisibility(visibility);
+    binding.toolbarLine.setVisibility(visibility);
   }
 
   private void updateUpButton() {
