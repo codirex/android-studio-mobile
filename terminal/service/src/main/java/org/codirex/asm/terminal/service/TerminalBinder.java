@@ -23,6 +23,7 @@ final class TerminalBinder extends ITerminalService.Stub {
   private final Aapt2Launcher aapt2;
   private final SetupLauncher setupScript;
   private final GitLauncher git;
+  private final NativeToolLauncher nativeTools;
   private final Runnable onIdle;
 
   /** The listeners of the UI process, by session and Binder, so that detach finds them. */
@@ -39,6 +40,7 @@ final class TerminalBinder extends ITerminalService.Stub {
       Aapt2Launcher aapt2,
       SetupLauncher setupScript,
       GitLauncher git,
+      NativeToolLauncher nativeTools,
       Runnable onIdle) {
     this.sessions = sessions;
     this.setup = setup;
@@ -47,6 +49,7 @@ final class TerminalBinder extends ITerminalService.Stub {
     this.aapt2 = aapt2;
     this.setupScript = setupScript;
     this.git = git;
+    this.nativeTools = nativeTools;
     this.onIdle = onIdle;
   }
 
@@ -110,6 +113,15 @@ final class TerminalBinder extends ITerminalService.Stub {
       String directory, String[] arguments, String token, String input) {
     try {
       return bridge(git.start(directory, java.util.Arrays.asList(arguments), token, input));
+    } catch (IOException e) {
+      throw new IllegalStateException(e.getMessage(), e);
+    }
+  }
+
+  @Override
+  public ParcelFileDescriptor runNativeTool(String projectDirectory, String[] arguments) {
+    try {
+      return bridge(nativeTools.start(projectDirectory, java.util.Arrays.asList(arguments)));
     } catch (IOException e) {
       throw new IllegalStateException(e.getMessage(), e);
     }

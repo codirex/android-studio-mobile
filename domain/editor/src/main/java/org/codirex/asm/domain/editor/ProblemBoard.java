@@ -33,6 +33,7 @@ public final class ProblemBoard {
   private final Object lock = new Object();
   private final Map<String, List<Problem>> byFile = new HashMap<>();
   private List<Problem> build = Collections.emptyList();
+  private List<Problem> analysis = Collections.emptyList();
   private Runnable listener;
 
   /** Called after each change of the board; one listener at a time. */
@@ -80,15 +81,31 @@ public final class ProblemBoard {
     }
   }
 
+  /** Replaces the problems of the last whole-project analysis (clang-tidy). */
+  public void setAnalysis(List<Problem> problems) {
+    Runnable toCall;
+    synchronized (lock) {
+      if (problems.equals(analysis)) {
+        return;
+      }
+      analysis = new ArrayList<>(problems);
+      toCall = listener;
+    }
+    if (toCall != null) {
+      toCall.run();
+    }
+  }
+
   /** Forgets everything, for another project. */
   public void clear() {
     Runnable toCall;
     synchronized (lock) {
-      if (byFile.isEmpty() && build.isEmpty()) {
+      if (byFile.isEmpty() && build.isEmpty() && analysis.isEmpty()) {
         return;
       }
       byFile.clear();
       build = Collections.emptyList();
+      analysis = Collections.emptyList();
       toCall = listener;
     }
     if (toCall != null) {
@@ -104,6 +121,11 @@ public final class ProblemBoard {
         all.addAll(list);
       }
       for (Problem problem : build) {
+        if (!all.contains(problem)) {
+          all.add(problem);
+        }
+      }
+      for (Problem problem : analysis) {
         if (!all.contains(problem)) {
           all.add(problem);
         }

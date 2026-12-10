@@ -389,6 +389,11 @@ public final class MainActivity extends AppCompatActivity
   }
 
   @Override
+  public void reportAnalysis(List<org.codirex.asm.domain.editor.Problem> found) {
+    problems.setAnalysis(found);
+  }
+
+  @Override
   public void buildProblems(List<org.codirex.asm.domain.toolchain.BuildProblem> found) {
     String root =
         problemsProject == null
@@ -767,6 +772,17 @@ public final class MainActivity extends AppCompatActivity
               WorkspaceFragment workspace = workspace();
               if (workspace != null) {
                 workspace.format();
+              }
+            }));
+    items.add(
+        new PaletteItem(
+            getString(R.string.palette_native_analyze),
+            server,
+            R.drawable.ic_dock_problems,
+            () -> {
+              WorkspaceFragment workspace = workspace();
+              if (workspace != null) {
+                workspace.analyzeNative();
               }
             }));
     items.add(

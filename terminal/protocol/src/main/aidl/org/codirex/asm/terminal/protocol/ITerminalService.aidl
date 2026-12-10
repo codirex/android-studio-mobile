@@ -87,6 +87,16 @@ interface ITerminalService {
     ParcelFileDescriptor runGit(String directory, in String[] arguments, String token, String input);
 
     /**
+     * Runs a native analysis tool of the userland (ADR-0045; {@code arguments[0]} names it, for
+     * example "clang-tidy") in {@code projectDirectory}, a project directly inside the projects
+     * folder of the app. Returns the output, standard error joined, as a socket that ends with the
+     * run and has a last line {@code @@ASM|exit|<code>}. Closing the descriptor stops the tool.
+     * Throws IllegalStateException with the reason if it cannot start, for example because it is
+     * not installed, and IllegalArgumentException for a folder or a tool that is not allowed.
+     */
+    ParcelFileDescriptor runNativeTool(String projectDirectory, in String[] arguments);
+
+    /**
      * Links the layout of a preview into an overlay package (ADR-0040): compiles the {@code res}
      * folder of {@code workDirectory} (a folder directly inside the preview cache of the app) and
      * links it to {@code overlay.apk} there, on top of the framework and of {@code baseApk} (an

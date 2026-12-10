@@ -231,6 +231,14 @@ public final class WorkspaceFragment extends Fragment {
     }
   }
 
+  /** Checks the C and C++ sources of the project with clang-tidy. */
+  void analyzeNative() {
+    EditorFragment editor = editor();
+    if (editor != null) {
+      editor.runNativeAnalysis();
+    }
+  }
+
   /** Formats the shown file. */
   void format() {
     EditorFragment editor = editor();

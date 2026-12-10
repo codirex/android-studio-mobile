@@ -53,6 +53,7 @@ public final class TerminalService extends Service {
             new Aapt2Launcher(getFilesDir()),
             new SetupLauncher(getFilesDir()),
             new GitLauncher(getFilesDir()),
+            new NativeToolLauncher(getFilesDir()),
             this::stopWhenUnused);
   }
 

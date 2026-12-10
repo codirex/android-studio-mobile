@@ -28,4 +28,7 @@ public interface EditorNavigator {
    * @param relativePath the file, relative to the project
    */
   void reportProblems(String relativePath, java.util.List<org.codirex.asm.domain.editor.Problem> problems);
+
+  /** The problems clang-tidy found in the whole project (an empty list: none). */
+  void reportAnalysis(java.util.List<org.codirex.asm.domain.editor.Problem> problems);
 }

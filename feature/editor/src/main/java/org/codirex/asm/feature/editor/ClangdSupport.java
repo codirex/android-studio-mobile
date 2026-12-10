@@ -42,16 +42,7 @@ final class ClangdSupport {
     String cStandard = AsmSettings.choice(context, AsmSettings.NATIVE_C_STD, "c17", "c11", "c17", "gnu17");
     String cppStandard =
         AsmSettings.choice(context, AsmSettings.NATIVE_CPP_STD, "c++17", "c++14", "c++17", "c++20", "c++23");
-    String buildType =
-        AsmSettings.choice(context, AsmSettings.NATIVE_CMAKE_TYPE, "Debug", "Debug", "Release", "RelWithDebInfo");
-    Set<String> chosen = AsmSettings.preferences(context).getStringSet(AsmSettings.NATIVE_ABIS, null);
-    List<String> abis = new ArrayList<>();
-    for (String abi : ABI_ORDER) {
-      if (chosen == null ? "arm64-v8a".equals(abi) : chosen.contains(abi)) {
-        abis.add(abi);
-      }
-    }
-    String database = ClangdConfig.findDatabase(project, buildType, abis);
+    String database = database(context, project);
     ClangdConfig config =
         new ClangdConfig(project.getAbsolutePath())
             .standards(cStandard, cppStandard)
@@ -67,6 +58,20 @@ final class ClangdSupport {
       }
     }
     return config.render();
+  }
+
+  /** The folder of the compilation database that fits the build type and ABIs of the settings, or null. */
+  static String database(Context context, File project) {
+    String buildType =
+        AsmSettings.choice(context, AsmSettings.NATIVE_CMAKE_TYPE, "Debug", "Debug", "Release", "RelWithDebInfo");
+    Set<String> chosen = AsmSettings.preferences(context).getStringSet(AsmSettings.NATIVE_ABIS, null);
+    List<String> abis = new ArrayList<>();
+    for (String abi : ABI_ORDER) {
+      if (chosen == null ? "arm64-v8a".equals(abi) : chosen.contains(abi)) {
+        abis.add(abi);
+      }
+    }
+    return ClangdConfig.findDatabase(project, buildType, abis);
   }
 
   private static void write(File file, String text) throws IOException {

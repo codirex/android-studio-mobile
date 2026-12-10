@@ -315,6 +315,10 @@ public final class EditorFragment extends Fragment {
 
   @Override
   public void onDestroyView() {
+    if (analyzer != null) {
+      analyzer.close();
+      analyzer = null;
+    }
     handler.removeCallbacks(autoSave);
     handler.removeCallbacks(syncServer);
     handler.removeCallbacks(lintGradle);
@@ -1393,6 +1397,57 @@ public final class EditorFragment extends Fragment {
           });
       binding.quickKeys.addView(view);
     }
+  }
+
+  private NativeAnalyzer analyzer;
+
+  /** Checks all the C and C++ sources of the project with clang-tidy (the palette). */
+  public void runNativeAnalysis() {
+    if (analyzer == null) {
+      analyzer = new NativeAnalyzer(requireContext());
+    }
+    if (analyzer.isRunning()) {
+      analyzer.cancel();
+      return;
+    }
+    say(R.string.editor_native_analyzing);
+    analyzer.run(
+        projectDirectory,
+        new NativeAnalyzer.Listener() {
+          @Override
+          public void progress(int done, int total) {
+            if (binding != null) {
+              Snackbar.make(
+                      binding.getRoot(),
+                      getString(R.string.editor_native_progress, done + 1, total),
+                      Snackbar.LENGTH_SHORT)
+                  .show();
+            }
+          }
+
+          @Override
+          public void finished(List<org.codirex.asm.domain.editor.Problem> problems, String error) {
+            if (getActivity() instanceof EditorNavigator) {
+              ((EditorNavigator) getActivity()).reportAnalysis(problems);
+            }
+            if (binding == null) {
+              return;
+            }
+            String text;
+            if ("no-sources".equals(error)) {
+              text = getString(R.string.editor_native_no_sources);
+            } else if ("not-installed".equals(error)) {
+              text = getString(R.string.editor_native_not_installed);
+            } else if (error != null) {
+              text = getString(R.string.editor_native_failed, error);
+            } else if (problems.isEmpty()) {
+              text = getString(R.string.editor_native_none);
+            } else {
+              text = getString(R.string.editor_native_done, problems.size());
+            }
+            Snackbar.make(binding.getRoot(), text, Snackbar.LENGTH_LONG).show();
+          }
+        });
   }
 
   /** Format the shown file (the palette and the selection menu share this). */
