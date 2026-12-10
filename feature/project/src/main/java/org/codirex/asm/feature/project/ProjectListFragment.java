@@ -4,31 +4,35 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
+import android.text.Editable;
 import android.view.LayoutInflater;
-import android.view.Menu;
-import android.view.MenuInflater;
-import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.PopupMenu;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.view.MenuProvider;
 import androidx.fragment.app.Fragment;
-import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 import dagger.hilt.android.AndroidEntryPoint;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
 import org.codirex.asm.core.preferences.AsmSettings;
 import org.codirex.asm.domain.project.Project;
 import org.codirex.asm.feature.project.databinding.FragmentProjectListBinding;
+import org.codirex.asm.feature.project.databinding.SheetAddProjectBinding;
 
 /**
- * The list of projects, with a button to create one. A long press offers to export a project as a
- * zip archive or to delete it; "Import project" in the menu creates one from an archive (ADR-0042).
+ * The home screen: the projects with a search, a quick start (new project, or bring one in by clone
+ * or archive) and the bottom navigation to the toolchain and the settings. A long press offers to
+ * export a project as a zip archive or to delete it (ADR-0042).
  */
 @AndroidEntryPoint
 public final class ProjectListFragment extends Fragment {
@@ -39,6 +43,10 @@ public final class ProjectListFragment extends Fragment {
 
   private ProjectListViewModel viewModel;
   private FragmentProjectListBinding binding;
+  private ProjectAdapter adapter;
+
+  /** Every project, before the search narrows the list. */
+  private List<Project> all = Collections.emptyList();
 
   /** The project the person chose to export, while the document picker is open. */
   private Project exporting;
@@ -64,47 +72,42 @@ public final class ProjectListFragment extends Fragment {
   public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
     viewModel = new ViewModelProvider(this).get(ProjectListViewModel.class);
 
-    ProjectAdapter adapter =
-        new ProjectAdapter(project -> navigator().showProject(project.name()), this::showActions);
+    adapter = new ProjectAdapter(project -> navigator().showProject(project.name()), this::showActions);
     binding.list.setLayoutManager(new LinearLayoutManager(requireContext()));
     binding.list.setAdapter(adapter);
-    binding.newProject.setOnClickListener(v -> navigator().showCreateProject());
+    binding.quickNew.setOnClickListener(v -> navigator().showCreateProject());
+    binding.quickImport.setOnClickListener(v -> showAddSheet());
+    binding.more.setOnClickListener(this::showMore);
+    binding.search.addTextChangedListener(
+        new SimpleTextWatcher() {
+          @Override
+          public void afterTextChanged(Editable s) {
+            applyFilter();
+          }
+        });
+    binding.nav.setOnItemSelectedListener(
+        item -> {
+          int id = item.getItemId();
+          if (id == R.id.nav_toolchain) {
+            navigator().showToolchain();
+            return true;
+          }
+          if (id == R.id.nav_settings) {
+            navigator().showSettings();
+            return true;
+          }
+          return true;
+        });
 
-    viewModel.state().observe(getViewLifecycleOwner(), state -> render(adapter, state));
-
-    requireActivity()
-        .addMenuProvider(
-            new MenuProvider() {
-              @Override
-              public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
-                MenuItem item =
-                    menu.add(Menu.NONE, R.id.action_import_project, 10, R.string.project_import);
-                item.setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
-                menu.add(Menu.NONE, R.id.action_clone_project, 11, R.string.project_clone)
-                    .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
-              }
-
-              @Override
-              public boolean onMenuItemSelected(@NonNull MenuItem item) {
-                if (item.getItemId() == R.id.action_clone_project) {
-                  navigator().showCloneProject();
-                  return true;
-                }
-                if (item.getItemId() == R.id.action_import_project) {
-                  importPicker.launch(ARCHIVE_TYPES);
-                  return true;
-                }
-                return false;
-              }
-            },
-            getViewLifecycleOwner(),
-            Lifecycle.State.RESUMED);
+    viewModel.state().observe(getViewLifecycleOwner(), this::render);
   }
 
   @Override
   public void onStart() {
     super.onStart();
     requireActivity().setTitle(R.string.project_list_title);
+    // Back from the toolchain or the settings: the projects tab is the one that is on.
+    binding.nav.getMenu().findItem(R.id.nav_projects).setChecked(true);
     // Also covers coming back from the create screen: the list is always fresh when shown.
     viewModel.refresh();
   }
@@ -112,14 +115,14 @@ public final class ProjectListFragment extends Fragment {
   @Override
   public void onDestroyView() {
     binding = null;
+    adapter = null;
     super.onDestroyView();
   }
 
-  private void render(ProjectAdapter adapter, ProjectListState state) {
-    adapter.submitList(state.projects());
+  private void render(ProjectListState state) {
+    all = state.projects();
+    applyFilter();
     binding.progress.setVisibility(state.isLoading() ? View.VISIBLE : View.GONE);
-    binding.empty.setVisibility(
-        !state.isLoading() && state.projects().isEmpty() ? View.VISIBLE : View.GONE);
     if (state.error() != null) {
       Snackbar.make(binding.getRoot(), ErrorTexts.reason(state.error()), Snackbar.LENGTH_LONG).show();
       viewModel.errorHandled();
@@ -130,6 +133,75 @@ public final class ProjectListFragment extends Fragment {
           .show();
       viewModel.noticeHandled();
     }
+  }
+
+  /** Shows the projects whose name has the typed text in it. */
+  private void applyFilter() {
+    if (binding == null || adapter == null) {
+      return;
+    }
+    String query = binding.search.getText().toString().trim().toLowerCase(Locale.ROOT);
+    List<Project> shown = new ArrayList<>();
+    for (Project project : all) {
+      if (query.isEmpty() || project.name().value().toLowerCase(Locale.ROOT).contains(query)) {
+        shown.add(project);
+      }
+    }
+    adapter.submitList(shown);
+    boolean loading = binding.progress.getVisibility() == View.VISIBLE;
+    if (shown.isEmpty() && !loading) {
+      binding.empty.setText(
+          all.isEmpty()
+              ? getString(R.string.project_list_empty)
+              : getString(R.string.home_no_match, binding.search.getText().toString().trim()));
+      binding.empty.setVisibility(View.VISIBLE);
+    } else {
+      binding.empty.setVisibility(View.GONE);
+    }
+  }
+
+  /** The menu of the screens that are not on the bottom navigation. */
+  private void showMore(View anchor) {
+    PopupMenu menu = new PopupMenu(requireContext(), anchor);
+    menu.inflate(R.menu.menu_home_more);
+    menu.setOnMenuItemClickListener(
+        item -> {
+          int id = item.getItemId();
+          if (id == R.id.more_templates) {
+            navigator().showTemplates();
+          } else if (id == R.id.more_sdk) {
+            navigator().showSdk();
+          } else if (id == R.id.more_environment) {
+            navigator().showEnvironment();
+          } else {
+            return false;
+          }
+          return true;
+        });
+    menu.show();
+  }
+
+  /** The sheet "Add a project": new, clone or an archive. */
+  private void showAddSheet() {
+    final BottomSheetDialog sheet = new BottomSheetDialog(requireContext());
+    SheetAddProjectBinding content = SheetAddProjectBinding.inflate(getLayoutInflater());
+    content.addNew.setOnClickListener(
+        v -> {
+          sheet.dismiss();
+          navigator().showCreateProject();
+        });
+    content.addClone.setOnClickListener(
+        v -> {
+          sheet.dismiss();
+          navigator().showCloneProject();
+        });
+    content.addZip.setOnClickListener(
+        v -> {
+          sheet.dismiss();
+          importPicker.launch(ARCHIVE_TYPES);
+        });
+    sheet.setContentView(content.getRoot());
+    sheet.show();
   }
 
   /** The long-press menu of a project. */

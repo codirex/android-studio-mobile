@@ -29,4 +29,16 @@ public interface ProjectNavigator {
 
   /** A template was saved: leave the editor. */
   void onTemplateSaved();
+
+  /** Show the toolchain screen (the bottom navigation of the project list). */
+  void showToolchain();
+
+  /** Show the settings. */
+  void showSettings();
+
+  /** Show the Android SDK manager. */
+  void showSdk();
+
+  /** Show the environment variables. */
+  void showEnvironment();
 }

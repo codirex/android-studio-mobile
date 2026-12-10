@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_caption">Android Studio Mobile</string>
+    <string name="home_more">المزيد</string>
+    <string name="home_search_hint">ابحث في المشاريع</string>
+    <string name="home_new_hint">من قالب</string>
+    <string name="home_bring_title">أحضر مشروعًا</string>
+    <string name="home_bring_hint">استنساخ أو استيراد</string>
+    <string name="home_recent">الأحدث</string>
+    <string name="home_no_match">ما فيش مشروع يطابق «%1$s».</string>
+    <string name="home_add_title">إضافة مشروع</string>
+    <string name="home_clone_title">استنساخ من Git</string>
+    <string name="home_clone_hint">GitHub أو GitLab أو أي رابط، والمستودعات الخاصة كمان</string>
+    <string name="home_zip_title">استيراد ZIP</string>
+    <string name="home_zip_hint">فك مشروع تم تصديره</string>
+    <string name="home_nav_projects">المشاريع</string>
+    <string name="home_nav_toolchain">الأدوات</string>
+    <string name="home_nav_settings">الإعدادات</string>
+    <string name="home_more_templates">القوالب</string>
+    <string name="home_more_sdk">Android SDK</string>
+    <string name="home_more_environment">متغيرات البيئة</string>
+    <string name="project_details_when">%1$s · %2$s</string>
+</resources>

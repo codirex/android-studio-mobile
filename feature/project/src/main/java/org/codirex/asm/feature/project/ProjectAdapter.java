@@ -1,6 +1,7 @@
 package org.codirex.asm.feature.project;
 
 import android.content.Context;
+import android.text.format.DateUtils;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 import androidx.annotation.NonNull;
@@ -11,7 +12,7 @@ import java.util.function.Consumer;
 import org.codirex.asm.domain.project.Project;
 import org.codirex.asm.feature.project.databinding.ItemProjectBinding;
 
-/** The rows of the project list. */
+/** The rows of the project list: the name, and the kind of project with how long ago it was made. */
 final class ProjectAdapter extends ListAdapter<Project, ProjectAdapter.Holder> {
 
   private static final DiffUtil.ItemCallback<Project> DIFF =
@@ -59,11 +60,12 @@ final class ProjectAdapter extends ListAdapter<Project, ProjectAdapter.Holder> {
     void bind(Project project, Consumer<Project> onClick, Consumer<Project> onLongClick) {
       Context context = binding.getRoot().getContext();
       binding.name.setText(project.name().value());
+      CharSequence when =
+          DateUtils.getRelativeTimeSpanString(
+              project.createdAt(), System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS);
       binding.details.setText(
           context.getString(
-              R.string.project_details,
-              context.getString(ProjectTypes.label(project.type())),
-              project.packageName().value()));
+              R.string.project_details_when, context.getString(ProjectTypes.label(project.type())), when));
       binding.getRoot().setOnClickListener(v -> onClick.accept(project));
       binding.getRoot()
           .setOnLongClickListener(

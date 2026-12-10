@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/more_templates"
+        android:title="@string/home_more_templates" />
+    <item
+        android:id="@+id/more_sdk"
+        android:title="@string/home_more_sdk" />
+    <item
+        android:id="@+id/more_environment"
+        android:title="@string/home_more_environment" />
+</menu>

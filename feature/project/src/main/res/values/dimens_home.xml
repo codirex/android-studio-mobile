@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The chevron points the reading direction; the right-to-left variant flips it. -->
+    <item name="home_chevron_scale" format="float" type="dimen">1</item>
+</resources>
