@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="editor_native_analyzing">Checking C and C++ with clang-tidy…</string>
+    <string name="editor_native_progress">Checking C and C++: %1$d of %2$d</string>
+    <string name="editor_native_done">clang-tidy found %1$d problems. They are in the problems list.</string>
+    <string name="editor_native_none">clang-tidy found no problems.</string>
+    <string name="editor_native_no_sources">There are no C or C++ source files in this project.</string>
+    <string name="editor_native_not_installed">clang-tidy is not installed. It is part of the clang package.</string>
+    <string name="editor_native_failed">The check could not run: %1$s</string>
+</resources>
