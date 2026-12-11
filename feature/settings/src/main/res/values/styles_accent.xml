@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Accent overlays: only the primary colours change. Light variants. Applied by Appearance. -->
+    <style name="ThemeOverlay.Asm.Accent.Blue" parent="">
+        <item name="colorPrimary">#375E99</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#DBE9FF</item>
+        <item name="colorOnPrimaryContainer">#203759</item>
+    </style>
+    <style name="ThemeOverlay.Asm.Accent.Violet" parent="">
+        <item name="colorPrimary">#6B5299</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#EEE5FF</item>
+        <item name="colorOnPrimaryContainer">#3F3059</item>
+    </style>
+    <style name="ThemeOverlay.Asm.Accent.Amber" parent="">
+        <item name="colorPrimary">#996E2E</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#FFEFD8</item>
+        <item name="colorOnPrimaryContainer">#59401B</item>
+    </style>
+    <style name="ThemeOverlay.Asm.Accent.Pink" parent="">
+        <item name="colorPrimary">#99425E</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#FFDFE9</item>
+        <item name="colorOnPrimaryContainer">#592637</item>
+    </style>
+    <style name="ThemeOverlay.Asm.Accent.Cyan" parent="">
+        <item name="colorPrimary">#177783</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#CFF2F7</item>
+        <item name="colorOnPrimaryContainer">#0D454C</item>
+    </style>
+</resources>

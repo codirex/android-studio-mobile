@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="appearance_theme_chips">
+        <item>@string/settings_theme_system</item>
+        <item>@string/settings_theme_light</item>
+        <item>@string/settings_theme_dark</item>
+        <item>@string/settings_theme_amoled</item>
+    </string-array>
+    <string-array name="appearance_theme_chip_values" translatable="false">
+        <item>system</item>
+        <item>light</item>
+        <item>dark</item>
+        <item>amoled</item>
+    </string-array>
+    <string-array name="appearance_accent_names">
+        <item>@string/settings_accent_green</item>
+        <item>@string/settings_accent_blue</item>
+        <item>@string/settings_accent_violet</item>
+        <item>@string/settings_accent_amber</item>
+        <item>@string/settings_accent_pink</item>
+        <item>@string/settings_accent_cyan</item>
+    </string-array>
+</resources>

@@ -1,22 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <ListPreference
-        app:defaultValue="system"
-        app:entries="@array/settings_theme_entries"
-        app:entryValues="@array/settings_theme_values"
+    <PreferenceCategory
         app:iconSpaceReserved="false"
-        app:key="appearance_theme"
-        app:title="@string/settings_theme"
-        app:useSimpleSummaryProvider="true" />
+        app:title="@string/settings_theme">
 
-    <ListPreference
-        app:defaultValue="system"
-        app:entries="@array/settings_language_entries"
-        app:entryValues="@array/settings_language_values"
+        <org.codirex.asm.feature.settings.ChoiceChipsPreference
+            app:defaultValue="system"
+            app:iconSpaceReserved="false"
+            app:key="appearance_theme"
+            app:title="@string/settings_mode" />
+
+        <org.codirex.asm.feature.settings.AccentPreference
+            app:defaultValue="green"
+            app:iconSpaceReserved="false"
+            app:key="appearance_accent"
+            app:title="@string/settings_accent" />
+
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="false"
+            app:key="appearance_dynamic"
+            app:summary="@string/settings_dynamic_summary"
+            app:title="@string/settings_dynamic" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
         app:iconSpaceReserved="false"
-        app:key="appearance_language"
-        app:title="@string/settings_language"
-        app:useSimpleSummaryProvider="true" />
+        app:title="@string/settings_group_language">
+
+        <ListPreference
+            app:defaultValue="system"
+            app:entries="@array/settings_language_entries"
+            app:entryValues="@array/settings_language_values"
+            app:iconSpaceReserved="false"
+            app:key="appearance_language"
+            app:title="@string/settings_language"
+            app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
 
 </PreferenceScreen>

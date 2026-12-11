@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_mode">النمط</string>
+    <string name="settings_accent">لون التمييز</string>
+    <string name="settings_accent_green">أخضر</string>
+    <string name="settings_accent_blue">أزرق</string>
+    <string name="settings_accent_violet">بنفسجي</string>
+    <string name="settings_accent_amber">كهرماني</string>
+    <string name="settings_accent_pink">وردي</string>
+    <string name="settings_accent_cyan">سماوي</string>
+    <string name="settings_dynamic">ألوان ديناميكية</string>
+    <string name="settings_dynamic_summary">استخدام ألوان الخلفية (أندرويد 12+)</string>
+    <string name="settings_group_language">اللغة</string>
+</resources>
