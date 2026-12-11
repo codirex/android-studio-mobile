@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The chevron of a settings row points the way of reading: it flips in right-to-left layouts. -->
+    <item name="settings_chevron_scale" format="float" type="dimen">1</item>
+</resources>

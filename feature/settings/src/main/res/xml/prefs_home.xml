@@ -2,19 +2,26 @@
 <PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <PreferenceCategory
+        app:layout="@layout/preference_home_category"
         app:iconSpaceReserved="false"
         app:title="@string/settings_group_general">
         <Preference
+            app:icon="@drawable/ic_set_appearance"
+            app:layout="@layout/preference_home_row"
             app:iconSpaceReserved="false"
             app:key="home_appearance"
             app:summary="@string/settings_appearance_summary"
             app:title="@string/settings_appearance" />
         <Preference
+            app:icon="@drawable/ic_set_editor"
+            app:layout="@layout/preference_home_row"
             app:iconSpaceReserved="false"
             app:key="home_editor"
             app:summary="@string/settings_editor_summary"
             app:title="@string/settings_editor" />
         <Preference
+            app:icon="@drawable/ic_set_terminal"
+            app:layout="@layout/preference_home_row"
             app:iconSpaceReserved="false"
             app:key="home_terminal"
             app:summary="@string/settings_terminal_summary"
@@ -22,29 +29,40 @@
     </PreferenceCategory>
 
     <PreferenceCategory
+        app:layout="@layout/preference_home_category"
         app:iconSpaceReserved="false"
         app:title="@string/settings_group_development">
         <Preference
+            app:icon="@drawable/ic_set_build"
+            app:layout="@layout/preference_home_row"
             app:iconSpaceReserved="false"
             app:key="home_build"
             app:summary="@string/settings_build_summary"
             app:title="@string/settings_build" />
         <Preference
+            app:icon="@drawable/ic_set_formatters"
+            app:layout="@layout/preference_home_row"
             app:iconSpaceReserved="false"
             app:key="home_formatters"
             app:summary="@string/settings_formatters_summary"
             app:title="@string/settings_formatters" />
         <Preference
+            app:icon="@drawable/ic_set_native"
+            app:layout="@layout/preference_home_row"
             app:iconSpaceReserved="false"
             app:key="home_native"
             app:summary="@string/settings_native_summary"
             app:title="@string/settings_native" />
         <Preference
+            app:icon="@drawable/ic_set_git"
+            app:layout="@layout/preference_home_row"
             app:iconSpaceReserved="false"
             app:key="home_git"
             app:summary="@string/settings_git_summary"
             app:title="@string/settings_git" />
         <Preference
+            app:icon="@drawable/ic_set_projects"
+            app:layout="@layout/preference_home_row"
             app:iconSpaceReserved="false"
             app:key="home_projects"
             app:summary="@string/settings_projects_summary"
@@ -52,9 +70,12 @@
     </PreferenceCategory>
 
     <PreferenceCategory
+        app:layout="@layout/preference_home_category"
         app:iconSpaceReserved="false"
         app:title="@string/settings_group_about">
         <Preference
+            app:icon="@drawable/ic_set_about"
+            app:layout="@layout/preference_home_row"
             app:iconSpaceReserved="false"
             app:key="home_about"
             app:summary="@string/settings_about_summary"
