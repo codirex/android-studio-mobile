@@ -15,7 +15,12 @@ Building an Android project needs two pieces of the Android SDK: a platform (`an
 - The terminal sets `ANDROID_HOME` and `ANDROID_SDK_ROOT` to `files/sdk`. When the userland has `aapt2` (package `aapt`), the terminal also sets `ORG_GRADLE_PROJECT_android.aapt2FromMavenOverride` to it, because the `aapt2` that comes with the Android Gradle plugin is built for x86-64.
 
 ## Consequences
-- The build-tools archive for Linux contains x86-64 programs that cannot run on the device. They are installed anyway: the jars (`d8`, `apksigner`) and the layout are what builds need; the programs are replaced by the userland's.
+- The build-tools archive for Linux contains x86-64 programs that cannot run on the device. They are installed anyway: the jars (`d8`, `apksigner`) and the layout are what builds need; the programs are replaced by the userland's: every time the terminal builds an environment,
+  each x86-64 program in the folders of build-tools, CMake, platform-tools and the NDK that the
+  userland also has (`aidl`, `aapt`, `cmake`, `ninja`, `clang`, `llvm-ar`, `make`, ...) becomes a link
+  to the userland's one (`HostToolLinker`). Tools that Gradle downloads in the middle of a build are
+  fixed from the next build on. The NDK's `clang` then runs as the userland's `clang` with the NDK's
+  sysroot; this has not been tried on a device.
 - The catalog parser is written from the documented format and tested on a sample; it has not yet been run against the real catalog.
 - The licenses are Google's text, shown unchanged.
 

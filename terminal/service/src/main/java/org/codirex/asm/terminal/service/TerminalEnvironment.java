@@ -96,6 +96,9 @@ final class TerminalEnvironment {
     // The aapt2 of Google is built for x86-64 and cannot run here; the one of the userland can.
     // It is handed to Gradle through the gradle.properties of the user home, for every project.
     syncGradleProperties();
+    // The other programs of the SDK that Google ships for x86-64 (aidl, CMake, Ninja, the
+    // NDK's tools) are replaced by the userland's, before a build can try to run them.
+    linkHostTools();
     // The person's own variables come last, so they can change what is set above (ADR-0028).
     env.putAll(customVariables());
     return env;
@@ -143,6 +146,19 @@ final class TerminalEnvironment {
       Files.write(file.toPath(), next.getBytes(StandardCharsets.UTF_8));
     } catch (IOException e) {
       // The build then fails with Gradle's own message; the terminal still starts.
+    }
+  }
+
+  /**
+   * Replaces the x86-64 programs of the SDK with links to the userland's programs of the same
+   * names (see {@link HostToolLinker}). Tools that Gradle downloads during a build (CMake, the
+   * NDK) are fixed from the next build on. Best effort: a failure is ignored.
+   */
+  void linkHostTools() {
+    try {
+      new HostToolLinker(new File(prefix, "bin")).linkSdk(sdkRoot);
+    } catch (RuntimeException e) {
+      // The build then fails with the program's own message; the terminal still starts.
     }
   }
 
