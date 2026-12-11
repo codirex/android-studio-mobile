@@ -27,6 +27,13 @@ abstract class SettingsPage extends PreferenceFragmentCompat {
   void onReady() {}
 
   @Override
+  public void onCreate(@Nullable Bundle savedInstanceState) {
+    // The preference theme is read from the activity theme in onCreate, so the overlay goes first.
+    requireActivity().getTheme().applyStyle(R.style.ThemeOverlay_Asm_Preferences, true);
+    super.onCreate(savedInstanceState);
+  }
+
+  @Override
   public final void onCreatePreferences(@Nullable Bundle savedInstanceState, @Nullable String rootKey) {
     prepare(getPreferenceManager());
     setPreferencesFromResource(preferences(), rootKey);
