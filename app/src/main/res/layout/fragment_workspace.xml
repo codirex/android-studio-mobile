@@ -45,18 +45,6 @@
             android:text="@string/dock_files" />
 
         <TextView
-            android:id="@+id/dock_build"
-            style="@style/Widget.Asm.DockItem"
-            android:drawableTop="@drawable/ic_dock_build"
-            android:text="@string/dock_build" />
-
-        <TextView
-            android:id="@+id/dock_terminal"
-            style="@style/Widget.Asm.DockItem"
-            android:drawableTop="@drawable/ic_dock_terminal"
-            android:text="@string/dock_terminal" />
-
-        <TextView
             android:id="@+id/dock_search"
             style="@style/Widget.Asm.DockItem"
             android:drawableTop="@drawable/ic_palette_search"
@@ -67,6 +55,18 @@
             style="@style/Widget.Asm.DockItem"
             android:drawableTop="@drawable/ic_dock_problems"
             android:text="@string/dock_problems" />
+
+        <TextView
+            android:id="@+id/dock_build"
+            style="@style/Widget.Asm.DockItem"
+            android:drawableTop="@drawable/ic_dock_build"
+            android:text="@string/dock_build" />
+
+        <TextView
+            android:id="@+id/dock_terminal"
+            style="@style/Widget.Asm.DockItem"
+            android:drawableTop="@drawable/ic_dock_terminal"
+            android:text="@string/dock_terminal" />
     </LinearLayout>
 
 </LinearLayout>

@@ -9,15 +9,15 @@
     <!-- Tab strip: the "surface" layer of the design with the file tree button at its start. -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="36dp"
         android:background="?attr/colorSurfaceContainerLow"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <ImageButton
             android:id="@+id/show_files"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="40dp"
+            android:layout_height="36dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/editor_show_files"
             android:src="@drawable/ic_editor_files" />
@@ -25,10 +25,12 @@
         <com.google.android.material.tabs.TabLayout
             android:id="@+id/tabs"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="36dp"
             android:layout_weight="1"
             android:background="@android:color/transparent"
             app:tabGravity="start"
+            app:tabPaddingBottom="0dp"
+            app:tabPaddingTop="0dp"
             app:tabIndicatorColor="?attr/colorPrimary"
             app:tabIndicatorFullWidth="true"
             app:tabIndicatorGravity="bottom"
@@ -46,7 +48,7 @@
     <TextView
         android:id="@+id/breadcrumb"
         android:layout_width="match_parent"
-        android:layout_height="28dp"
+        android:layout_height="24dp"
         android:background="?attr/colorSurfaceContainerLowest"
         android:ellipsize="start"
         android:gravity="center_vertical"
@@ -135,8 +137,8 @@
     <HorizontalScrollView
         android:id="@+id/quick_keys_scroll"
         android:layout_width="match_parent"
-        android:layout_height="40dp"
-        android:background="?attr/colorSurfaceContainer"
+        android:layout_height="44dp"
+        android:background="?attr/colorSurfaceContainerLow"
         android:overScrollMode="never"
         android:scrollbars="none"
         android:visibility="gone">
@@ -145,68 +147,104 @@
             android:id="@+id/quick_keys"
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
-            android:orientation="horizontal" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp" />
     </HorizontalScrollView>
 
-    <!-- Undo/redo at the start; the language server state, caret position and encoding at the end. -->
+    <!-- Undo/redo as pills in a row of their own; below it the language server state, caret position and encoding. Hidden together while no file is shown. -->
     <LinearLayout
         android:id="@+id/status_bar"
         android:layout_width="match_parent"
-        android:layout_height="40dp"
+        android:layout_height="wrap_content"
         android:background="?attr/colorSurfaceContainerLow"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="4dp"
-        android:paddingEnd="12dp"
+        android:orientation="vertical"
         android:visibility="gone">
 
-        <ImageButton
-            android:id="@+id/undo"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/status_undo"
-            android:src="@drawable/ic_status_undo" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="36dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="9dp"
+            android:paddingEnd="9dp">
 
-        <ImageButton
-            android:id="@+id/redo"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/status_redo"
-            android:src="@drawable/ic_status_redo" />
+            <TextView
+                android:id="@+id/undo"
+                android:layout_width="wrap_content"
+                android:layout_height="26dp"
+                android:background="@drawable/bg_editor_pill"
+                android:clickable="true"
+                android:drawablePadding="4dp"
+                android:drawableStart="@drawable/ic_status_undo"
+                android:drawableTint="?attr/colorOnSurfaceVariant"
+                android:focusable="false"
+                android:gravity="center_vertical"
+                android:minWidth="64dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="10dp"
+                android:text="@string/status_undo"
+                android:textAppearance="?attr/textAppearanceLabelMedium"
+                android:textColor="?attr/colorOnSurfaceVariant" />
 
-        <Space
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:layout_weight="1" />
+            <TextView
+                android:id="@+id/redo"
+                android:layout_width="wrap_content"
+                android:layout_height="26dp"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/bg_editor_pill"
+                android:clickable="true"
+                android:drawablePadding="4dp"
+                android:drawableStart="@drawable/ic_status_redo"
+                android:drawableTint="?attr/colorOnSurfaceVariant"
+                android:focusable="false"
+                android:gravity="center_vertical"
+                android:minWidth="64dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="10dp"
+                android:text="@string/status_redo"
+                android:textAppearance="?attr/textAppearanceLabelMedium"
+                android:textColor="?attr/colorOnSurfaceVariant" />
+        </LinearLayout>
 
-        <TextView
-            android:id="@+id/status_server"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:singleLine="true"
-            android:textAppearance="@style/TextAppearance.Asm.CodeSmall"
-            android:textColor="?attr/colorOnSurfaceVariant" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="22dp"
+            android:background="?attr/colorSurfaceContainerLowest"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp">
 
-        <TextView
-            android:id="@+id/status_position"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:singleLine="true"
-            android:textAppearance="@style/TextAppearance.Asm.CodeSmall"
-            android:textColor="?attr/colorOnSurfaceVariant" />
+            <TextView
+                android:id="@+id/status_server"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:singleLine="true"
+                android:textAppearance="@style/TextAppearance.Asm.CodeSmall"
+                android:textColor="?attr/colorOnSurfaceVariant" />
 
-        <TextView
-            android:id="@+id/status_encoding"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:singleLine="true"
-            android:text="@string/status_encoding"
-            android:textAppearance="@style/TextAppearance.Asm.CodeSmall"
-            android:textColor="?attr/colorOnSurfaceVariant" />
+            <TextView
+                android:id="@+id/status_position"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:singleLine="true"
+                android:textAppearance="@style/TextAppearance.Asm.CodeSmall"
+                android:textColor="?attr/colorOnSurfaceVariant" />
+
+            <TextView
+                android:id="@+id/status_encoding"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:singleLine="true"
+                android:text="@string/status_encoding"
+                android:textAppearance="@style/TextAppearance.Asm.CodeSmall"
+                android:textColor="?attr/colorOnSurfaceVariant" />
+        </LinearLayout>
     </LinearLayout>
 
 </LinearLayout>
