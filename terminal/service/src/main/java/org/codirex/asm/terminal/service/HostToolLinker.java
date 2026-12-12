@@ -5,6 +5,7 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 
 /**
@@ -29,7 +30,8 @@ final class HostToolLinker {
 
   /**
    * Replaces the x86-64 programs in the tool folders of the SDK at {@code sdkRoot}: build-tools,
-   * CMake, platform-tools and the NDK (its LLVM tools and its own prebuilt tools).
+   * CMake, platform-tools and the NDK (its LLVM tools and its own prebuilt tools). It also makes
+   * the NDK's compiler reachable for its CMake toolchain (see {@link #linkHostTagContents}).
    *
    * @return how many programs were replaced
    */
@@ -49,8 +51,41 @@ final class HostToolLinker {
       for (File host : children(new File(ndk, "prebuilt"))) {
         replaced += link(new File(host, "bin"));
       }
+      linkHostTagContents(new File(ndk, "toolchains/llvm/prebuilt"));
     }
     return replaced;
+  }
+
+  /**
+   * The NDK's CMake toolchain looks for its compiler in {@code toolchains/llvm/prebuilt/<host
+   * tag>}, and it takes the tag from the name of the host system. CMake on Android names its host
+   * {@code Android}, which the toolchain does not know, so the tag is empty and the compiler is
+   * looked for in {@code prebuilt/bin}. For that path to exist, everything in the {@code
+   * linux-x86_64} folder is also reachable directly in {@code prebuilt}, through links. Names that
+   * are already there are left alone, so running this again changes nothing.
+   *
+   * @return how many links were made
+   */
+  int linkHostTagContents(File prebuilt) {
+    File tagged = new File(prebuilt, "linux-x86_64");
+    File[] entries = tagged.listFiles();
+    if (entries == null) {
+      return 0;
+    }
+    int made = 0;
+    for (File entry : entries) {
+      Path link = new File(prebuilt, entry.getName()).toPath();
+      if (Files.exists(link, LinkOption.NOFOLLOW_LINKS)) {
+        continue;
+      }
+      try {
+        Files.createSymbolicLink(link, new File("linux-x86_64", entry.getName()).toPath());
+        made++;
+      } catch (IOException | RuntimeException e) {
+        // The build then fails with CMake's own message; nothing else is harmed.
+      }
+    }
+    return made;
   }
 
   /** Replaces the x86-64 programs directly inside {@code directory}; returns how many. */

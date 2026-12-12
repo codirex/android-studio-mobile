@@ -50,8 +50,30 @@ final class GradleLauncher {
       command.add(gradle.getPath());
     }
     command.add("--console=plain");
+    // Only the device's own ABI is built: the NDK's compiler is replaced by the userland's, which
+    // has the runtime libraries of this device only.
+    String abi = deviceAbi();
+    if (abi != null) {
+      command.add("-Pandroid.injected.build.abi=" + abi);
+    }
     command.add(task);
     return command;
+  }
+
+  /** The preferred ABI of this device, or null if it is not known. */
+  static String deviceAbi() {
+    String[] abis = android.os.Build.SUPPORTED_ABIS;
+    if (abis == null || abis.length == 0 || abis[0] == null) {
+      return null;
+    }
+    String abi = abis[0];
+    for (int i = 0; i < abi.length(); i++) {
+      char c = abi.charAt(i);
+      if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '_')) {
+        return null;
+      }
+    }
+    return abi;
   }
 
   /** Starts the build with the environment of the terminal; standard error joins the output. */
