@@ -156,11 +156,16 @@ final class FileProjectRepository implements ProjectRepository {
     return out.toString();
   }
 
-  /** Returns the project in {@code dir}, or null if the folder has no metadata (not a project). */
+  /**
+   * Returns the project in {@code dir}. A folder without metadata that has files in it (a
+   * repository that was cloned, or copied here) is taken in as a project: the metadata is
+   * written from what its Gradle files say. An empty or hidden folder, or one whose name is not
+   * a project name, is not a project, and null is returned.
+   */
   private Project read(File dir) throws IOException, ProjectException {
     File metadata = new File(dir, METADATA_PATH);
     if (!metadata.isFile()) {
-      return null;
+      return adopt(dir, metadata);
     }
     String text = files.readText(metadata);
     try {
@@ -176,6 +181,49 @@ final class FileProjectRepository implements ProjectRepository {
       return new Project(new ProjectSpec(name, packageName, type), created);
     } catch (IllegalArgumentException e) {
       throw new ProjectException(Reason.INVALID_METADATA, "invalid metadata in " + dir.getName(), e);
+    }
+  }
+
+  private Project adopt(File dir, File metadata) throws IOException {
+    String name = dir.getName();
+    String[] entries = dir.list();
+    if (name.startsWith(".")
+        || !ProjectName.validate(name).isValid()
+        || entries == null
+        || entries.length == 0) {
+      return null;
+    }
+    ProjectSpec spec =
+        new ProjectSpec(
+            ProjectName.of(name),
+            PackageName.of(ProjectInference.packageName(dir)),
+            ProjectInference.type(dir));
+    Project project = new Project(spec, clock.getAsLong());
+    files.writeText(metadata, serialize(project));
+    keepOutOfGit(dir);
+    return project;
+  }
+
+  /** The metadata folder is the IDE's, not the repository's: a cloned project ignores it. */
+  private void keepOutOfGit(File dir) {
+    if (!new File(dir, ".git").isDirectory()) {
+      return;
+    }
+    File exclude = new File(dir, ".git/info/exclude");
+    try {
+      if (!exclude.getParentFile().isDirectory() && !exclude.getParentFile().mkdirs()) {
+        return;
+      }
+      String current = exclude.isFile() ? files.readText(exclude) : "";
+      for (String line : current.split("\n")) {
+        if (line.trim().equals(".asm/")) {
+          return;
+        }
+      }
+      String separator = current.isEmpty() || current.endsWith("\n") ? "" : "\n";
+      files.writeText(exclude, current + separator + ".asm/\n");
+    } catch (IOException e) {
+      // Only the Git screen would list the folder as new; the project itself is fine.
     }
   }
 
