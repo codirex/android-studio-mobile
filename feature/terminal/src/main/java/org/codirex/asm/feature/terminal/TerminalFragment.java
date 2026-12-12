@@ -11,6 +11,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.res.ResourcesCompat;
 import androidx.fragment.app.Fragment;
 import com.google.android.material.tabs.TabLayout;
 import java.util.ArrayList;
@@ -79,6 +80,9 @@ public final class TerminalFragment extends Fragment {
     calls = Executors.newSingleThreadExecutor();
     final SharedPreferences settings =
         requireContext().getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
+    binding.terminal.setTypeface(
+        ResourcesCompat.getFont(
+            requireContext(), org.codirex.asm.core.ui.R.font.jetbrains_mono_regular));
     float savedSize = settings.getFloat(KEY_TEXT_SIZE, 0f);
     if (savedSize >= 8f && savedSize <= 32f) {
       binding.terminal.setTextSizeSp(savedSize);

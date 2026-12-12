@@ -277,6 +277,19 @@ public final class TerminalView extends View {
     invalidate();
   }
 
+  /**
+   * The font of the text; the size of a cell follows it. Use a real monospace font: the
+   * system's "monospace" is a decorative font on some devices, and its letters are spread
+   * out in the cells.
+   */
+  public void setTypeface(Typeface typeface) {
+    if (typeface == null) {
+      return;
+    }
+    textPaint.setTypeface(typeface);
+    setTextSizeSp(textSizeSp);
+  }
+
   /** The text size in scaled pixels. */
   public float textSizeSp() {
     return textSizeSp;
