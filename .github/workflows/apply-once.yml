@@ -1,0 +1,17 @@
+name: apply-once
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/edit_font.py
+      - run: |
+          rm tools/edit_font.py
+          git config user.name asm-bot
+          git config user.email asm-bot@users.noreply.github.com
+          git add -A
+          git commit -m "fix(terminal): draw the terminal text in JetBrains Mono" -m "The system monospace font is a decorative one on some devices (ColorOS), and its letters were spread out in the cells." -m "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>" -m "Claude-Session: https://claude.ai/code/session_01F7fjto5o3b3MMLCyXNFeJr"
+          git push
