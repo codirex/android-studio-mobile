@@ -483,7 +483,7 @@ public final class OnboardingFragment extends Fragment {
         break;
       case FAILED:
         icon = R.drawable.ic_onb_close;
-        tint = com.google.android.material.R.attr.colorError;
+        tint = androidx.appcompat.R.attr.colorError;
         break;
       default:
         icon = R.drawable.ic_onb_circle;
