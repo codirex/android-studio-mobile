@@ -1,27 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="20dp">
+    android:paddingStart="16dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="16dp">
 
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_weight="1"
+        android:fillViewport="true">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
+            <ImageView
+                android:layout_width="88dp"
+                android:layout_height="88dp"
+                android:layout_marginTop="28dp"
+                android:background="@drawable/bg_onb_hero"
+                android:importantForAccessibility="no"
+                android:padding="22dp"
+                android:src="@drawable/ic_onb_rocket" />
+
             <TextView
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
+                android:layout_marginTop="28dp"
                 android:text="@string/onb_welcome_title"
                 android:textAppearance="?attr/textAppearanceHeadlineMedium"
-                android:textColor="?attr/colorOnSurface" />
+                android:textColor="?attr/colorOnSurface"
+                android:textStyle="bold" />
 
             <TextView
                 android:layout_width="match_parent"
@@ -31,9 +46,24 @@
                 android:textAppearance="?attr/textAppearanceBodyLarge"
                 android:textColor="?attr/colorOnSurfaceVariant" />
 
-            <include layout="@layout/onb_feature" android:id="@+id/feature_code" />
-            <include layout="@layout/onb_feature" android:id="@+id/feature_build" />
-            <include layout="@layout/onb_feature" android:id="@+id/feature_terminal" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:orientation="vertical">
+
+                <include
+                    android:id="@+id/feature_code"
+                    layout="@layout/onb_feature" />
+
+                <include
+                    android:id="@+id/feature_build"
+                    layout="@layout/onb_feature" />
+
+                <include
+                    android:id="@+id/feature_terminal"
+                    layout="@layout/onb_feature" />
+            </LinearLayout>
         </LinearLayout>
     </ScrollView>
 
@@ -41,5 +71,8 @@
         android:id="@+id/next"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/onb_get_started" />
+        android:layout_marginTop="12dp"
+        android:minHeight="49dp"
+        android:text="@string/onb_get_started"
+        app:cornerRadius="14dp" />
 </LinearLayout>

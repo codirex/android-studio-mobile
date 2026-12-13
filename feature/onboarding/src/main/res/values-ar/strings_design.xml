@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onb_percent">%1$d %%</string>
+    <string name="onb_jdk_body">JDK واحد لـ Gradle والمترجم وذكاء Java.</string>
+    <string name="onb_gradle_body">يتوافق مع Android Gradle Plugin 9. المشاريع التي فيها wrapper تواصل استخدام إصدارها.</string>
+    <string name="onb_sdk_body">المنصة وأدوات البناء وaapt2.</string>
+    <string name="onb_native_body">C وC++ مع CMake وNinja وclangd.</string>
+    <string name="onb_servers_body">إكمال وتشخيص لـ Java وKotlin وXML وC/C++.</string>
+    <string name="onb_formatters_body">تنسيق الكود لـ Java وKotlin وXML وC/C++.</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onb_percent">%1$d %%</string>
+    <string name="onb_jdk_body">One JDK for Gradle, the compiler and Java intelligence.</string>
+    <string name="onb_gradle_body">Matches Android Gradle Plugin 9. Projects with a wrapper keep using theirs.</string>
+    <string name="onb_sdk_body">Platform, build tools and aapt2.</string>
+    <string name="onb_native_body">C and C++ with CMake, Ninja and clangd.</string>
+    <string name="onb_servers_body">Completion and diagnostics for Java, Kotlin, XML and C/C++.</string>
+    <string name="onb_formatters_body">Code style for Java, Kotlin, XML and C/C++.</string>
+</resources>
