@@ -22,6 +22,22 @@
             app:key="editor_line_spacing"
             app:title="@string/settings_editor_line_spacing"
             app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            app:defaultValue="jetbrains"
+            app:entries="@array/settings_font_entries"
+            app:entryValues="@array/settings_font_values"
+            app:iconSpaceReserved="false"
+            app:key="editor_font"
+            app:title="@string/settings_editor_font"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            app:defaultValue="off"
+            app:entries="@array/settings_ruler_entries"
+            app:entryValues="@array/settings_ruler_values"
+            app:iconSpaceReserved="false"
+            app:key="editor_ruler"
+            app:title="@string/settings_editor_ruler"
+            app:useSimpleSummaryProvider="true" />
         <SwitchPreferenceCompat
             app:defaultValue="false"
             app:iconSpaceReserved="false"
@@ -73,6 +89,32 @@
             app:key="editor_pinch_zoom"
             app:summary="@string/settings_editor_pinch_summary"
             app:title="@string/settings_editor_pinch" />
+        <ListPreference
+            app:defaultValue="none"
+            app:entries="@array/settings_whitespace_entries"
+            app:entryValues="@array/settings_whitespace_values"
+            app:iconSpaceReserved="false"
+            app:key="editor_whitespace"
+            app:title="@string/settings_editor_whitespace"
+            app:useSimpleSummaryProvider="true" />
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="false"
+            app:key="editor_minimap"
+            app:summary="@string/settings_editor_minimap_summary"
+            app:title="@string/settings_editor_minimap" />
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="false"
+            app:key="editor_overscroll"
+            app:summary="@string/settings_editor_overscroll_summary"
+            app:title="@string/settings_editor_overscroll" />
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="false"
+            app:key="editor_quick_keys"
+            app:summary="@string/settings_editor_quick_keys_summary"
+            app:title="@string/settings_editor_quick_keys" />
     </PreferenceCategory>
 
     <PreferenceCategory
@@ -108,6 +150,43 @@
             app:key="editor_fast_delete"
             app:summary="@string/settings_editor_fast_delete_summary"
             app:title="@string/settings_editor_fast_delete" />
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="false"
+            app:key="editor_completion"
+            app:summary="@string/settings_editor_completion_summary"
+            app:title="@string/settings_editor_completion" />
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="false"
+            app:key="editor_enter_accepts"
+            app:summary="@string/settings_editor_enter_accepts_summary"
+            app:title="@string/settings_editor_enter_accepts" />
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="false"
+            app:key="editor_format_paste"
+            app:summary="@string/settings_editor_format_paste_summary"
+            app:title="@string/settings_editor_format_paste" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:iconSpaceReserved="false"
+        app:title="@string/settings_editor_saving">
+        <ListPreference
+            app:defaultValue="1000"
+            app:entries="@array/settings_autosave_entries"
+            app:entryValues="@array/settings_autosave_values"
+            app:iconSpaceReserved="false"
+            app:key="editor_autosave_delay"
+            app:title="@string/settings_editor_autosave"
+            app:useSimpleSummaryProvider="true" />
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="false"
+            app:key="editor_reopen_tabs"
+            app:summary="@string/settings_editor_reopen_summary"
+            app:title="@string/settings_editor_reopen" />
     </PreferenceCategory>
 
 </PreferenceScreen>

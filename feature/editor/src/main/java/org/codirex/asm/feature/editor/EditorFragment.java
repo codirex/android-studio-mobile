@@ -59,7 +59,6 @@ import org.codirex.asm.feature.editor.databinding.ItemEditorTabBinding;
 @AndroidEntryPoint
 public final class EditorFragment extends Fragment {
 
-  private static final long AUTO_SAVE_DELAY_MS = 1000;
   private static final long SERVER_SYNC_DELAY_MS = 400;
   private static final long RESOURCES_TTL_MS = 5000;
 
@@ -345,7 +344,7 @@ public final class EditorFragment extends Fragment {
       binding.syncBar.setVisibility(View.VISIBLE);
     }
     handler.removeCallbacks(autoSave);
-    handler.postDelayed(autoSave, AUTO_SAVE_DELAY_MS);
+    handler.postDelayed(autoSave, AsmSettings.editorAutoSaveDelayMs(requireContext()));
     if (serverFor(currentPath) != null) {
       handler.removeCallbacks(syncServer);
       handler.postDelayed(syncServer, SERVER_SYNC_DELAY_MS);
@@ -1323,7 +1322,9 @@ public final class EditorFragment extends Fragment {
     int visibility = shown ? View.VISIBLE : View.GONE;
     binding.statusBar.setVisibility(visibility);
     binding.statusDivider.setVisibility(visibility);
-    binding.quickKeysScroll.setVisibility(visibility);
+    boolean quickKeys =
+        shown && AsmSettings.flag(requireContext(), AsmSettings.EDITOR_QUICK_KEYS, true);
+    binding.quickKeysScroll.setVisibility(quickKeys ? View.VISIBLE : View.GONE);
     binding.breadcrumb.setVisibility(visibility);
     binding.breadcrumb.setText(shown ? currentPath.replace("/", "  \u203A  ") : "");
     if (!shown) {
@@ -1557,6 +1558,45 @@ public final class EditorFragment extends Fragment {
     binding.editor.getProps().autoIndent = AsmSettings.flag(context, AsmSettings.EDITOR_AUTO_INDENT, true);
     binding.editor.getProps().symbolPairAutoCompletion = AsmSettings.flag(context, AsmSettings.EDITOR_AUTO_PAIR, true);
     binding.editor.getProps().deleteEmptyLineFast = AsmSettings.flag(context, AsmSettings.EDITOR_FAST_DELETE, true);
+    applyMoreEditorSettings(context);
+  }
+
+  /** The font, whitespace, ruler, minimap, scrolling and completion settings. */
+  private void applyMoreEditorSettings(android.content.Context context) {
+    android.graphics.Typeface face = android.graphics.Typeface.MONOSPACE;
+    if ("jetbrains".equals(AsmSettings.editorFont(context))) {
+      android.graphics.Typeface mono =
+          androidx.core.content.res.ResourcesCompat.getFont(
+              context, org.codirex.asm.core.ui.R.font.jetbrains_mono_regular);
+      if (mono != null) {
+        face = mono;
+      }
+    }
+    binding.editor.setTypefaceText(face);
+
+    String whitespace = AsmSettings.editorWhitespace(context);
+    int flags = 0;
+    if (!"none".equals(whitespace)) {
+      flags |=
+          io.github.rosemoe.sora.widget.CodeEditor.FLAG_DRAW_WHITESPACE_LEADING
+              | io.github.rosemoe.sora.widget.CodeEditor.FLAG_DRAW_WHITESPACE_FOR_EMPTY_LINE;
+    }
+    if ("all".equals(whitespace)) {
+      flags |=
+          io.github.rosemoe.sora.widget.CodeEditor.FLAG_DRAW_WHITESPACE_INNER
+              | io.github.rosemoe.sora.widget.CodeEditor.FLAG_DRAW_WHITESPACE_TRAILING;
+    }
+    binding.editor.setNonPrintablePaintingFlags(flags);
+
+    binding.editor.getProps().hardwrapColumn = AsmSettings.editorRulerColumn(context);
+    binding.editor.getProps().showMinimap = AsmSettings.flag(context, AsmSettings.EDITOR_MINIMAP, false);
+    binding.editor.getProps().overScrollEnabled = AsmSettings.flag(context, AsmSettings.EDITOR_OVERSCROLL, true);
+    binding.editor.getProps().formatPastedText = AsmSettings.flag(context, AsmSettings.EDITOR_FORMAT_PASTE, false);
+    binding.editor.getProps().selectCompletionItemOnEnterForSoftKbd =
+        AsmSettings.flag(context, AsmSettings.EDITOR_ENTER_ACCEPTS, false);
+    binding.editor
+        .getComponent(io.github.rosemoe.sora.widget.component.EditorAutoCompletion.class)
+        .setEnabled(AsmSettings.flag(context, AsmSettings.EDITOR_COMPLETION, true));
   }
 
   /** Syncs the project's Gradle files for the Java server (ADR-0037), if forced or due. */
@@ -1949,7 +1989,11 @@ public final class EditorFragment extends Fragment {
   private void snapshotCurrent() {
     handler.removeCallbacks(autoSave);
     if (binding != null && currentPath != null) {
-      viewModel.snapshot(currentPath, binding.editor.getText().toString());
+      android.content.Context context = getContext();
+      boolean trim = context != null && AsmSettings.flag(context, AsmSettings.FORMAT_TRIM_TRAILING, true);
+      boolean newline = context != null && AsmSettings.flag(context, AsmSettings.FORMAT_FINAL_NEWLINE, true);
+      viewModel.snapshot(
+          currentPath, TextTidy.apply(binding.editor.getText().toString(), trim, newline));
     }
   }
 

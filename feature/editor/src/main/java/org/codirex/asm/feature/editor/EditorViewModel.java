@@ -1,8 +1,10 @@
 package org.codirex.asm.feature.editor;
 
+import android.content.Context;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.SavedStateHandle;
 import dagger.hilt.android.lifecycle.HiltViewModel;
+import dagger.hilt.android.qualifiers.ApplicationContext;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -13,6 +15,7 @@ import javax.inject.Inject;
 import org.codirex.asm.core.concurrency.RealmFactory;
 import org.codirex.asm.core.concurrency.RealmViewModel;
 import org.codirex.asm.core.concurrency.UiStateHolder;
+import org.codirex.asm.core.preferences.AsmSettings;
 import org.codirex.asm.domain.editor.EditorTabs;
 import org.codirex.asm.domain.editor.ProjectDocuments;
 import org.codirex.asm.domain.editor.WorkspaceStore;
@@ -54,13 +57,18 @@ final class EditorViewModel extends RealmViewModel {
 
   private EditorTabs queuedTabs;
 
+  /** Whether the tabs of the last session are opened again with the project. */
+  private final boolean reopenTabs;
+
   @Inject
   EditorViewModel(
       RealmFactory factory,
       ProjectDocuments documents,
       WorkspaceStore workspace,
-      SavedStateHandle arguments) {
+      SavedStateHandle arguments,
+      @ApplicationContext Context context) {
     super(factory);
+    this.reopenTabs = AsmSettings.flag(context, AsmSettings.EDITOR_REOPEN_TABS, true);
     this.documents = documents;
     this.workspace = workspace;
     String name = arguments.get(ARG_PROJECT);
@@ -244,7 +252,10 @@ final class EditorViewModel extends RealmViewModel {
         outcome -> {
           EditorTabs saved = outcome.isSuccess() ? outcome.valueOrNull() : null;
           EditorState s = state.get();
-          if (saved == null || saved.paths().isEmpty() || !s.tabs().paths().isEmpty()) {
+          if (!reopenTabs
+              || saved == null
+              || saved.paths().isEmpty()
+              || !s.tabs().paths().isEmpty()) {
             return;
           }
           s = s.withTabs(saved);

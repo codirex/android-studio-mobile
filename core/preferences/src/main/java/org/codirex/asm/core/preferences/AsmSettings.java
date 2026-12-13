@@ -28,6 +28,17 @@ public final class AsmSettings {
   public static final String EDITOR_AUTO_INDENT = "editor_auto_indent";
   public static final String EDITOR_AUTO_PAIR = "editor_auto_pair";
   public static final String EDITOR_FAST_DELETE = "editor_fast_delete";
+  public static final String EDITOR_FONT = "editor_font";
+  public static final String EDITOR_WHITESPACE = "editor_whitespace";
+  public static final String EDITOR_RULER = "editor_ruler";
+  public static final String EDITOR_MINIMAP = "editor_minimap";
+  public static final String EDITOR_OVERSCROLL = "editor_overscroll";
+  public static final String EDITOR_QUICK_KEYS = "editor_quick_keys";
+  public static final String EDITOR_COMPLETION = "editor_completion";
+  public static final String EDITOR_ENTER_ACCEPTS = "editor_enter_accepts";
+  public static final String EDITOR_FORMAT_PASTE = "editor_format_paste";
+  public static final String EDITOR_AUTOSAVE_DELAY = "editor_autosave_delay";
+  public static final String EDITOR_REOPEN_TABS = "editor_reopen_tabs";
   public static final String FORMAT_ON_SAVE = "format_on_save";
   public static final String FORMAT_FINAL_NEWLINE = "format_final_newline";
   public static final String FORMAT_TRIM_TRAILING = "format_trim_trailing";
@@ -111,6 +122,27 @@ public final class AsmSettings {
   /** Line height as a multiple of the text size: 1.0, 1.2, 1.4 or 1.6. */
   public static float editorLineSpacing(Context context) {
     return lineSpacing(preferences(context).getString(EDITOR_LINE_SPACING, null));
+  }
+
+  /** {@code jetbrains} (the bundled font) or {@code system} (the device's monospace font). */
+  public static String editorFont(Context context) {
+    return choice(context, EDITOR_FONT, "jetbrains", "jetbrains", "system");
+  }
+
+  /** {@code none}, {@code leading} or {@code all}: which spaces and tabs the editor draws. */
+  public static String editorWhitespace(Context context) {
+    return choice(context, EDITOR_WHITESPACE, "none", "none", "leading", "all");
+  }
+
+  /** The column of the ruler line, or 0 for none. */
+  public static int editorRulerColumn(Context context) {
+    String value = choice(context, EDITOR_RULER, "off", "off", "80", "100", "120");
+    return "off".equals(value) ? 0 : Integer.parseInt(value);
+  }
+
+  /** How long after the last change the open file is saved, in milliseconds. */
+  public static long editorAutoSaveDelayMs(Context context) {
+    return Long.parseLong(choice(context, EDITOR_AUTOSAVE_DELAY, "1000", "500", "1000", "2000", "5000"));
   }
 
   public static boolean flag(Context context, String key, boolean fallback) {
