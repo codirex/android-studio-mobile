@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_editor_saving">Saving</string>
+    <string name="settings_editor_font">Font</string>
+    <string name="settings_editor_ruler">Ruler column</string>
+    <string name="settings_editor_ruler_summary">A vertical line at this column.</string>
+    <string name="settings_editor_whitespace">Show whitespace</string>
+    <string name="settings_editor_minimap">Minimap</string>
+    <string name="settings_editor_minimap_summary">A small overview of the file at the edge.</string>
+    <string name="settings_editor_overscroll">Scroll past the end</string>
+    <string name="settings_editor_overscroll_summary">Lets the text scroll beyond the last line.</string>
+    <string name="settings_editor_quick_keys">Quick keys row</string>
+    <string name="settings_editor_quick_keys_summary">The row of symbols above the keyboard.</string>
+    <string name="settings_editor_completion">Code completion</string>
+    <string name="settings_editor_completion_summary">Suggestions while you type.</string>
+    <string name="settings_editor_enter_accepts">Enter accepts a suggestion</string>
+    <string name="settings_editor_enter_accepts_summary">With the soft keyboard, Enter picks the selected suggestion.</string>
+    <string name="settings_editor_format_paste">Format pasted text</string>
+    <string name="settings_editor_format_paste_summary">Indents pasted code to fit its place.</string>
+    <string name="settings_editor_autosave">Auto-save delay</string>
+    <string name="settings_editor_reopen">Reopen tabs</string>
+    <string name="settings_editor_reopen_summary">Opens the tabs of the last session with the project.</string>
+</resources>

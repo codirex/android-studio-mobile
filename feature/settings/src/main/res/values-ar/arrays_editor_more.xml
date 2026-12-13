@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="settings_font_entries">
+        <item>JetBrains Mono</item>
+        <item>خط النظام</item>
+    </string-array>
+    <string-array name="settings_whitespace_entries">
+        <item>مقفول</item>
+        <item>في بداية السطر فقط</item>
+        <item>الكل</item>
+    </string-array>
+    <string-array name="settings_ruler_entries">
+        <item>مقفول</item>
+        <item>80</item>
+        <item>100</item>
+        <item>120</item>
+    </string-array>
+    <string-array name="settings_autosave_entries">
+        <item>0.5 ثانية</item>
+        <item>1 ثانية</item>
+        <item>2 ثانية</item>
+        <item>5 ثواني</item>
+    </string-array>
+</resources>

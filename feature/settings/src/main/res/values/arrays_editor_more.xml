@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="settings_font_entries">
+        <item>JetBrains Mono</item>
+        <item>System monospace</item>
+    </string-array>
+    <string-array name="settings_font_values" translatable="false">
+        <item>jetbrains</item>
+        <item>system</item>
+    </string-array>
+    <string-array name="settings_whitespace_entries">
+        <item>Off</item>
+        <item>Leading only</item>
+        <item>All</item>
+    </string-array>
+    <string-array name="settings_whitespace_values" translatable="false">
+        <item>none</item>
+        <item>leading</item>
+        <item>all</item>
+    </string-array>
+    <string-array name="settings_ruler_entries">
+        <item>Off</item>
+        <item>80</item>
+        <item>100</item>
+        <item>120</item>
+    </string-array>
+    <string-array name="settings_ruler_values" translatable="false">
+        <item>off</item>
+        <item>80</item>
+        <item>100</item>
+        <item>120</item>
+    </string-array>
+    <string-array name="settings_autosave_entries">
+        <item>0.5 s</item>
+        <item>1 s</item>
+        <item>2 s</item>
+        <item>5 s</item>
+    </string-array>
+    <string-array name="settings_autosave_values" translatable="false">
+        <item>500</item>
+        <item>1000</item>
+        <item>2000</item>
+        <item>5000</item>
+    </string-array>
+</resources>

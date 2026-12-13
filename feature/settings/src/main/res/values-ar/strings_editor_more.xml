@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_editor_saving">الحفظ</string>
+    <string name="settings_editor_font">الخط</string>
+    <string name="settings_editor_ruler">عمود المسطرة</string>
+    <string name="settings_editor_ruler_summary">خط رأسي عند هذا العمود.</string>
+    <string name="settings_editor_whitespace">إظهار المسافات</string>
+    <string name="settings_editor_minimap">الخريطة المصغّرة</string>
+    <string name="settings_editor_minimap_summary">نظرة عامة صغيرة على الملف عند الحافة.</string>
+    <string name="settings_editor_overscroll">التمرير بعد النهاية</string>
+    <string name="settings_editor_overscroll_summary">يسمح للنص بالتمرير بعد آخر سطر.</string>
+    <string name="settings_editor_quick_keys">صف المفاتيح السريعة</string>
+    <string name="settings_editor_quick_keys_summary">صف الرموز فوق لوحة المفاتيح.</string>
+    <string name="settings_editor_completion">إكمال الكود</string>
+    <string name="settings_editor_completion_summary">اقتراحات أثناء الكتابة.</string>
+    <string name="settings_editor_enter_accepts">Enter يقبل الاقتراح</string>
+    <string name="settings_editor_enter_accepts_summary">مع لوحة المفاتيح، زر Enter يختار الاقتراح المحدد.</string>
+    <string name="settings_editor_format_paste">تنسيق النص الملصوق</string>
+    <string name="settings_editor_format_paste_summary">يضبط مسافات الكود الملصوق حسب مكانه.</string>
+    <string name="settings_editor_autosave">مهلة الحفظ التلقائي</string>
+    <string name="settings_editor_reopen">إعادة فتح التبويبات</string>
+    <string name="settings_editor_reopen_summary">يفتح تبويبات الجلسة السابقة مع المشروع.</string>
+</resources>
