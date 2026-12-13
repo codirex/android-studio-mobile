@@ -348,6 +348,23 @@ final class JavaLanguageServer {
     return ask(uri, text, s -> s.resolve(action));
   }
 
+  /** Sends settings to the running server; false if it is not ready or did not take them. */
+  boolean configure(Map<String, Object> settings) {
+    LanguageSession current;
+    synchronized (lock) {
+      if (state != State.READY || session == null) {
+        return false;
+      }
+      current = session;
+    }
+    try {
+      current.configure(settings);
+      return true;
+    } catch (java.io.IOException | RuntimeException e) {
+      return false;
+    }
+  }
+
   /** The edits that format the document, last position first; null if the server did not answer. */
   List<TextEdit> format(String uri, String text, int tabSize) {
     return ask(uri, text, s -> s.format(uri, tabSize));

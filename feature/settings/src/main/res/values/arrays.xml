@@ -13,11 +13,9 @@
         <item>1.6</item>
     </string-array>
     <string-array name="settings_fmt_java_engine_entries" translatable="false">
-        <item>Google Java Format</item>
         <item>Eclipse JDT</item>
     </string-array>
     <string-array name="settings_fmt_java_engine_values" translatable="false">
-        <item>google-java-format</item>
         <item>eclipse</item>
     </string-array>
     <string-array name="settings_fmt_java_style_entries" translatable="false">
@@ -30,11 +28,9 @@
     </string-array>
     <string-array name="settings_fmt_kotlin_engine_entries" translatable="false">
         <item>ktfmt</item>
-        <item>ktlint</item>
     </string-array>
     <string-array name="settings_fmt_kotlin_engine_values" translatable="false">
         <item>ktfmt</item>
-        <item>ktlint</item>
     </string-array>
     <string-array name="settings_fmt_kotlin_style_entries" translatable="false">
         <item>Kotlin lang (4 spaces)</item>

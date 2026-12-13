@@ -171,6 +171,13 @@ public final class LanguageSession {
     client.notify("textDocument/didChange", params);
   }
 
+  /** Sends settings to the server, as {@code workspace/didChangeConfiguration}. */
+  public void configure(Map<String, Object> settings) throws IOException {
+    Map<String, Object> params = new LinkedHashMap<>();
+    params.put("settings", settings);
+    client.notify("workspace/didChangeConfiguration", params);
+  }
+
   /** Tells the server a document is closed. */
   public void close(String uri) throws IOException {
     Map<String, Object> document = new LinkedHashMap<>();

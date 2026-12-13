@@ -308,6 +308,11 @@ public final class EditorFragment extends Fragment {
 
   @Override
   public void onPause() {
+    if (binding != null
+        && currentPath != null
+        && AsmSettings.flag(requireContext(), AsmSettings.FORMAT_ON_SAVE, false)) {
+      formatDocument(true);
+    }
     snapshotCurrent();
     super.onPause();
   }
@@ -1762,55 +1767,99 @@ public final class EditorFragment extends Fragment {
         .start();
   }
 
-  /** Formats the shown Java file the way the server does. */
+  /** Formats the shown file with the server of its language, after sending it the settings. */
   private void formatDocument() {
+    formatDocument(false);
+  }
+
+  /** {@code quiet}: no messages, for the format on save. */
+  private void formatDocument(boolean quiet) {
     final String path = currentPath;
     final JavaLanguageServer server = serverFor(path);
     if (binding == null || server == null) {
       return;
     }
+    final android.content.Context context = requireContext().getApplicationContext();
+    final String language = lspLanguage(path);
+    final int tabSize = FormatSettings.tabSize(context, language);
     final String text = binding.editor.getText().toString();
     final String uri = uriOf(path);
     new Thread(
             () -> {
-              List<TextEdit> edits = server.format(uri, text, 4);
-              handler.post(() -> applyFormatting(path, text, edits));
+              FormatSettings.send(context, language, server);
+              List<TextEdit> edits = server.format(uri, text, tabSize);
+              handler.post(() -> applyFormatting(path, text, edits, quiet));
             },
             "java-format")
         .start();
   }
 
-  private void applyFormatting(String path, String before, @Nullable List<TextEdit> edits) {
+  private void applyFormatting(
+      String path, String before, @Nullable List<TextEdit> edits, boolean quiet) {
     if (binding == null) {
       return;
     }
     if (edits == null) {
-      say(R.string.editor_java_not_available);
-      return;
-    }
-    if (edits.isEmpty()) {
-      say(R.string.editor_java_already_formatted);
+      if (!quiet) {
+        say(R.string.editor_java_not_available);
+      }
       return;
     }
     // The edits are for the text the server saw: if the person typed since, they do not fit.
     if (!path.equals(currentPath) || !before.equals(binding.editor.getText().toString())) {
-      say(R.string.editor_java_text_changed);
+      if (!quiet) {
+        say(R.string.editor_java_text_changed);
+      }
       return;
     }
-    io.github.rosemoe.sora.text.Content content = binding.editor.getText();
-    content.beginBatchEdit();
-    for (TextEdit edit : edits) {
-      int lastLine = content.getLineCount() - 1;
-      int startLine = Math.min(edit.startLine(), lastLine);
-      int endLine = Math.min(edit.endLine(), lastLine);
-      content.replace(
-          startLine,
-          Math.min(edit.startCharacter(), content.getColumnCount(startLine)),
-          endLine,
-          Math.min(edit.endCharacter(), content.getColumnCount(endLine)),
-          edit.newText());
+    boolean changed = false;
+    if (!edits.isEmpty()) {
+      io.github.rosemoe.sora.text.Content content = binding.editor.getText();
+      content.beginBatchEdit();
+      for (TextEdit edit : edits) {
+        int lastLine = content.getLineCount() - 1;
+        int startLine = Math.min(edit.startLine(), lastLine);
+        int endLine = Math.min(edit.endLine(), lastLine);
+        content.replace(
+            startLine,
+            Math.min(edit.startCharacter(), content.getColumnCount(startLine)),
+            endLine,
+            Math.min(edit.endCharacter(), content.getColumnCount(endLine)),
+            edit.newText());
+      }
+      content.endBatchEdit();
+      changed = true;
     }
+    changed |= orderAndroidAttributes(path);
+    if (!changed && !quiet) {
+      say(R.string.editor_java_already_formatted);
+    }
+    if (!quiet
+        && "java".equals(lspLanguage(path))
+        && AsmSettings.flag(
+            binding.getRoot().getContext(), AsmSettings.FORMAT_JAVA_IMPORTS, true)) {
+      runOrganizeImports();
+    }
+  }
+
+  /** Puts the attributes of an Android XML file in Android Studio's order, if the setting asks. */
+  private boolean orderAndroidAttributes(String path) {
+    if (!AsmSettings.flag(
+            binding.getRoot().getContext(), AsmSettings.FORMAT_XML_ANDROID_ORDER, true)
+        || !AndroidAttributeOrder.appliesTo(path)) {
+      return false;
+    }
+    io.github.rosemoe.sora.text.Content content = binding.editor.getText();
+    String text = content.toString();
+    String ordered = AndroidAttributeOrder.apply(text);
+    if (ordered.equals(text)) {
+      return false;
+    }
+    int lastLine = content.getLineCount() - 1;
+    content.beginBatchEdit();
+    content.replace(0, 0, lastLine, content.getColumnCount(lastLine), ordered);
     content.endBatchEdit();
+    return true;
   }
 
   private static String identifierAt(String line, int column) {
