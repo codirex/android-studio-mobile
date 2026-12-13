@@ -3,6 +3,7 @@ package org.codirex.asm.feature.onboarding;
 import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.content.pm.PackageManager;
 import android.net.ConnectivityManager;
 import android.net.Uri;
@@ -15,12 +16,12 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.app.ActivityCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.widget.ImageViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import com.google.android.material.chip.Chip;
@@ -43,6 +44,7 @@ import org.codirex.asm.feature.onboarding.databinding.OnbOptionsBinding;
 import org.codirex.asm.feature.onboarding.databinding.OnbPermissionsBinding;
 import org.codirex.asm.feature.onboarding.databinding.OnbProgressBinding;
 import org.codirex.asm.feature.onboarding.databinding.OnbRowBinding;
+import org.codirex.asm.feature.onboarding.databinding.OnbStepBinding;
 import org.codirex.asm.feature.onboarding.databinding.OnbWelcomeBinding;
 
 /**
@@ -157,12 +159,14 @@ public final class OnboardingFragment extends Fragment {
           new LinearLayout.LayoutParams((int) ((i == page ? 22 : 6) * density), (int) (6 * density));
       params.setMarginEnd((int) (6 * density));
       dot.setLayoutParams(params);
-      dot.setBackgroundColor(
-          MaterialColors.getColor(
-              dot,
-              i == page
-                  ? android.R.attr.colorPrimary
-                  : com.google.android.material.R.attr.colorOutlineVariant));
+      dot.setBackgroundResource(R.drawable.bg_onb_dot);
+      dot.setBackgroundTintList(
+          ColorStateList.valueOf(
+              MaterialColors.getColor(
+                  dot,
+                  i == page
+                      ? android.R.attr.colorPrimary
+                      : com.google.android.material.R.attr.colorOutlineVariant)));
       binding.dots.addView(dot);
     }
   }
@@ -170,13 +174,26 @@ public final class OnboardingFragment extends Fragment {
   // ---- welcome ----------------------------------------------------------------------------
 
   private void welcome(OnbWelcomeBinding page) {
-    feature(page.featureCode, R.string.onb_feature_code, R.string.onb_feature_code_body);
-    feature(page.featureBuild, R.string.onb_feature_build, R.string.onb_feature_build_body);
-    feature(page.featureTerminal, R.string.onb_feature_terminal, R.string.onb_feature_terminal_body);
+    feature(
+        page.featureCode,
+        R.drawable.ic_onb_code,
+        R.string.onb_feature_code,
+        R.string.onb_feature_code_body);
+    feature(
+        page.featureBuild,
+        R.drawable.ic_onb_build,
+        R.string.onb_feature_build,
+        R.string.onb_feature_build_body);
+    feature(
+        page.featureTerminal,
+        R.drawable.ic_onb_terminal,
+        R.string.onb_feature_terminal,
+        R.string.onb_feature_terminal_body);
     page.next.setOnClickListener(v -> viewModel.goTo(P_PERMISSIONS));
   }
 
-  private void feature(OnbFeatureBinding row, int title, int body) {
+  private void feature(OnbFeatureBinding row, int icon, int title, int body) {
+    row.icon.setImageResource(icon);
     row.title.setText(title);
     row.body.setText(body);
   }
@@ -185,13 +202,15 @@ public final class OnboardingFragment extends Fragment {
 
   /** One permission: what it is for, whether it is granted, and how to ask. */
   private static final class Permission {
+    final int icon;
     final int title;
     final int body;
     final BooleanSupplier granted;
     final Runnable ask;
     OnbRowBinding row;
 
-    Permission(int title, int body, BooleanSupplier granted, Runnable ask) {
+    Permission(int icon, int title, int body, BooleanSupplier granted, Runnable ask) {
+      this.icon = icon;
       this.title = title;
       this.body = body;
       this.granted = granted;
@@ -207,6 +226,7 @@ public final class OnboardingFragment extends Fragment {
     final Uri self = Uri.parse("package:" + packageName);
     permissionRows.add(
         new Permission(
+            R.drawable.ic_onb_bell,
             R.string.onb_perm_notifications,
             R.string.onb_perm_notifications_body,
             () -> NotificationManagerCompat.from(context).areNotificationsEnabled(),
@@ -220,6 +240,7 @@ public final class OnboardingFragment extends Fragment {
             }));
     permissionRows.add(
         new Permission(
+            R.drawable.ic_onb_download,
             R.string.onb_perm_install,
             R.string.onb_perm_install_body,
             () ->
@@ -228,6 +249,7 @@ public final class OnboardingFragment extends Fragment {
             () -> open(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, self))));
     permissionRows.add(
         new Permission(
+            R.drawable.ic_onb_battery,
             R.string.onb_perm_battery,
             R.string.onb_perm_battery_body,
             () ->
@@ -237,6 +259,7 @@ public final class OnboardingFragment extends Fragment {
             () -> open(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, self))));
     permissionRows.add(
         new Permission(
+            R.drawable.ic_onb_folder,
             R.string.onb_perm_files,
             R.string.onb_perm_files_body,
             () ->
@@ -259,6 +282,7 @@ public final class OnboardingFragment extends Fragment {
     for (Permission permission : permissionRows) {
       OnbRowBinding row = OnbRowBinding.inflate(inflater, page.rows, false);
       row.getRoot().setBackgroundResource(R.drawable.bg_onb_card);
+      row.icon.setImageResource(permission.icon);
       row.title.setText(permission.title);
       row.body.setText(permission.body);
       row.action.setOnClickListener(v -> permission.ask.run());
@@ -322,7 +346,7 @@ public final class OnboardingFragment extends Fragment {
   private void chips(ChipGroup group, String[] labels, String selected, boolean recommendFirst) {
     group.removeAllViews();
     for (int i = 0; i < labels.length; i++) {
-      Chip chip = new Chip(requireContext());
+      Chip chip = (Chip) getLayoutInflater().inflate(R.layout.onb_chip, group, false);
       chip.setText(
           recommendFirst && i == 0
               ? labels[i] + "  " + getString(R.string.onb_recommended)
@@ -407,6 +431,7 @@ public final class OnboardingFragment extends Fragment {
             ? R.string.onb_progress_failed
             : steps.finished() ? R.string.onb_progress_finished : R.string.onb_progress_title);
     progress.counter.setText(getString(R.string.onb_counter, Math.min(done + 1, total), total));
+    progress.percent.setText(getString(R.string.onb_percent, done * 100 / total));
     progress.bar.setProgressCompat(done * 100 / total, true);
     progress.steps.removeAllViews();
     LayoutInflater inflater = LayoutInflater.from(requireContext());
@@ -425,6 +450,7 @@ public final class OnboardingFragment extends Fragment {
     for (int i = 0; i < list.size(); i++) {
       addStep(inflater, list.get(i).title(), steps.state(i), list.get(i).megabytes() + " MB");
     }
+    hideLastDivider(progress.steps);
     progress.log.setBackgroundResource(R.drawable.bg_onb_card);
     StringBuilder text = new StringBuilder();
     for (String line : state.log()) {
@@ -443,27 +469,41 @@ public final class OnboardingFragment extends Fragment {
 
   private void addStep(
       LayoutInflater inflater, String title, SetupProgress.State state, String detail) {
-    OnbRowBinding row = OnbRowBinding.inflate(inflater, progress.steps, false);
-    String mark;
+    OnbStepBinding row = OnbStepBinding.inflate(inflater, progress.steps, false);
+    int icon;
+    int tint;
     switch (state) {
       case DONE:
-        mark = "✓  ";
+        icon = R.drawable.ic_onb_check;
+        tint = android.R.attr.colorPrimary;
         break;
       case RUNNING:
-        mark = "●  ";
+        icon = R.drawable.ic_onb_refresh;
+        tint = android.R.attr.colorPrimary;
         break;
       case FAILED:
-        mark = "✕  ";
+        icon = R.drawable.ic_onb_close;
+        tint = com.google.android.material.R.attr.colorError;
         break;
       default:
-        mark = "○  ";
+        icon = R.drawable.ic_onb_circle;
+        tint = com.google.android.material.R.attr.colorOutline;
         break;
     }
-    row.title.setText(mark + title);
+    row.icon.setImageResource(icon);
+    ImageViewCompat.setImageTintList(
+        row.icon, ColorStateList.valueOf(MaterialColors.getColor(row.icon, tint)));
+    row.title.setText(title);
     row.body.setText(detail);
     row.body.setVisibility(detail.isEmpty() ? View.GONE : View.VISIBLE);
-    row.action.setVisibility(View.GONE);
     progress.steps.addView(row.getRoot());
+  }
+
+  private static void hideLastDivider(LinearLayout list) {
+    int count = list.getChildCount();
+    if (count > 0) {
+      list.getChildAt(count - 1).findViewById(R.id.divider).setVisibility(View.GONE);
+    }
   }
 
   // ---- done --------------------------------------------------------------------------------
@@ -473,11 +513,15 @@ public final class OnboardingFragment extends Fragment {
     OnboardingState state = viewModel.state().getValue();
     if (state != null) {
       for (SetupStep step : state.plan().steps()) {
-        TextView line = new TextView(requireContext());
-        line.setText("✓  " + step.title());
-        line.setPadding(0, 8, 0, 8);
-        page.summary.addView(line);
+        OnbStepBinding row = OnbStepBinding.inflate(getLayoutInflater(), page.summary, false);
+        row.title.setText(step.title());
+        row.body.setVisibility(View.GONE);
+        ImageViewCompat.setImageTintList(
+            row.icon,
+            ColorStateList.valueOf(MaterialColors.getColor(row.icon, android.R.attr.colorPrimary)));
+        page.summary.addView(row.getRoot());
       }
+      hideLastDivider(page.summary);
     }
     page.create.setOnClickListener(v -> navigator().onOnboardingCreateProject());
     page.settings.setOnClickListener(v -> navigator().onOnboardingOpenSettings());
