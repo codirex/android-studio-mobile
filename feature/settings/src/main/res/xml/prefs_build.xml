@@ -55,6 +55,25 @@
             app:key="build_gradle_heap"
             app:title="@string/settings_build_heap"
             app:useSimpleSummaryProvider="true" />
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="false"
+            app:key="build_gradle_cache"
+            app:summary="@string/settings_build_cache_summary"
+            app:title="@string/settings_build_cache" />
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="false"
+            app:key="build_prefer_wrapper"
+            app:summary="@string/settings_build_wrapper_summary"
+            app:title="@string/settings_build_wrapper" />
+        <EditTextPreference
+            app:defaultValue="-Dfile.encoding=UTF-8"
+            app:dialogTitle="@string/settings_build_jvm_args"
+            app:iconSpaceReserved="false"
+            app:key="build_gradle_jvm_args"
+            app:title="@string/settings_build_jvm_args"
+            app:useSimpleSummaryProvider="true" />
     </PreferenceCategory>
 
     <PreferenceCategory

@@ -14,7 +14,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import org.codirex.asm.core.preferences.AsmSettings;
 import org.codirex.asm.domain.toolchain.GradleOutputParser;
+import org.codirex.asm.terminal.protocol.GradleRunOptions;
 import org.codirex.asm.terminal.protocol.ITerminalService;
 import org.codirex.asm.terminal.view.TerminalConnection;
 
@@ -61,6 +63,20 @@ public final class BuildViewModel extends AndroidViewModel {
     return state;
   }
 
+  /** The options the settings of the app choose for a Gradle run (ADR-0046). */
+  private String[] gradleOptions() {
+    android.content.Context context = getApplication();
+    return GradleRunOptions.of(
+        AsmSettings.flag(context, AsmSettings.BUILD_GRADLE_DAEMON, true),
+        AsmSettings.flag(context, AsmSettings.BUILD_GRADLE_PARALLEL, true),
+        AsmSettings.flag(context, AsmSettings.BUILD_GRADLE_OFFLINE, false),
+        AsmSettings.flag(context, AsmSettings.BUILD_GRADLE_CACHE, true),
+        AsmSettings.flag(context, AsmSettings.BUILD_PREFER_WRAPPER, true),
+        AsmSettings.gradleHeapMb(context),
+        AsmSettings.buildJdk(context),
+        AsmSettings.gradleJvmArguments(context));
+  }
+
   /** Starts the build once; later calls (a rotated screen) change nothing. */
   void start(String projectDirectory, String gradleTask) {
     if (started) {
@@ -98,7 +114,8 @@ public final class BuildViewModel extends AndroidViewModel {
     List<String> tail = new ArrayList<>();
     String error = "";
     try {
-      ParcelFileDescriptor pfd = service.runGradle(directory, task);
+      ParcelFileDescriptor pfd =
+          service.runGradleWithOptions(directory, task, gradleOptions());
       synchronized (lock) {
         if (stopped) {
           pfd.close();

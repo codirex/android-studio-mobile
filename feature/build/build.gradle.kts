@@ -12,6 +12,7 @@ dependencies {
     implementation(project(":terminal:view"))
     implementation(project(":terminal:protocol"))
     implementation(project(":core:ui"))
+    implementation(project(":core:preferences"))
 
     testImplementation(libs.junit4)
 }

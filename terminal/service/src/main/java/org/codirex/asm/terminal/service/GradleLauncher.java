@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.codirex.asm.terminal.protocol.GradleRunOptions;
 
 /**
  * Starts a Gradle build of a project of the app (ADR-0032). The UI names a task, never a program:
@@ -34,13 +35,24 @@ final class GradleLauncher {
    * @throws IOException if there is no way to run Gradle
    */
   List<String> command(String projectDirectory, String task) throws IOException {
+    return command(projectDirectory, task, null);
+  }
+
+  /**
+   * As {@link #command(String, String)}, with the options of the settings (ADR-0046).
+   *
+   * @throws IllegalArgumentException for an option that is not allowed
+   */
+  List<String> command(String projectDirectory, String task, String[] options)
+      throws IOException {
+    List<String> extra = GradleRunOptions.gradleArguments(options);
     if (!isValidTask(task)) {
       throw new IllegalArgumentException("not a task name: " + task);
     }
     File directory = projectFolder(projectDirectory);
     List<String> command = new ArrayList<>();
     command.add(new File(prefix, "bin/sh").getPath());
-    if (new File(directory, "gradlew").isFile()) {
+    if (new File(directory, "gradlew").isFile() && !GradleRunOptions.wrapperOff(options)) {
       command.add("./gradlew");
     } else {
       File gradle = new File(prefix, "bin/gradle");
@@ -50,6 +62,7 @@ final class GradleLauncher {
       command.add(gradle.getPath());
     }
     command.add("--console=plain");
+    command.addAll(extra);
     // Only the device's own ABI is built: the NDK's compiler is replaced by the userland's, which
     // has the runtime libraries of this device only.
     String abi = deviceAbi();
@@ -78,16 +91,43 @@ final class GradleLauncher {
 
   /** Starts the build with the environment of the terminal; standard error joins the output. */
   Process start(String projectDirectory, String task) throws IOException {
-    List<String> command = command(projectDirectory, task);
+    return start(projectDirectory, task, null);
+  }
+
+  /** As {@link #start(String, String)}, with the options of the settings (ADR-0046). */
+  Process start(String projectDirectory, String task, String[] options) throws IOException {
+    List<String> command = command(projectDirectory, task, options);
     File directory = projectFolder(projectDirectory);
     ProcessBuilder builder = new ProcessBuilder(command);
     Map<String, String> env = builder.environment();
     env.clear();
     env.putAll(environment.variables());
+    File jdk = jdkHome(GradleRunOptions.jdkOf(options));
+    if (jdk != null) {
+      env.put("JAVA_HOME", jdk.getPath());
+    }
     builder.directory(directory);
     builder.redirectErrorStream(true);
     Log.i(TAG, "running " + command + " in " + directory);
     return builder.start();
+  }
+
+  /** The installed JDK folder of that major version, or null if it is not installed. */
+  private File jdkHome(int version) {
+    if (version <= 0) {
+      return null;
+    }
+    File[] folders = new File(prefix, "lib/jvm").listFiles();
+    if (folders == null) {
+      return null;
+    }
+    for (File folder : folders) {
+      if (TerminalEnvironment.majorVersionOf(folder.getName()) == version
+          && new File(folder, "bin/java").isFile()) {
+        return folder;
+      }
+    }
+    return null;
   }
 
   /** The folder, if it is a direct child of the projects folder of the app. */

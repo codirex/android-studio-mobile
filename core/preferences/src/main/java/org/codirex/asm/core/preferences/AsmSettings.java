@@ -48,6 +48,9 @@ public final class AsmSettings {
   public static final String BUILD_GRADLE_PARALLEL = "build_gradle_parallel";
   public static final String BUILD_GRADLE_OFFLINE = "build_gradle_offline";
   public static final String BUILD_GRADLE_HEAP = "build_gradle_heap";
+  public static final String BUILD_GRADLE_CACHE = "build_gradle_cache";
+  public static final String BUILD_GRADLE_JVM_ARGS = "build_gradle_jvm_args";
+  public static final String BUILD_PREFER_WRAPPER = "build_prefer_wrapper";
   public static final String NATIVE_C_STD = "native_c_std";
   public static final String NATIVE_CPP_STD = "native_cpp_std";
   public static final String NATIVE_CLANGD = "native_clangd";
@@ -132,6 +135,11 @@ public final class AsmSettings {
   /** The JDK the build runs on: 21 or 17. */
   public static int buildJdk(Context context) {
     return "17".equals(preferences(context).getString(BUILD_JDK, null)) ? 17 : 21;
+  }
+
+  /** The extra JVM arguments of Gradle (as typed; the service keeps only the safe ones). */
+  public static String gradleJvmArguments(Context context) {
+    return preferences(context).getString(BUILD_GRADLE_JVM_ARGS, "-Dfile.encoding=UTF-8");
   }
 
   /** The Gradle daemon heap in megabytes: 512, 1024, 2048 or 3072. */

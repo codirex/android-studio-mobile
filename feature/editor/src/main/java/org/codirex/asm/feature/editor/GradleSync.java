@@ -22,6 +22,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import org.codirex.asm.core.preferences.AsmSettings;
+import org.codirex.asm.terminal.protocol.GradleRunOptions;
 import org.codirex.asm.terminal.protocol.ITerminalService;
 import org.codirex.asm.terminal.view.TerminalConnection;
 
@@ -209,17 +211,31 @@ final class GradleSync {
         result.message = "the terminal service is not available";
         return;
       }
-      read(service[0], project, result);
+      read(service[0], project, result, optionsFor(app));
     } finally {
       main.post(connection::disconnect);
     }
   }
 
-  private static void read(ITerminalService service, File project, Result result)
+  /** The options the settings of the app choose for a Gradle run (ADR-0046). */
+  private static String[] optionsFor(Context context) {
+    return GradleRunOptions.of(
+        AsmSettings.flag(context, AsmSettings.BUILD_GRADLE_DAEMON, true),
+        AsmSettings.flag(context, AsmSettings.BUILD_GRADLE_PARALLEL, true),
+        AsmSettings.flag(context, AsmSettings.BUILD_GRADLE_OFFLINE, false),
+        AsmSettings.flag(context, AsmSettings.BUILD_GRADLE_CACHE, true),
+        AsmSettings.flag(context, AsmSettings.BUILD_PREFER_WRAPPER, true),
+        AsmSettings.gradleHeapMb(context),
+        AsmSettings.buildJdk(context),
+        AsmSettings.gradleJvmArguments(context));
+  }
+
+  private static void read(
+      ITerminalService service, File project, Result result, String[] options)
       throws IOException {
     ParcelFileDescriptor pfd;
     try {
-      pfd = service.runGradle(project.getPath(), TASK);
+      pfd = service.runGradleWithOptions(project.getPath(), TASK, options);
     } catch (IllegalStateException | IllegalArgumentException e) {
       // Gradle is not installed, or the folder is not a project folder: nothing ran, so no stamp.
       result.message = String.valueOf(e.getMessage());

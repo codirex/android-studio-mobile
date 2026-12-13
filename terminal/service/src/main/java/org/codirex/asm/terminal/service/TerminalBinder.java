@@ -100,6 +100,16 @@ final class TerminalBinder extends ITerminalService.Stub {
   }
 
   @Override
+  public ParcelFileDescriptor runGradleWithOptions(
+      String projectDirectory, String task, String[] options) {
+    try {
+      return bridge(gradle.start(projectDirectory, task, options));
+    } catch (IOException e) {
+      throw new IllegalStateException(e.getMessage(), e);
+    }
+  }
+
+  @Override
   public ParcelFileDescriptor runSetup(String script) {
     try {
       return bridge(setupScript.start(script));

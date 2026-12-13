@@ -68,6 +68,15 @@ interface ITerminalService {
     ParcelFileDescriptor runGradle(String projectDirectory, String task);
 
     /**
+     * As {@code runGradle}, with the options the settings of the app choose (ADR-0046): Gradle
+     * arguments such as {@code --offline} and {@code -Dorg.gradle.jvmargs=-Xmx2048m}, and the
+     * instructions {@code asm.jdk=21} and {@code asm.wrapper=off}. Only the options that {@code
+     * GradleRunOptions.isAllowed} accepts run; any other makes IllegalArgumentException.
+     */
+    ParcelFileDescriptor runGradleWithOptions(
+            String projectDirectory, String task, in String[] options);
+
+    /**
      * Runs the first-run setup script (ADR-0043) with the environment of the terminal and returns
      * its output as a socket: the markers {@code @@ASM|n|start|done|fail} and the log. Closing the
      * descriptor stops the script.

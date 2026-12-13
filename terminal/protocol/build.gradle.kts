@@ -9,3 +9,7 @@ android {
         aidl = true
     }
 }
+
+dependencies {
+    testImplementation(libs.junit4)
+}
