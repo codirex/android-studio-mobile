@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_build_cache">ذاكرة البناء المؤقتة</string>
+    <string name="settings_build_cache_summary">إعادة استخدام ناتج البنيات السابقة</string>
+    <string name="settings_build_wrapper">تفضيل wrapper المشروع</string>
+    <string name="settings_build_wrapper_summary">يستخدم gradlew لو موجود في المشروع، وإلا Gradle المثبّت</string>
+    <string name="settings_build_jvm_args">وسائط JVM إضافية</string>
+</resources>

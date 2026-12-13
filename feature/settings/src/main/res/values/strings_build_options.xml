@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_build_cache">Build cache</string>
+    <string name="settings_build_cache_summary">Reuse the output of earlier builds</string>
+    <string name="settings_build_wrapper">Prefer the project wrapper</string>
+    <string name="settings_build_wrapper_summary">Use gradlew when the project has one, the installed Gradle otherwise</string>
+    <string name="settings_build_jvm_args">Extra JVM arguments</string>
+</resources>
