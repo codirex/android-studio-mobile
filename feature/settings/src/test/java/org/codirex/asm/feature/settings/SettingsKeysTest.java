@@ -49,6 +49,8 @@ public final class SettingsKeysTest {
       AsmSettings.EDITOR_MINIMAP,
       AsmSettings.EDITOR_OVERSCROLL,
       AsmSettings.EDITOR_QUICK_KEYS,
+      AsmSettings.BUILD_SYNC_AFTER_EDIT,
+      AsmSettings.BUILD_PROJECT_TOOLCHAINS,
       AsmSettings.EDITOR_COMPLETION,
       AsmSettings.EDITOR_ENTER_ACCEPTS,
       AsmSettings.EDITOR_FORMAT_PASTE,

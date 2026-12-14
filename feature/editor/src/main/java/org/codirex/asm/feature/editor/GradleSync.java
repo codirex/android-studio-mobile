@@ -227,7 +227,8 @@ final class GradleSync {
         AsmSettings.flag(context, AsmSettings.BUILD_PREFER_WRAPPER, true),
         AsmSettings.gradleHeapMb(context),
         AsmSettings.buildJdk(context),
-        AsmSettings.gradleJvmArguments(context));
+        AsmSettings.gradleJvmArguments(context),
+        AsmSettings.useProjectToolchains(context));
   }
 
   private static void read(

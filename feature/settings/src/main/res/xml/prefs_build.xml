@@ -12,6 +12,12 @@
             app:key="build_sync_on_open"
             app:summary="@string/settings_build_sync_on_open_summary"
             app:title="@string/settings_build_sync_on_open" />
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="false"
+            app:key="build_sync_after_edit"
+            app:summary="@string/settings_build_sync_after_edit_summary"
+            app:title="@string/settings_build_sync_after_edit" />
     </PreferenceCategory>
 
     <PreferenceCategory
@@ -67,6 +73,12 @@
             app:key="build_prefer_wrapper"
             app:summary="@string/settings_build_wrapper_summary"
             app:title="@string/settings_build_wrapper" />
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="false"
+            app:key="build_project_toolchains"
+            app:summary="@string/settings_build_toolchains_summary"
+            app:title="@string/settings_build_toolchains" />
         <EditTextPreference
             app:defaultValue="-Dfile.encoding=UTF-8"
             app:dialogTitle="@string/settings_build_jvm_args"

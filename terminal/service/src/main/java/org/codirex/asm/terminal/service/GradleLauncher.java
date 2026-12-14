@@ -63,6 +63,13 @@ final class GradleLauncher {
     }
     command.add("--console=plain");
     command.addAll(extra);
+    if (GradleRunOptions.toolchainsOn(options)) {
+      String paths = installedJdkPaths();
+      if (!paths.isEmpty()) {
+        command.add("-Dorg.gradle.java.installations.paths=" + paths);
+        command.add("-Dorg.gradle.java.installations.auto-detect=false");
+      }
+    }
     // Only the device's own ABI is built: the NDK's compiler is replaced by the userland's, which
     // has the runtime libraries of this device only.
     String abi = deviceAbi();
@@ -110,6 +117,26 @@ final class GradleLauncher {
     builder.redirectErrorStream(true);
     Log.i(TAG, "running " + command + " in " + directory);
     return builder.start();
+  }
+
+  /** The folders of the installed JDKs, comma separated, for Gradle's toolchain search. */
+  String installedJdkPaths() {
+    File[] folders = new File(prefix, "lib/jvm").listFiles();
+    if (folders == null) {
+      return "";
+    }
+    java.util.Arrays.sort(folders);
+    StringBuilder out = new StringBuilder();
+    for (File folder : folders) {
+      String path = folder.getPath();
+      if (new File(folder, "bin/java").isFile() && path.indexOf(',') < 0 && path.indexOf(' ') < 0) {
+        if (out.length() > 0) {
+          out.append(',');
+        }
+        out.append(path);
+      }
+    }
+    return out.toString();
   }
 
   /** The installed JDK folder of that major version, or null if it is not installed. */

@@ -25,6 +25,17 @@ public class GradleRunOptionsTest {
   }
 
   @Test
+  public void toolchainsAreAnInstructionNotAGradleArgument() {
+    String[] options = GradleRunOptions.of(true, true, false, true, true, 1024, 21, "", true);
+    assertTrue(Arrays.asList(options).contains(GradleRunOptions.TOOLCHAINS_ON));
+    assertTrue(GradleRunOptions.toolchainsOn(options));
+    assertFalse(GradleRunOptions.gradleArguments(options).contains(GradleRunOptions.TOOLCHAINS_ON));
+    assertFalse(
+        GradleRunOptions.toolchainsOn(
+            GradleRunOptions.of(true, true, false, true, true, 1024, 21, "")));
+  }
+
+  @Test
   public void everyOptionTheUiBuildsIsAllowed() {
     String[] options =
         GradleRunOptions.of(

@@ -345,7 +345,7 @@ public final class EditorFragment extends Fragment {
       return;
     }
     viewModel.onEdited(currentPath);
-    if (GradleSync.isInput(currentPath)) {
+    if (GradleSync.isInput(currentPath) && AsmSettings.syncAfterEdit(requireContext())) {
       binding.syncBar.setVisibility(View.VISIBLE);
     }
     handler.removeCallbacks(autoSave);

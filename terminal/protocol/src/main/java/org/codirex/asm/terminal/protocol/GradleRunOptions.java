@@ -20,6 +20,9 @@ public final class GradleRunOptions {
   /** Instruction: use the installed Gradle even if the project has a wrapper. */
   public static final String WRAPPER_OFF = "asm.wrapper=off";
 
+  /** Instruction: let Gradle find every installed JDK for the toolchain of a project. */
+  public static final String TOOLCHAINS_ON = "asm.toolchains=on";
+
   private static final String JVM_ARGS_PREFIX = "-Dorg.gradle.jvmargs=";
   private static final int MAX_JVM_ARGS = 300;
   private static final int MIN_HEAP_MB = 256;
@@ -37,6 +40,21 @@ public final class GradleRunOptions {
       int heapMb,
       int jdk,
       String extraJvmArguments) {
+    return of(
+        daemon, parallel, offline, buildCache, preferWrapper, heapMb, jdk, extraJvmArguments, false);
+  }
+
+  /** As above, and with the choice to let Gradle use every installed JDK as a toolchain. */
+  public static String[] of(
+      boolean daemon,
+      boolean parallel,
+      boolean offline,
+      boolean buildCache,
+      boolean preferWrapper,
+      int heapMb,
+      int jdk,
+      String extraJvmArguments,
+      boolean projectToolchains) {
     List<String> options = new ArrayList<>();
     options.add(daemon ? "--daemon" : "--no-daemon");
     options.add(parallel ? "--parallel" : "--no-parallel");
@@ -56,6 +74,9 @@ public final class GradleRunOptions {
     }
     if (!preferWrapper) {
       options.add(WRAPPER_OFF);
+    }
+    if (projectToolchains) {
+      options.add(TOOLCHAINS_ON);
     }
     return options.toArray(new String[0]);
   }
@@ -99,6 +120,7 @@ public final class GradleRunOptions {
       case "--build-cache":
       case "--no-build-cache":
       case WRAPPER_OFF:
+      case TOOLCHAINS_ON:
         return true;
       default:
         break;
@@ -132,6 +154,18 @@ public final class GradleRunOptions {
       }
     }
     return -1;
+  }
+
+  /** Whether the options ask to let Gradle use every installed JDK as a toolchain. */
+  public static boolean toolchainsOn(String[] options) {
+    if (options != null) {
+      for (String option : options) {
+        if (TOOLCHAINS_ON.equals(option)) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   /** Whether the options ask not to use the project's wrapper. */

@@ -73,6 +73,8 @@ public final class AsmSettings {
   public static final String NATIVE_BACKGROUND_INDEX = "native_background_index";
   public static final String NATIVE_HEADER_INSERTION = "native_header_insertion";
   public static final String BUILD_SYNC_ON_OPEN = "build_sync_on_open";
+  public static final String BUILD_SYNC_AFTER_EDIT = "build_sync_after_edit";
+  public static final String BUILD_PROJECT_TOOLCHAINS = "build_project_toolchains";
   public static final String PROJECTS_EXPORT_BUILD = "projects_export_build";
   /** Set once the first-run setup was finished or skipped (ADR-0043); not shown on any screen. */
   public static final String ONBOARDING_DONE = "onboarding_done";
@@ -221,6 +223,16 @@ public final class AsmSettings {
   /** Whether opening a project syncs its Gradle files for the language servers when they changed. */
   public static boolean syncOnOpen(Context context) {
     return preferences(context).getBoolean(BUILD_SYNC_ON_OPEN, true);
+  }
+
+  /** Whether editing a Gradle file offers to sync the project (the bar above the editor). */
+  public static boolean syncAfterEdit(Context context) {
+    return preferences(context).getBoolean(BUILD_SYNC_AFTER_EDIT, true);
+  }
+
+  /** Whether Gradle may pick any installed JDK for the toolchain a project asks for. */
+  public static boolean useProjectToolchains(Context context) {
+    return preferences(context).getBoolean(BUILD_PROJECT_TOOLCHAINS, true);
   }
 
   /** Whether an exported project archive also holds build output ({@code build}, {@code .gradle}). */

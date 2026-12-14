@@ -74,7 +74,8 @@ public final class BuildViewModel extends AndroidViewModel {
         AsmSettings.flag(context, AsmSettings.BUILD_PREFER_WRAPPER, true),
         AsmSettings.gradleHeapMb(context),
         AsmSettings.buildJdk(context),
-        AsmSettings.gradleJvmArguments(context));
+        AsmSettings.gradleJvmArguments(context),
+        AsmSettings.useProjectToolchains(context));
   }
 
   /** Starts the build once; later calls (a rotated screen) change nothing. */
