@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_build_sync_after_edit">اقتراح المزامنة بعد تعديل ملفات Gradle</string>
+    <string name="settings_build_sync_after_edit_summary">إظهار شريط المزامنة عند تغيّر ملف البناء</string>
+    <string name="settings_build_toolchains">استخدام كل JDK مثبّت كـ toolchain</string>
+    <string name="settings_build_toolchains_summary">يقدر Gradle يختار JDK اللي يطلبه المشروع (مثل 17 أو 21) من المثبّتة</string>
+</resources>

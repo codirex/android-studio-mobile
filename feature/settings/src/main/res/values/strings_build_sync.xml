@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_build_sync_after_edit">Offer a sync after editing Gradle files</string>
+    <string name="settings_build_sync_after_edit_summary">Show the sync bar when a build file changes</string>
+    <string name="settings_build_toolchains">Use every installed JDK as a toolchain</string>
+    <string name="settings_build_toolchains_summary">Gradle can pick the JDK a project asks for (such as 17 or 21) from the installed ones</string>
+</resources>
