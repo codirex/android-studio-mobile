@@ -37,6 +37,8 @@ public final class GitFragment extends Fragment {
   private ChangesAdapter changes;
   private CommitsAdapter history;
   private String lastBusy;
+  private boolean pushAfterCommit;
+  private int lastTab = R.id.tabChanges;
 
   @Nullable
   @Override
@@ -129,13 +131,34 @@ public final class GitFragment extends Fragment {
     binding.history.setAdapter(history);
 
     binding.tabs.check(R.id.tabChanges);
-    binding.tabs.addOnButtonCheckedListener((group, id, checked) -> showTab());
+    binding.tabs.addOnButtonCheckedListener(
+        (group, id, checked) -> {
+          if (!checked) {
+            return;
+          }
+          if (id == R.id.tabBranches) {
+            // The branches are a sheet, not a list of this screen: go back to the tab we came from.
+            group.check(lastTab);
+            new GitBranchesSheet().show(getChildFragmentManager(), "branches");
+            return;
+          }
+          lastTab = id;
+          showTab();
+        });
     binding.branch.setOnClickListener(
         v -> new GitBranchesSheet().show(getChildFragmentManager(), "branches"));
     binding.fetch.setOnClickListener(v -> model.fetch());
     binding.pull.setOnClickListener(v -> model.pull(false));
     binding.push.setOnClickListener(v -> model.push());
     binding.init.setOnClickListener(v -> model.initialise());
+    binding.commitPush.setOnClickListener(
+        v -> {
+          pushAfterCommit = true;
+          model.commit(
+              String.valueOf(binding.message.getText()),
+              binding.amend.isChecked(),
+              binding.signoff.isChecked());
+        });
     binding.opContinue.setOnClickListener(v -> model.continueOperation());
     binding.opAbort.setOnClickListener(
         v -> {
@@ -207,9 +230,16 @@ public final class GitFragment extends Fragment {
     } else {
       binding.error.setVisibility(View.GONE);
     }
-    if ("commit".equals(lastBusy) && idle && state.error == null) {
-      binding.message.setText("");
-      binding.amend.setChecked(false);
+    if ("commit".equals(lastBusy) && idle) {
+      boolean push = pushAfterCommit && state.error == null;
+      pushAfterCommit = false;
+      if (state.error == null) {
+        binding.message.setText("");
+        binding.amend.setChecked(false);
+      }
+      if (push) {
+        model.push();
+      }
     }
     lastBusy = state.busy;
     binding.opBanner.setVisibility(state.operation != null ? View.VISIBLE : View.GONE);
@@ -221,6 +251,8 @@ public final class GitFragment extends Fragment {
     GitStatus status = state.status;
     if (state.notRepository) {
       binding.branch.setText("");
+      binding.branch.setVisibility(View.GONE);
+      binding.ahead.setVisibility(View.GONE);
       binding.empty.setVisibility(View.VISIBLE);
       binding.emptyText.setText(R.string.git_not_repository);
       binding.init.setVisibility(View.VISIBLE);
@@ -231,18 +263,21 @@ public final class GitFragment extends Fragment {
       return;
     }
     binding.tabs.setVisibility(View.VISIBLE);
+    binding.branch.setVisibility(View.VISIBLE);
     binding.init.setVisibility(View.GONE);
     if (status == null) {
       return;
     }
-    StringBuilder branch = new StringBuilder(status.isDetached() ? getString(R.string.git_detached) : status.branch());
+    binding.branch.setText(status.isDetached() ? getString(R.string.git_detached) : status.branch());
+    StringBuilder counts = new StringBuilder();
     if (status.ahead() > 0) {
-      branch.append("  ↑").append(status.ahead());
+      counts.append("↑").append(status.ahead());
     }
     if (status.behind() > 0) {
-      branch.append("  ↓").append(status.behind());
+      counts.append(counts.length() > 0 ? " " : "").append("↓").append(status.behind());
     }
-    binding.branch.setText(branch);
+    binding.ahead.setText(counts);
+    binding.ahead.setVisibility(counts.length() > 0 ? View.VISIBLE : View.GONE);
 
     changes.submit(status);
     history.submit(state.commits);
@@ -330,7 +365,9 @@ public final class GitFragment extends Fragment {
     boolean message = binding.message.getText() != null && binding.message.getText().toString().trim().length() > 0;
     boolean amend = binding.amend.isChecked();
     binding.commit.setText(staged > 0 ? getString(R.string.git_commit_count, staged) : getString(R.string.git_commit));
-    binding.commit.setEnabled(state.busy == null && ((staged > 0 && message) || amend));
+    boolean canCommit = state.busy == null && ((staged > 0 && message) || amend);
+    binding.commit.setEnabled(canCommit);
+    binding.commitPush.setEnabled(canCommit);
   }
 
   @Override

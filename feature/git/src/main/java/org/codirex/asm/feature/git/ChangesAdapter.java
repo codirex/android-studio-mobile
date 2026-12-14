@@ -85,7 +85,7 @@ final class ChangesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
     if (entries.isEmpty()) {
       return;
     }
-    rows.add(new Row(title + " (" + entries.size() + ")", null, entries, staged));
+    rows.add(new Row(title + " · " + entries.size(), null, entries, staged));
     for (GitStatus.Entry e : entries) {
       rows.add(new Row(null, e, entries, staged));
     }
@@ -134,7 +134,8 @@ final class ChangesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
     h.binding.badge.setText(String.valueOf(letter == '?' ? 'U' : letter));
     h.binding.badge.setTextColor(color(letter));
     h.binding.action.setVisibility(e.isConflict() ? View.GONE : View.VISIBLE);
-    h.binding.action.setText(row.staged ? unstageLabel : stageLabel);
+    h.binding.action.setIconResource(row.staged ? R.drawable.ic_git_minus : R.drawable.ic_git_plus);
+    h.binding.action.setContentDescription(row.staged ? unstageLabel : stageLabel);
     h.binding.action.setOnClickListener(v -> listener.toggle(e, row.staged));
     h.binding.getRoot().setOnClickListener(v -> listener.open(e, row.staged));
     h.binding.getRoot().setOnLongClickListener(
