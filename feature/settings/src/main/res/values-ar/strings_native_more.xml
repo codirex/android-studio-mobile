@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_native_exceptions">الاستثناءات وRTTI</string>
+    <string name="settings_native_exceptions_summary">إيقافها يضيف -fno-exceptions و-fno-rtti لملفات C++ في المحرر</string>
+    <string name="settings_native_background_index">الفهرسة في الخلفية</string>
+    <string name="settings_native_background_index_summary">يفهرس المشروع كله، مش الملفات المفتوحة بس</string>
+    <string name="settings_native_header_insertion">إضافة #include الناقص</string>
+    <string name="settings_native_header_insertion_summary">لما الإكمال يحتاج ملف header يضيف #include له</string>
+</resources>

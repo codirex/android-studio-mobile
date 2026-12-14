@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="editor_clang_format_off">تنسيق C وC++ متوقف في إعدادات Native.</string>
+</resources>

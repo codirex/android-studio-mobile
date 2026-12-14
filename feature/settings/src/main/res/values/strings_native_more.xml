@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_native_exceptions">Exceptions and RTTI</string>
+    <string name="settings_native_exceptions_summary">Off adds -fno-exceptions and -fno-rtti to C++ files in the editor</string>
+    <string name="settings_native_background_index">Background indexing</string>
+    <string name="settings_native_background_index_summary">Index the whole project, not only the open files</string>
+    <string name="settings_native_header_insertion">Insert missing #include</string>
+    <string name="settings_native_header_insertion_summary">When a completion needs a header, add its #include</string>
+</resources>
