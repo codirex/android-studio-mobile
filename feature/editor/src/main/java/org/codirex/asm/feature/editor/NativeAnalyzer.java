@@ -141,7 +141,7 @@ final class NativeAnalyzer {
     String database = ClangdSupport.database(context, project);
     List<String> includes =
         database == null ? ClangdConfig.sourceFolders(project) : Collections.<String>emptyList();
-    String cStandard = AsmSettings.choice(context, AsmSettings.NATIVE_C_STD, "c17", "c11", "c17", "gnu17");
+    String cStandard = AsmSettings.choice(context, AsmSettings.NATIVE_C_STD, "c17", "c11", "c17", "gnu17", "c23");
     String cppStandard =
         AsmSettings.choice(context, AsmSettings.NATIVE_CPP_STD, "c++17", "c++14", "c++17", "c++20", "c++23");
     List<List<String>> runs =

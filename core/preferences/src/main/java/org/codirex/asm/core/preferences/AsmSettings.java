@@ -69,6 +69,9 @@ public final class AsmSettings {
   public static final String NATIVE_CLANG_FORMAT = "native_clang_format";
   public static final String NATIVE_CMAKE_TYPE = "native_cmake_type";
   public static final String NATIVE_ABIS = "native_abis";
+  public static final String NATIVE_EXCEPTIONS = "native_exceptions";
+  public static final String NATIVE_BACKGROUND_INDEX = "native_background_index";
+  public static final String NATIVE_HEADER_INSERTION = "native_header_insertion";
   public static final String BUILD_SYNC_ON_OPEN = "build_sync_on_open";
   public static final String PROJECTS_EXPORT_BUILD = "projects_export_build";
   /** Set once the first-run setup was finished or skipped (ADR-0043); not shown on any screen. */

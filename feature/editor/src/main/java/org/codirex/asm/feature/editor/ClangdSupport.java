@@ -39,7 +39,7 @@ final class ClangdSupport {
 
   /** The configuration text for a project under the current settings. */
   static String render(Context context, File project) {
-    String cStandard = AsmSettings.choice(context, AsmSettings.NATIVE_C_STD, "c17", "c11", "c17", "gnu17");
+    String cStandard = AsmSettings.choice(context, AsmSettings.NATIVE_C_STD, "c17", "c11", "c17", "gnu17", "c23");
     String cppStandard =
         AsmSettings.choice(context, AsmSettings.NATIVE_CPP_STD, "c++17", "c++14", "c++17", "c++20", "c++23");
     String database = database(context, project);
@@ -47,6 +47,9 @@ final class ClangdSupport {
         new ClangdConfig(project.getAbsolutePath())
             .standards(cStandard, cppStandard)
             .tidy(AsmSettings.flag(context, AsmSettings.NATIVE_CLANG_TIDY, false))
+            .backgroundIndex(AsmSettings.flag(context, AsmSettings.NATIVE_BACKGROUND_INDEX, true))
+            .headerInsertion(AsmSettings.flag(context, AsmSettings.NATIVE_HEADER_INSERTION, true))
+            .exceptionsAndRtti(AsmSettings.flag(context, AsmSettings.NATIVE_EXCEPTIONS, true))
             .database(database);
     if (database == null) {
       for (String folder : ClangdConfig.sourceFolders(project)) {

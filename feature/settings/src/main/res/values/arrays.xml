@@ -76,11 +76,13 @@
         <item>C11</item>
         <item>C17</item>
         <item>GNU17</item>
+        <item>C23</item>
     </string-array>
     <string-array name="settings_c_std_values" translatable="false">
         <item>c11</item>
         <item>c17</item>
         <item>gnu17</item>
+        <item>c23</item>
     </string-array>
     <string-array name="settings_cpp_std_entries" translatable="false">
         <item>C++14</item>

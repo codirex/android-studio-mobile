@@ -36,6 +36,9 @@ public final class ClangdConfig {
   private String cStandard = "c17";
   private String cppStandard = "c++17";
   private boolean tidy;
+  private boolean backgroundIndex = true;
+  private boolean headerInsertion = true;
+  private boolean exceptionsAndRtti = true;
   private final List<String> includes = new ArrayList<>();
   private final List<String> systemIncludes = new ArrayList<>();
 
@@ -63,6 +66,24 @@ public final class ClangdConfig {
 
   public ClangdConfig tidy(boolean on) {
     this.tidy = on;
+    return this;
+  }
+
+  /** Whether clangd indexes the whole project in the background, not only the open files. */
+  public ClangdConfig backgroundIndex(boolean on) {
+    this.backgroundIndex = on;
+    return this;
+  }
+
+  /** Whether a completion that needs a header adds its #include. */
+  public ClangdConfig headerInsertion(boolean on) {
+    this.headerInsertion = on;
+    return this;
+  }
+
+  /** Off: C++ files are analysed with -fno-exceptions and -fno-rtti. */
+  public ClangdConfig exceptionsAndRtti(boolean on) {
+    this.exceptionsAndRtti = on;
     return this;
   }
 
@@ -99,6 +120,10 @@ public final class ClangdConfig {
         out.append("  Add: ").append(list(flags)).append('\n');
       }
     }
+    out.append("Index:\n  Background: ").append(backgroundIndex ? "Build" : "Skip").append('\n');
+    out.append("Completion:\n  HeaderInsertion: ")
+        .append(headerInsertion ? "IWYU" : "Never")
+        .append('\n');
     out.append("Diagnostics:\n  ClangTidy:\n");
     if (tidy) {
       out.append("    Add: ").append(list(CHECKS)).append('\n');
@@ -116,6 +141,13 @@ public final class ClangdConfig {
           .append(quote(regex(project) + "/.*\\.(h|cc|cpp|cxx|hpp|hh|hxx)"))
           .append("\nCompileFlags:\n  Add: ")
           .append(list(Collections.singletonList("-std=" + cppStandard)))
+          .append('\n');
+    }
+    if (!exceptionsAndRtti) {
+      out.append("---\nIf:\n  PathMatch: ")
+          .append(quote(regex(project) + "/.*\\.(h|cc|cpp|cxx|hpp|hh|hxx)"))
+          .append("\nCompileFlags:\n  Add: ")
+          .append(list(Arrays.asList("-fno-exceptions", "-fno-rtti")))
           .append('\n');
     }
     return out.toString();

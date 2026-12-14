@@ -81,6 +81,9 @@ public final class SettingsKeysTest {
       AsmSettings.NATIVE_CLANG_FORMAT,
       AsmSettings.NATIVE_CMAKE_TYPE,
       AsmSettings.NATIVE_ABIS,
+      AsmSettings.NATIVE_EXCEPTIONS,
+      AsmSettings.NATIVE_BACKGROUND_INDEX,
+      AsmSettings.NATIVE_HEADER_INSERTION,
       AsmSettings.BUILD_SYNC_ON_OPEN,
       AsmSettings.PROJECTS_EXPORT_BUILD
     };

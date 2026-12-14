@@ -22,6 +22,12 @@
             app:key="native_cpp_std"
             app:title="@string/settings_native_cpp_std"
             app:useSimpleSummaryProvider="true" />
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="false"
+            app:key="native_exceptions"
+            app:summary="@string/settings_native_exceptions_summary"
+            app:title="@string/settings_native_exceptions" />
     </PreferenceCategory>
 
     <PreferenceCategory
@@ -33,6 +39,18 @@
             app:key="native_clangd"
             app:summary="@string/settings_native_clangd_summary"
             app:title="@string/settings_native_clangd" />
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="false"
+            app:key="native_background_index"
+            app:summary="@string/settings_native_background_index_summary"
+            app:title="@string/settings_native_background_index" />
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="false"
+            app:key="native_header_insertion"
+            app:summary="@string/settings_native_header_insertion_summary"
+            app:title="@string/settings_native_header_insertion" />
         <SwitchPreferenceCompat
             app:defaultValue="false"
             app:iconSpaceReserved="false"

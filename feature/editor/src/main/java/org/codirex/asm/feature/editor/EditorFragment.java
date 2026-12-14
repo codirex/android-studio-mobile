@@ -1781,6 +1781,12 @@ public final class EditorFragment extends Fragment {
     }
     final android.content.Context context = requireContext().getApplicationContext();
     final String language = lspLanguage(path);
+    if ("cpp".equals(language) && !AsmSettings.flag(context, AsmSettings.NATIVE_CLANG_FORMAT, true)) {
+      if (!quiet) {
+        say(R.string.editor_clang_format_off);
+      }
+      return;
+    }
     final int tabSize = FormatSettings.tabSize(context, language);
     final String text = binding.editor.getText().toString();
     final String uri = uriOf(path);
