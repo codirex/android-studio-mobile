@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="clone_section_access">الوصول</string>
+    <string name="clone_section_options">الخيارات</string>
+</resources>
