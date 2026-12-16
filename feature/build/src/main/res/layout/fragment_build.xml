@@ -59,12 +59,21 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:background="@drawable/bg_build_output"
-        android:fontFamily="monospace"
+        android:fontFamily="@font/jetbrains_mono"
         android:maxLines="12"
         android:padding="12dp"
         android:textColor="?attr/colorOnSurfaceVariant"
         android:textIsSelectable="true"
         android:textSize="12sp"
+        android:visibility="gone" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/copyLog"
+        style="@style/Widget.Material3.Button.TonalButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/build_copy_log"
         android:visibility="gone" />
 
     <com.google.android.material.button.MaterialButton
