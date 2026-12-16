@@ -2,7 +2,6 @@ package org.codirex.asm.feature.toolchain;
 
 import android.content.Context;
 import android.view.LayoutInflater;
-import android.view.View;
 import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.DiffUtil;
@@ -68,10 +67,10 @@ final class JdkAdapter extends ListAdapter<JdkStatus, JdkAdapter.Holder> {
                 ? context.getString(R.string.jdk_installed, status.installed().home())
                 : context.getString(
                     R.string.jdk_installed_version, version, status.installed().home()));
-        binding.install.setVisibility(View.GONE);
+        ToolRows.showState(binding, true);
       } else {
         binding.details.setText(R.string.jdk_not_installed);
-        binding.install.setVisibility(View.VISIBLE);
+        ToolRows.showState(binding, false);
         binding.install.setOnClickListener(v -> onInstall.accept(status));
       }
     }

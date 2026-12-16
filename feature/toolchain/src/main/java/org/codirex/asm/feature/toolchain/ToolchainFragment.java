@@ -12,6 +12,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.google.android.material.snackbar.Snackbar;
 import dagger.hilt.android.AndroidEntryPoint;
 import java.io.File;
+import org.codirex.asm.domain.toolchain.JdkStatus;
 import org.codirex.asm.feature.toolchain.databinding.FragmentToolchainBinding;
 
 /** The toolchain screen: the JDKs the IDE offers, whether each is installed, and how to install. */
@@ -22,6 +23,9 @@ public final class ToolchainFragment extends Fragment {
   private static final String AAPT2_PACKAGE = "aapt2";
 
   private ToolchainViewModel viewModel;
+  private int jdkReady;
+  private int jdkTotal;
+  private boolean aapt2Ready;
   private FragmentToolchainBinding binding;
 
   @Nullable
@@ -41,7 +45,8 @@ public final class ToolchainFragment extends Fragment {
         new JdkAdapter(status -> navigator().installPackage(status.offer().packageName()));
     binding.list.setLayoutManager(new LinearLayoutManager(requireContext()));
     binding.list.setAdapter(adapter);
-    binding.aapt2Install.setOnClickListener(v -> navigator().installPackage(AAPT2_PACKAGE));
+    binding.aapt2Row.name.setText(R.string.aapt2_name);
+    binding.aapt2Row.install.setOnClickListener(v -> navigator().installPackage(AAPT2_PACKAGE));
     viewModel.state().observe(getViewLifecycleOwner(), state -> render(adapter, state));
   }
 
@@ -65,15 +70,39 @@ public final class ToolchainFragment extends Fragment {
     File aapt2 = new File(requireContext().getFilesDir(), "usr/bin/aapt2");
     boolean installed = aapt2.exists();
     if (installed) {
-      binding.aapt2Details.setText(getString(R.string.aapt2_installed, aapt2.getAbsolutePath()));
+      binding.aapt2Row.details.setText(getString(R.string.aapt2_installed, aapt2.getAbsolutePath()));
     } else {
-      binding.aapt2Details.setText(R.string.aapt2_hint);
+      binding.aapt2Row.details.setText(R.string.aapt2_hint);
     }
-    binding.aapt2Install.setVisibility(installed ? View.GONE : View.VISIBLE);
+    ToolRows.showState(binding.aapt2Row, installed);
+    aapt2Ready = installed;
+    showReadiness();
+  }
+
+  /** "3 of 5 ready", the bar under it, and the hint: the intro, or that all is installed. */
+  private void showReadiness() {
+    if (binding == null) {
+      return;
+    }
+    int total = jdkTotal + 1;
+    int ready = jdkReady + (aapt2Ready ? 1 : 0);
+    binding.readyTitle.setText(getString(R.string.toolchain_ready_count, ready, total));
+    binding.readyProgress.setProgress(ready * 100 / total);
+    binding.readyHint.setText(
+        ready == total ? R.string.toolchain_all_ready : R.string.toolchain_intro);
   }
 
   private void render(JdkAdapter adapter, ToolchainState state) {
     adapter.submitList(state.jdks());
+    int ready = 0;
+    for (JdkStatus jdk : state.jdks()) {
+      if (jdk.isInstalled()) {
+        ready++;
+      }
+    }
+    jdkReady = ready;
+    jdkTotal = state.jdks().size();
+    showReadiness();
     binding.progress.setVisibility(state.isLoading() ? View.VISIBLE : View.GONE);
     if (state.hasFailed()) {
       Snackbar.make(binding.getRoot(), R.string.toolchain_failed, Snackbar.LENGTH_LONG).show();

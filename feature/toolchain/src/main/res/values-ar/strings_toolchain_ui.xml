@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="toolchain_ready_count">%1$d من %2$d جاهز</string>
+    <string name="toolchain_all_ready">كل ما يلزم لبناء تطبيقات أندرويد مثبّت.</string>
+    <string name="tool_state_installed">مثبّت</string>
+</resources>
