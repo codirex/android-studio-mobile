@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A branch or tag on a commit of the history. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginEnd="6dp"
+    android:background="@drawable/bg_git_ref_chip"
+    android:ellipsize="end"
+    android:fontFamily="@font/jetbrains_mono"
+    android:maxWidth="150dp"
+    android:paddingStart="8dp"
+    android:paddingTop="2dp"
+    android:paddingEnd="8dp"
+    android:paddingBottom="2dp"
+    android:singleLine="true"
+    android:textColor="?attr/colorOnSecondaryContainer"
+    android:textSize="11sp" />

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="git_filter_all">All branches</string>
+    <string name="git_filter_mine">Mine</string>
+    <string name="git_history_hint">Tap a commit for its diff · long-press for cherry-pick, revert and reset</string>
+    <string name="git_stage_file">Stage file</string>
+    <string name="git_unstage_file">Unstage file</string>
+    <string name="git_revert">Revert</string>
+    <string name="git_delete_file">Delete</string>
+    <string name="clone_run_title">Cloning…</string>
+    <string name="clone_run_info">branch %1$s · %2$s</string>
+    <string name="clone_run_default_branch">default branch</string>
+    <string name="clone_run_private">private</string>
+    <string name="clone_run_public">public</string>
+    <string name="clone_step_connect">Connecting and authenticating</string>
+    <string name="clone_step_count">Counting objects</string>
+    <string name="clone_step_receive">Receiving objects</string>
+    <string name="clone_step_resolve">Resolving deltas</string>
+    <string name="clone_step_checkout">Checking out files</string>
+    <string name="clone_step_open">Opening project</string>
+</resources>

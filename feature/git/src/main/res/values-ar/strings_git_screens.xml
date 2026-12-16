@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="git_filter_all">كل الفروع</string>
+    <string name="git_filter_mine">أنا</string>
+    <string name="git_history_hint">المس commit لعرض تغييراته · اضغط مطولًا لـ cherry-pick أو revert أو reset</string>
+    <string name="git_stage_file">إضافة الملف للـ stage</string>
+    <string name="git_unstage_file">إخراج الملف من الـ stage</string>
+    <string name="git_revert">تراجع</string>
+    <string name="git_delete_file">حذف</string>
+    <string name="clone_run_title">جارٍ الاستنساخ…</string>
+    <string name="clone_run_info">الفرع %1$s · %2$s</string>
+    <string name="clone_run_default_branch">الفرع الافتراضي</string>
+    <string name="clone_run_private">خاص</string>
+    <string name="clone_run_public">عام</string>
+    <string name="clone_step_connect">الاتصال والمصادقة</string>
+    <string name="clone_step_count">عدّ الكائنات</string>
+    <string name="clone_step_receive">استلام الكائنات</string>
+    <string name="clone_step_resolve">حلّ الفروقات</string>
+    <string name="clone_step_checkout">استخراج الملفات</string>
+    <string name="clone_step_open">فتح المشروع</string>
+</resources>
