@@ -11,4 +11,7 @@ public interface ToolchainNavigator {
    * it opens a terminal that runs the package manager, so the person sees what happens.
    */
   void installPackage(String packageName);
+
+  /** Opens the SDK manager, where platforms and build tools are installed. */
+  void showSdk();
 }

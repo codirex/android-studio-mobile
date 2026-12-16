@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gradle_name">Gradle</string>
+    <string name="gradle_hint">أداة بناء مشاريع أندرويد.</string>
+    <string name="jdtls_name">خادم لغة Java</string>
+    <string name="jdtls_hint">jdt.ls: إكمال وأخطاء وتنقّل لملفات Java. يحتاج JDK 21.</string>
+    <string name="sdk_name">Android SDK</string>
+    <string name="sdk_hint">منصة وأدوات البناء، وتُثبَّت من مدير الـ SDK.</string>
+    <string name="tool_installed_at">مثبّت · %1$s</string>
+</resources>

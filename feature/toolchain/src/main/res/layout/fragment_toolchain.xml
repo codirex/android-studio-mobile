@@ -65,7 +65,19 @@
                 android:nestedScrollingEnabled="false" />
 
             <include
+                android:id="@+id/gradle_row"
+                layout="@layout/item_jdk" />
+
+            <include
+                android:id="@+id/server_row"
+                layout="@layout/item_jdk" />
+
+            <include
                 android:id="@+id/aapt2_row"
+                layout="@layout/item_jdk" />
+
+            <include
+                android:id="@+id/sdk_row"
                 layout="@layout/item_jdk" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
