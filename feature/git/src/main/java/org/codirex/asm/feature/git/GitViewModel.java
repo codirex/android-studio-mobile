@@ -70,12 +70,50 @@ public final class GitViewModel extends AndroidViewModel {
           final GitStatus status = GitStatus.parse(out.text());
           runner.run(
               directory,
-              GitCommands.log(100, null, null),
+              allBranches ? GitCommands.logAll(100) : GitCommands.log(100, null, null),
               null,
               log -> {
                 List<GitCommit> commits = log.ok() ? GitCommit.parse(log.text()) : Collections.<GitCommit>emptyList();
                 publish(new GitState(status, commits, false, null, message, detectOperation()));
+                loadUserEmail();
               });
+        });
+  }
+
+  private boolean allBranches;
+  private String userEmail = "";
+
+  /** Whether the history lists every branch, not only the one that is checked out. */
+  boolean allBranches() {
+    return allBranches;
+  }
+
+  void setAllBranches(boolean all) {
+    if (allBranches != all) {
+      allBranches = all;
+      refresh();
+    }
+  }
+
+  /** The email of the person in the git settings, to tell their commits; empty until it is read. */
+  String userEmail() {
+    return userEmail;
+  }
+
+  private void loadUserEmail() {
+    if (!userEmail.isEmpty()) {
+      return;
+    }
+    runner.run(
+        directory,
+        GitCommands.configValue("user.email"),
+        null,
+        out -> {
+          if (out.ok() && !out.text().trim().isEmpty()) {
+            userEmail = out.text().trim();
+            // The "Mine" filter may be on and waiting for it.
+            publish(current);
+          }
         });
   }
 

@@ -56,6 +56,19 @@ public final class GitCommands {
     return a;
   }
 
+  /** The newest {@code limit} commits of every branch, tag and remote branch. */
+  public static List<String> logAll(int limit) {
+    return list("log", "--all", "-n", String.valueOf(Math.max(1, Math.min(limit, 1000))), LOG_FORMAT);
+  }
+
+  /** The value of a setting that applies in the repository, such as {@code user.email}. */
+  public static List<String> configValue(String key) {
+    if (key == null || !key.matches("[a-z]+[.][a-z]+")) {
+      throw new IllegalArgumentException("not a setting: " + key);
+    }
+    return list("config", "--get", key);
+  }
+
   /** Who last changed each line of a file (machine readable, one full record per line). */
   public static List<String> blame(String path) {
     return list("blame", "--line-porcelain", "--", path(path));

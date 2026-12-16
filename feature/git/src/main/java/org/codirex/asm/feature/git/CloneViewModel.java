@@ -20,13 +20,48 @@ public final class CloneViewModel extends AndroidViewModel {
     final boolean authFailed;
     /** The folder that was cloned, once it is done. */
     final String doneFolder;
+    /** The step git is in: the ordinal of a {@code CloneProgress.Step}. */
+    final int step;
+    /** How far the step is (0 to 100), or -1 when git does not say. */
+    final int percent;
+    /** The numbers of the step, such as "13 of 21 · 41.20 MiB · 9.80 MiB/s". */
+    final String detail;
+    final String repo;
+    final String branch;
+    final boolean priv;
 
     State(boolean running, String progress, String error, boolean authFailed, String doneFolder) {
+      this(running, progress, error, authFailed, doneFolder, 0, -1, "", "", "", false);
+    }
+
+    State(
+        boolean running,
+        String progress,
+        String error,
+        boolean authFailed,
+        String doneFolder,
+        int step,
+        int percent,
+        String detail,
+        String repo,
+        String branch,
+        boolean priv) {
       this.running = running;
       this.progress = progress;
       this.error = error;
       this.authFailed = authFailed;
       this.doneFolder = doneFolder;
+      this.step = step;
+      this.percent = percent;
+      this.detail = detail;
+      this.repo = repo;
+      this.branch = branch;
+      this.priv = priv;
+    }
+
+    /** The same run, in a later step or further along. */
+    State progressed(String line, int newStep, int newPercent, String newDetail) {
+      return new State(true, line, null, false, null, newStep, newPercent, newDetail, repo, branch, priv);
     }
   }
 
@@ -89,7 +124,9 @@ public final class CloneViewModel extends AndroidViewModel {
     final String used = secret;
     // Built first: a name that is not allowed throws before anything has started.
     final java.util.List<String> command = GitCommands.clone(url, folder, branch, shallow ? 1 : 0, submodules);
-    state.setValue(new State(true, "", null, false, null));
+    org.codirex.asm.domain.git.GitRemote remote = org.codirex.asm.domain.git.GitRemote.parse(url);
+    String name = remote == null ? url : remote.owner() + "/" + remote.repo();
+    state.setValue(new State(true, "", null, false, null, 0, -1, "", name, branch == null ? "" : branch, authenticated));
     handle =
         runner.runStreaming(
             projects.getPath(),
@@ -98,7 +135,16 @@ public final class CloneViewModel extends AndroidViewModel {
             line -> {
               State s = state.getValue();
               if (s != null && s.running) {
-                state.setValue(new State(true, line, null, false, null));
+                org.codirex.asm.domain.git.CloneProgress p = org.codirex.asm.domain.git.CloneProgress.parse(line);
+                if (p == null) {
+                  state.setValue(s.progressed(line, s.step, s.percent, s.detail));
+                } else {
+                  // A step never goes back: git prints the lines of the steps in order.
+                  int step = Math.max(s.step, p.step().ordinal());
+                  boolean same = step == p.step().ordinal();
+                  state.setValue(
+                      s.progressed(line, step, same ? p.percent() : s.percent, same ? p.detail() : s.detail));
+                }
               }
             },
             out -> {

@@ -129,6 +129,9 @@ public final class GitFragment extends Fragment {
             });
     binding.history.setLayoutManager(new LinearLayoutManager(requireContext()));
     binding.history.setAdapter(history);
+    binding.filterAll.setChecked(model.allBranches());
+    binding.filterAll.setOnCheckedChangeListener((b, checked) -> model.setAllBranches(checked));
+    binding.filterMine.setOnCheckedChangeListener((b, checked) -> render(model.state().getValue()));
 
     binding.tabs.check(R.id.tabChanges);
     binding.tabs.addOnButtonCheckedListener(
@@ -259,6 +262,8 @@ public final class GitFragment extends Fragment {
       binding.changes.setVisibility(View.GONE);
       binding.history.setVisibility(View.GONE);
       binding.commitPanel.setVisibility(View.GONE);
+      binding.historyFilters.setVisibility(View.GONE);
+      binding.historyHint.setVisibility(View.GONE);
       binding.tabs.setVisibility(View.GONE);
       return;
     }
@@ -280,15 +285,33 @@ public final class GitFragment extends Fragment {
     binding.ahead.setVisibility(counts.length() > 0 ? View.VISIBLE : View.GONE);
 
     changes.submit(status);
-    history.submit(state.commits);
+    List<org.codirex.asm.domain.git.GitCommit> shown = visibleCommits(state);
+    history.submit(shown);
     boolean history = onHistory();
     binding.changes.setVisibility(history ? View.GONE : View.VISIBLE);
     binding.history.setVisibility(history ? View.VISIBLE : View.GONE);
     binding.commitPanel.setVisibility(history ? View.GONE : View.VISIBLE);
-    boolean nothing = history ? state.commits.isEmpty() : status.isClean();
+    binding.historyFilters.setVisibility(history ? View.VISIBLE : View.GONE);
+    binding.historyHint.setVisibility(history && !shown.isEmpty() ? View.VISIBLE : View.GONE);
+    boolean nothing = history ? shown.isEmpty() : status.isClean();
     binding.empty.setVisibility(nothing ? View.VISIBLE : View.GONE);
     binding.emptyText.setText(history ? R.string.git_no_commits : R.string.git_clean);
     updateCommit(state);
+  }
+
+  /** The commits to list: all of them, or only those of the person in the git settings ("Mine"). */
+  private List<org.codirex.asm.domain.git.GitCommit> visibleCommits(GitState state) {
+    String email = model.userEmail();
+    if (!binding.filterMine.isChecked() || email.isEmpty()) {
+      return state.commits;
+    }
+    List<org.codirex.asm.domain.git.GitCommit> mine = new java.util.ArrayList<>();
+    for (org.codirex.asm.domain.git.GitCommit commit : state.commits) {
+      if (email.equalsIgnoreCase(commit.email())) {
+        mine.add(commit);
+      }
+    }
+    return mine;
   }
 
   /** What can be done with a commit of the history. */

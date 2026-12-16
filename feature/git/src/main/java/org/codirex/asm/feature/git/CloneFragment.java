@@ -11,9 +11,12 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 import org.codirex.asm.domain.git.GitCommands;
 import org.codirex.asm.domain.git.GitRemote;
 import org.codirex.asm.feature.git.databinding.FragmentCloneBinding;
+import org.codirex.asm.feature.git.databinding.ItemCloneStepBinding;
 
 /**
  * Clones a repository into the projects folder (ADR-0044): the address is read as it is typed, a
@@ -27,6 +30,7 @@ public final class CloneFragment extends Fragment {
   private GitRemote remote;
   private boolean folderEdited;
   private boolean settingFolder;
+  private final List<ItemCloneStepBinding> steps = new ArrayList<>();
 
   @Nullable
   @Override
@@ -61,6 +65,20 @@ public final class CloneFragment extends Fragment {
     binding.visibility.addOnButtonCheckedListener((group, id, checked) -> showPrivate());
     binding.start.setOnClickListener(v -> start());
     binding.cancel.setOnClickListener(v -> model.cancel());
+    // The steps of a clone, in the order git does them (CloneProgress.Step).
+    int[] labels = {
+      R.string.clone_step_connect,
+      R.string.clone_step_count,
+      R.string.clone_step_receive,
+      R.string.clone_step_resolve,
+      R.string.clone_step_checkout,
+      R.string.clone_step_open
+    };
+    for (int label : labels) {
+      ItemCloneStepBinding row = ItemCloneStepBinding.inflate(getLayoutInflater(), binding.steps, true);
+      row.label.setText(label);
+      steps.add(row);
+    }
     model.state().observe(getViewLifecycleOwner(), this::render);
   }
 
@@ -146,14 +164,44 @@ public final class CloneFragment extends Fragment {
     }
   }
 
+  /** The repository, the step git is in with its percent, and the list of steps with their marks. */
+  private void showRun(CloneViewModel.State state) {
+    binding.runRepo.setText(state.repo);
+    String branch = state.branch.isEmpty() ? getString(R.string.clone_run_default_branch) : state.branch;
+    binding.runInfo.setText(
+        getString(
+            R.string.clone_run_info,
+            branch,
+            getString(state.priv ? R.string.clone_run_private : R.string.clone_run_public)));
+    int step = Math.max(0, Math.min(state.step, steps.size() - 1));
+    binding.phaseName.setText(steps.get(step).label.getText());
+    boolean known = state.percent >= 0;
+    binding.phasePercent.setText(known ? state.percent + " %" : "");
+    if (known) {
+      binding.progress.setIndeterminate(false);
+      binding.progress.setProgress(state.percent);
+    } else if (!binding.progress.isIndeterminate()) {
+      binding.progress.setIndeterminate(true);
+    }
+    binding.progressText.setText(state.detail);
+    binding.progressText.setVisibility(state.detail.isEmpty() ? View.GONE : View.VISIBLE);
+    for (int i = 0; i < steps.size(); i++) {
+      steps.get(i).icon.setImageResource(
+          i < step ? R.drawable.ic_clone_done : i == step ? R.drawable.ic_clone_active : R.drawable.ic_clone_todo);
+    }
+  }
+
   private void render(CloneViewModel.State state) {
     if (binding == null || state == null) {
       return;
     }
     boolean idle = !state.running;
-    binding.progress.setVisibility(idle ? View.GONE : View.VISIBLE);
-    binding.progressText.setVisibility(idle ? View.GONE : View.VISIBLE);
-    binding.progressText.setText(state.progress);
+    binding.form.setVisibility(idle ? View.VISIBLE : View.GONE);
+    binding.runPanel.setVisibility(idle ? View.GONE : View.VISIBLE);
+    requireActivity().setTitle(idle ? R.string.clone_title : R.string.clone_run_title);
+    if (!idle) {
+      showRun(state);
+    }
     binding.cancel.setVisibility(idle ? View.GONE : View.VISIBLE);
     binding.start.setVisibility(idle ? View.VISIBLE : View.GONE);
     binding.url.setEnabled(idle);
@@ -181,6 +229,7 @@ public final class CloneFragment extends Fragment {
   @Override
   public void onDestroyView() {
     super.onDestroyView();
+    steps.clear();
     binding = null;
   }
 
