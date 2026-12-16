@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="build_copy_log">نسخ السجل</string>
+    <string name="build_log_copied">اتنسخ سجل البناء</string>
+</resources>

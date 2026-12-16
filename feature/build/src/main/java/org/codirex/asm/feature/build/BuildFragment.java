@@ -1,16 +1,21 @@
 package org.codirex.asm.feature.build;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import java.util.List;
+import org.codirex.asm.domain.toolchain.BuildProblem;
 import org.codirex.asm.domain.toolchain.BuildReport;
 import org.codirex.asm.feature.build.databinding.FragmentBuildBinding;
 
@@ -36,6 +41,7 @@ public final class BuildFragment extends Fragment {
   private BuildViewModel viewModel;
   private FragmentBuildBinding binding;
   private ProblemAdapter adapter;
+  private String logText = "";
 
   @Nullable
   @Override
@@ -60,6 +66,13 @@ public final class BuildFragment extends Fragment {
     binding.problems.setLayoutManager(new LinearLayoutManager(requireContext()));
     binding.problems.setAdapter(adapter);
     binding.stop.setOnClickListener(v -> viewModel.stop());
+    binding.copyLog.setOnClickListener(
+        v -> {
+          ClipboardManager clipboard =
+              (ClipboardManager) requireContext().getSystemService(Context.CLIPBOARD_SERVICE);
+          clipboard.setPrimaryClip(ClipData.newPlainText("build", logText));
+          Toast.makeText(requireContext(), R.string.build_log_copied, Toast.LENGTH_SHORT).show();
+        });
     viewModel.state().observe(getViewLifecycleOwner(), this::render);
     viewModel.start(requireArguments().getString(ARG_DIRECTORY, ""), task);
   }
@@ -121,6 +134,17 @@ public final class BuildFragment extends Fragment {
             && report.problems().isEmpty()
             && report.failure().isEmpty();
     binding.output.setVisibility(unexplained ? View.VISIBLE : View.GONE);
+    StringBuilder log = new StringBuilder();
+    if (!report.failure().isEmpty()) {
+      log.append(report.failure()).append('\n');
+    }
+    for (BuildProblem problem : report.problems()) {
+      log.append(problem.file()).append(':').append(problem.line()).append("  ")
+          .append(problem.message()).append('\n');
+    }
+    log.append(TextUtils.join("\n", state.tail()));
+    logText = log.toString();
+    binding.copyLog.setVisibility(state.isFinished() ? View.VISIBLE : View.GONE);
     binding.output.setText(TextUtils.join("\n", state.tail()));
   }
 }
