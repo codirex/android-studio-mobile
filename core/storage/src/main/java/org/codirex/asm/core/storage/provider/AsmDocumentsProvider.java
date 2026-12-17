@@ -98,8 +98,12 @@ public final class AsmDocumentsProvider extends DocumentsProvider {
     Arrays.sort(children, Comparator.comparing(File::getName,
         String.CASE_INSENSITIVE_ORDER));
     for (File child : children) {
-      String id = documentIdFor(child);
-      includeDocument(cursor, child, id);
+      try {
+        String id = documentIdFor(child);
+        includeDocument(cursor, child, id);
+      } catch (FileNotFoundException unsafeEntry) {
+        // Ignore symlinks and entries that cannot be represented safely.
+      }
     }
     return cursor;
   }
@@ -229,9 +233,13 @@ public final class AsmDocumentsProvider extends DocumentsProvider {
 
   private void ensureInsideRoot(File file) throws IOException {
     String root = projectsRoot.getCanonicalPath();
+    String absolute = file.getAbsolutePath();
     String path = file.getCanonicalPath();
-    if (!path.equals(root) && !path.startsWith(root + File.separator)) {
-      throw new SecurityException("Path escapes projects root");
+    // Reject symlinks as well as traversal. Following an in-project symlink would make
+    // document IDs ambiguous; following an external one could expose private app data.
+    if (!path.equals(absolute)
+        || (!path.equals(root) && !path.startsWith(root + File.separator))) {
+      throw new SecurityException("Path is not a direct descendant of projects root");
     }
   }
 
