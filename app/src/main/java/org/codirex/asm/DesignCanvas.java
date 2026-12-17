@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.res.TypedArray;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.DashPathEffect;
 import android.graphics.Paint;
 import android.graphics.Point;
 import android.graphics.RectF;
@@ -38,9 +39,13 @@ final class DesignCanvas extends View {
   interface Listener {
     void onSelected(@Nullable int[] path);
 
-    void onDropWidget(WidgetCatalog.Widget widget, int[] parentPath, int index);
+    /** {@code local} is {x, y, parentWidth, parentHeight} in dp, from the parent's top-left corner. */
+    void onDropWidget(WidgetCatalog.Widget widget, int[] parentPath, int index, @Nullable double[] local);
 
-    void onMoveNode(int[] from, int[] parentPath, int index);
+    void onMoveNode(int[] from, int[] parentPath, int index, @Nullable double[] local);
+
+    /** A handle was dragged: the new size in dp, or -1 for a side that did not change. */
+    void onResizeNode(int[] path, float widthDp, float heightDp);
   }
 
   /** Where a drop would land: inside {@code parent}, as child number {@code index}. */
@@ -48,6 +53,8 @@ final class DesignCanvas extends View {
     LayoutNode parent;
     int index;
     RectF indicator;
+    /** The drop point in dp from the top-left corner of {@code parent}, and its size. */
+    double[] local;
   }
 
   private static final float PAD = 8;
@@ -70,6 +77,12 @@ final class DesignCanvas extends View {
   private float dragVisibleY;
   private int scrollDirection;
   private String dropKey = "";
+  private LayoutNode resizing;
+  private int resizeHandle;
+  private RectF resizeStart;
+  private RectF resizeNow;
+  private float resizeDownX;
+  private float resizeDownY;
   private final Runnable scroller = this::autoScroll;
   /** How much the picture is shrunk to fit the canvas (1 when it fits), and where it starts. */
   private float fit = 1;
@@ -85,7 +98,7 @@ final class DesignCanvas extends View {
     textColor = a.getColor(0, 0xFF888888);
     a.recycle();
     stroke.setStyle(Paint.Style.STROKE);
-    text.setTextSize(11 * density);
+    text.setTextSize(11);
     gestures =
         new GestureDetector(
             context,
@@ -185,6 +198,8 @@ final class DesignCanvas extends View {
       placeReal(root, new RectF(picLeft, PAD, picLeft + picWidth * fit, PAD + h));
       contentHeight = h + 2 * PAD;
     } else if (root != null) {
+      fit = 1;
+      picLeft = PAD;
       float w = width / density - 2 * PAD;
       float h = height(root, w);
       place(root, PAD, PAD, w, h);
@@ -385,6 +400,7 @@ final class DesignCanvas extends View {
       fill.setColor(ACCENT);
       canvas.drawRoundRect(drop.indicator, 2, 2, fill);
     }
+    drawHandles(canvas);
     canvas.restore();
   }
 
@@ -427,10 +443,151 @@ final class DesignCanvas extends View {
     }
   }
 
+  // ---------------------------------------------------------------- resize handles
+
+  private static final int HANDLE_NONE = 0;
+  private static final int HANDLE_RIGHT = 1;
+  private static final int HANDLE_BOTTOM = 2;
+  private static final int HANDLE_CORNER = 3;
+  private static final float HANDLE_RADIUS = 6;
+  private static final float HANDLE_TOUCH = 22;
+  private static final float MIN_SIZE = 16;
+
+  @Nullable
+  private LayoutNode selectedNode() {
+    return root == null || selected == null ? null : LayoutParser.find(root, selected);
+  }
+
+  /** The handles of a view: the middle of its right side, of its bottom, and its corner. */
+  private static float[][] handlePoints(RectF r) {
+    return new float[][] {{r.right, r.centerY()}, {r.centerX(), r.bottom}, {r.right, r.bottom}};
+  }
+
+  private int handleAt(RectF r, float x, float y) {
+    float best = HANDLE_TOUCH * HANDLE_TOUCH;
+    int found = HANDLE_NONE;
+    float[][] points = handlePoints(r);
+    for (int i = 0; i < points.length; i++) {
+      float dx = points[i][0] - x;
+      float dy = points[i][1] - y;
+      float distance = dx * dx + dy * dy;
+      if (distance <= best) {
+        best = distance;
+        found = i + 1;
+      }
+    }
+    return found;
+  }
+
+  /** Takes the gestures that start on a handle of the selected view, and gives the new size on release. */
+  private boolean resizeTouch(MotionEvent e) {
+    float x = e.getX() / density;
+    float y = e.getY() / density;
+    switch (e.getActionMasked()) {
+      case MotionEvent.ACTION_DOWN:
+        LayoutNode node = selectedNode();
+        RectF box = node == null || node.parent() == null ? null : bounds.get(node);
+        int handle = box == null ? HANDLE_NONE : handleAt(box, x, y);
+        if (handle == HANDLE_NONE) {
+          return false;
+        }
+        resizing = node;
+        resizeHandle = handle;
+        resizeStart = new RectF(box);
+        resizeNow = new RectF(box);
+        resizeDownX = x;
+        resizeDownY = y;
+        if (getParent() != null) {
+          getParent().requestDisallowInterceptTouchEvent(true);
+        }
+        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+        invalidate();
+        return true;
+      case MotionEvent.ACTION_MOVE:
+        if (resizing == null) {
+          return false;
+        }
+        resizeNow.set(resizeStart);
+        float min = MIN_SIZE * fit;
+        if (resizeHandle != HANDLE_BOTTOM) {
+          resizeNow.right = Math.max(resizeStart.left + min, resizeStart.right + x - resizeDownX);
+        }
+        if (resizeHandle != HANDLE_RIGHT) {
+          resizeNow.bottom = Math.max(resizeStart.top + min, resizeStart.bottom + y - resizeDownY);
+        }
+        invalidate();
+        return true;
+      case MotionEvent.ACTION_UP:
+        if (resizing == null) {
+          return false;
+        }
+        LayoutNode done = resizing;
+        boolean wider = resizeHandle != HANDLE_BOTTOM && Math.abs(resizeNow.width() - resizeStart.width()) >= 0.5f;
+        boolean taller = resizeHandle != HANDLE_RIGHT && Math.abs(resizeNow.height() - resizeStart.height()) >= 0.5f;
+        float widthDp = wider ? resizeNow.width() / fit : -1;
+        float heightDp = taller ? resizeNow.height() / fit : -1;
+        endResize();
+        if (listener != null && (wider || taller)) {
+          listener.onResizeNode(done.path(), widthDp, heightDp);
+        }
+        return true;
+      case MotionEvent.ACTION_CANCEL:
+        if (resizing == null) {
+          return false;
+        }
+        endResize();
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  private void endResize() {
+    resizing = null;
+    resizeHandle = HANDLE_NONE;
+    resizeStart = null;
+    resizeNow = null;
+    invalidate();
+  }
+
+  /** The handles of the selected view, and while one is dragged the new outline with its size. */
+  private void drawHandles(Canvas canvas) {
+    LayoutNode node = selectedNode();
+    if (node == null || node.parent() == null) {
+      return;
+    }
+    RectF r = resizing == node && resizeNow != null ? resizeNow : bounds.get(node);
+    if (r == null) {
+      return;
+    }
+    if (resizing == node) {
+      stroke.setStyle(Paint.Style.STROKE);
+      stroke.setStrokeWidth(1.5f);
+      stroke.setColor(ACCENT);
+      stroke.setPathEffect(new DashPathEffect(new float[] {6, 4}, 0));
+      canvas.drawRect(r, stroke);
+      stroke.setPathEffect(null);
+      text.setColor(ACCENT);
+      canvas.drawText(Math.round(r.width() / fit) + " \u00d7 " + Math.round(r.height() / fit) + " dp", r.left, Math.max(12, r.top - 5), text);
+    }
+    for (float[] p : handlePoints(r)) {
+      fill.setStyle(Paint.Style.FILL);
+      fill.setColor(0xFFFFFFFF);
+      canvas.drawCircle(p[0], p[1], HANDLE_RADIUS, fill);
+      stroke.setStyle(Paint.Style.STROKE);
+      stroke.setStrokeWidth(2);
+      stroke.setColor(ACCENT);
+      canvas.drawCircle(p[0], p[1], HANDLE_RADIUS, stroke);
+    }
+  }
+
   // ---------------------------------------------------------------- touch and drag
 
   @Override
   public boolean onTouchEvent(MotionEvent event) {
+    if (resizeTouch(event)) {
+      return true;
+    }
     return gestures.onTouchEvent(event) || super.onTouchEvent(event);
   }
 
@@ -516,9 +673,9 @@ final class DesignCanvas extends View {
           return false;
         }
         if (payload.widget != null) {
-          listener.onDropWidget(payload.widget, target.parent.path(), target.index);
+          listener.onDropWidget(payload.widget, target.parent.path(), target.index, target.local);
         } else {
-          listener.onMoveNode(payload.path, target.parent.path(), target.index);
+          listener.onMoveNode(payload.path, target.parent.path(), target.index, target.local);
         }
         return true;
       case DragEvent.ACTION_DRAG_EXITED:
@@ -632,6 +789,7 @@ final class DesignCanvas extends View {
     if (box == null) {
       return null;
     }
+    d.local = new double[] {(x - box.left) / fit, (y - box.top) / fit, box.width() / fit, box.height() / fit};
     if (kids.isEmpty()) {
       d.indicator = new RectF(box.left + PAD, box.top + PAD, box.right - PAD, box.bottom - PAD);
       d.indicator = new RectF(d.indicator.left, d.indicator.centerY() - 1.5f, d.indicator.right, d.indicator.centerY() + 1.5f);

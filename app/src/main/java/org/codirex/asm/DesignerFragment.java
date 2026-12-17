@@ -48,6 +48,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import org.codirex.asm.domain.layoutdesigner.Constraints;
 import org.codirex.asm.domain.layoutdesigner.CustomWidgets;
 import org.codirex.asm.domain.layoutdesigner.LayoutEditor;
 import org.codirex.asm.domain.layoutdesigner.LayoutNode;
@@ -1065,15 +1066,27 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
   }
 
   @Override
-  public void onDropWidget(WidgetCatalog.Widget widget, int[] parentPath, int index) {
+  public void onDropWidget(WidgetCatalog.Widget widget, int[] parentPath, int index, @Nullable double[] local) {
     int[] added = Arrays.copyOf(parentPath, parentPath.length + 1);
     added[parentPath.length] = index;
-    apply(LayoutEditor.add(text, parentPath, index, widget), added);
+    apply(Constraints.add(text, parentPath, index, widget, local), added);
   }
 
   @Override
-  public void onMoveNode(int[] from, int[] parentPath, int index) {
-    apply(LayoutEditor.move(text, from, parentPath, index), null);
+  public void onMoveNode(int[] from, int[] parentPath, int index, @Nullable double[] local) {
+    apply(Constraints.move(text, from, parentPath, index, local), LayoutEditor.movedPath(text, from, parentPath, index));
+  }
+
+  @Override
+  public void onResizeNode(int[] path, float widthDp, float heightDp) {
+    String updated = text;
+    if (widthDp > 0) {
+      updated = LayoutEditor.setAttribute(updated, path, "android:layout_width", Math.round(widthDp) + "dp");
+    }
+    if (heightDp > 0 && updated != null) {
+      updated = LayoutEditor.setAttribute(updated, path, "android:layout_height", Math.round(heightDp) + "dp");
+    }
+    apply(updated, path);
   }
 
   // ---------------------------------------------------------------- editing
@@ -1335,7 +1348,7 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
             target == ZONE_INSIDE
                 ? node.children().size()
                 : parent.children().indexOf(node) + (target == ZONE_AFTER ? 1 : 0);
-        onMoveNode(moving, parent.path(), index);
+        onMoveNode(moving, parent.path(), index, null);
         return true;
       case DragEvent.ACTION_DRAG_EXITED:
       case DragEvent.ACTION_DRAG_ENDED:

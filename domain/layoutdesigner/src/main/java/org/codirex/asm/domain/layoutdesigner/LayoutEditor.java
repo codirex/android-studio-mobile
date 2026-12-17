@@ -63,6 +63,25 @@ public final class LayoutEditor {
     return insert(without, newParent, Math.min(at, newParent.children().size()), element);
   }
 
+  /** The path the node at {@code path} has after {@link #move} put it at {@code index} of {@code parentPath}. */
+  public static int[] movedPath(String text, int[] path, int[] parentPath, int index) {
+    LayoutNode root = LayoutParser.parse(text);
+    LayoutNode node = root == null ? null : LayoutParser.find(root, path);
+    LayoutNode parent = root == null ? null : LayoutParser.find(root, parentPath);
+    if (node == null || parent == null || node.parent() == null || node.contains(parent)) {
+      return null;
+    }
+    int at = index;
+    if (node.parent() == parent && parent.children().indexOf(node) < index) {
+      at = index - 1;
+    }
+    int remaining = parent.children().size() - (node.parent() == parent ? 1 : 0);
+    int[] newParent = adjustedPath(root, parentPath, node);
+    int[] out = java.util.Arrays.copyOf(newParent, newParent.length + 1);
+    out[newParent.length] = Math.max(0, Math.min(at, remaining));
+    return out;
+  }
+
   /** Removes the node at {@code path} (not the root). */
   public static String delete(String text, int[] path) {
     LayoutNode root = LayoutParser.parse(text);
