@@ -127,8 +127,8 @@ public final class AsmDocumentsProvider extends DocumentsProvider {
       throw new FileNotFoundException("Invalid parent or display name");
     }
     File target = new File(parent, displayName);
-    ensureInsideRoot(target);
     try {
+      ensureInsideRoot(target);
       boolean created;
       if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mimeType)) {
         created = target.mkdir();
@@ -166,7 +166,11 @@ public final class AsmDocumentsProvider extends DocumentsProvider {
     }
     File parent = source.getParentFile();
     File target = new File(parent, displayName);
-    ensureInsideRoot(target);
+    try {
+      ensureInsideRoot(target);
+    } catch (IOException e) {
+      throw new FileNotFoundException("Invalid rename destination: " + e.getMessage());
+    }
     if (target.exists() || !source.renameTo(target)) {
       throw new FileNotFoundException("Could not rename " + documentId);
     }
@@ -193,9 +197,9 @@ public final class AsmDocumentsProvider extends DocumentsProvider {
     if (directory) {
       flags |= DocumentsContract.Document.FLAG_DIR_SUPPORTS_CREATE;
     } else {
-      flags |= DocumentsContract.Document.FLAG_SUPPORTS_WRITE
-          | DocumentsContract.Document.FLAG_SUPPORTS_COPY
-          | DocumentsContract.Document.FLAG_SUPPORTS_MOVE;
+      // Writes are implemented by openDocument(); copy and move are intentionally
+      // not advertised because this provider does not override those operations.
+      flags |= DocumentsContract.Document.FLAG_SUPPORTS_WRITE;
     }
     MatrixCursor.RowBuilder row = cursor.newRow();
     row.add(DocumentsContract.Document.COLUMN_DOCUMENT_ID, documentId);
