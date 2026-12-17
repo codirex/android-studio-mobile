@@ -60,14 +60,14 @@ public final class AsmDocumentsProvider extends DocumentsProvider {
       return cursor;
     }
     MatrixCursor.RowBuilder row = cursor.newRow();
-    row.add(DocumentsContract.Root.COLUMN_ROOT_ID, ROOT_ID);
-    row.add(DocumentsContract.Root.COLUMN_DOCUMENT_ID, ROOT_ID);
-    row.add(DocumentsContract.Root.COLUMN_TITLE,
+    add(cursor, row, DocumentsContract.Root.COLUMN_ROOT_ID, ROOT_ID);
+    add(cursor, row, DocumentsContract.Root.COLUMN_DOCUMENT_ID, ROOT_ID);
+    add(cursor, row, DocumentsContract.Root.COLUMN_TITLE,
         getContext().getString(R.string.asm_projects));
-    row.add(DocumentsContract.Root.COLUMN_FLAGS,
+    add(cursor, row, DocumentsContract.Root.COLUMN_FLAGS,
         DocumentsContract.Root.FLAG_SUPPORTS_CREATE);
-    row.add(DocumentsContract.Root.COLUMN_MIME_TYPES, "*/*");
-    row.add(DocumentsContract.Root.COLUMN_ICON, R.drawable.ic_asm_storage);
+    add(cursor, row, DocumentsContract.Root.COLUMN_MIME_TYPES, "*/*");
+    add(cursor, row, DocumentsContract.Root.COLUMN_ICON, R.drawable.ic_asm_storage);
     return cursor;
   }
 
@@ -202,13 +202,13 @@ public final class AsmDocumentsProvider extends DocumentsProvider {
       flags |= DocumentsContract.Document.FLAG_SUPPORTS_WRITE;
     }
     MatrixCursor.RowBuilder row = cursor.newRow();
-    row.add(DocumentsContract.Document.COLUMN_DOCUMENT_ID, documentId);
-    row.add(DocumentsContract.Document.COLUMN_DISPLAY_NAME, file.getName());
-    row.add(DocumentsContract.Document.COLUMN_MIME_TYPE,
+    add(cursor, row, DocumentsContract.Document.COLUMN_DOCUMENT_ID, documentId);
+    add(cursor, row, DocumentsContract.Document.COLUMN_DISPLAY_NAME, file.getName());
+    add(cursor, row, DocumentsContract.Document.COLUMN_MIME_TYPE,
         directory ? DocumentsContract.Document.MIME_TYPE_DIR : mimeType(file));
-    row.add(DocumentsContract.Document.COLUMN_FLAGS, flags);
-    row.add(DocumentsContract.Document.COLUMN_SIZE, directory ? null : file.length());
-    row.add(DocumentsContract.Document.COLUMN_LAST_MODIFIED, file.lastModified());
+    add(cursor, row, DocumentsContract.Document.COLUMN_FLAGS, flags);
+    add(cursor, row, DocumentsContract.Document.COLUMN_SIZE, directory ? null : file.length());
+    add(cursor, row, DocumentsContract.Document.COLUMN_LAST_MODIFIED, file.lastModified());
   }
 
   private File resolve(String documentId) throws FileNotFoundException {
@@ -277,6 +277,14 @@ public final class AsmDocumentsProvider extends DocumentsProvider {
   private static String parentId(String documentId) {
     int slash = documentId.lastIndexOf('/');
     return slash < ROOT_ID.length() ? ROOT_ID : documentId.substring(0, slash);
+  }
+
+  private static void add(
+      MatrixCursor cursor, MatrixCursor.RowBuilder row, String column, Object value) {
+    // DocumentsUI may request a projection containing only a subset of the columns.
+    if (cursor.getColumnIndex(column) >= 0) {
+      row.add(column, value);
+    }
   }
 
   private void notifyChanged(String parentDocumentId) {
