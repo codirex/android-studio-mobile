@@ -3,5 +3,5 @@ plugins {
 }
 
 android {
-    namespace = "org.codirex.asm.storage.provider"
+    namespace = "org.codirex.asm.core.storage"
 }

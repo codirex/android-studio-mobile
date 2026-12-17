@@ -1,4 +1,4 @@
-package org.codirex.asm.storage.provider;
+package org.codirex.asm.core.storage.provider;
 
 import android.database.Cursor;
 import android.database.MatrixCursor;

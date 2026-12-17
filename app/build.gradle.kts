@@ -54,7 +54,7 @@ dependencies {
     implementation(project(":feature:settings"))
     implementation(project(":feature:onboarding"))
     implementation(project(":feature:git"))
-    implementation(project(":storage:provider"))
+    implementation(project(":core:storage"))
 
     implementation(libs.hilt.android)
     annotationProcessor(libs.hilt.compiler)
