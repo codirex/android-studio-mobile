@@ -21,6 +21,7 @@
     <string name="tree_apk_share">Share APK</string>
     <string name="tree_apk_share_title">Share APK</string>
     <string name="tree_apk_install_unavailable">No package installer is available.</string>
+    <string name="tree_apk_allow_installs">Allow ASM to install unknown apps in system settings, then tap Install APK again.</string>
     <string name="tree_apk_install_failed">Unable to open the APK installer.</string>
     <string name="tree_apk_share_failed">Unable to share this APK.</string>
 </resources>

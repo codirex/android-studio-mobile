@@ -21,6 +21,7 @@
     <string name="tree_apk_share">مشاركة APK</string>
     <string name="tree_apk_share_title">مشاركة ملف APK</string>
     <string name="tree_apk_install_unavailable">لا يوجد مُثبّت حزم متاح.</string>
+    <string name="tree_apk_allow_installs">اسمح لـ ASM بتثبيت التطبيقات من إعدادات النظام، ثم اضغط تثبيت APK مرة أخرى.</string>
     <string name="tree_apk_install_failed">تعذر فتح مُثبّت APK.</string>
     <string name="tree_apk_share_failed">تعذرت مشاركة ملف APK.</string>
 </resources>

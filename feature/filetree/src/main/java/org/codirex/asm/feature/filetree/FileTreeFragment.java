@@ -4,6 +4,8 @@ import android.os.Bundle;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.View;
@@ -198,6 +200,21 @@ public final class FileTreeFragment extends Fragment {
   }
 
   private void installApk(File apk) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+        && !requireContext().getPackageManager().canRequestPackageInstalls()) {
+      Intent settings = new Intent(
+          Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+          Uri.parse("package:" + requireContext().getPackageName()));
+      try {
+        startActivity(settings);
+        Snackbar.make(
+            binding.getRoot(), R.string.tree_apk_allow_installs, Snackbar.LENGTH_LONG).show();
+      } catch (ActivityNotFoundException e) {
+        Snackbar.make(
+            binding.getRoot(), R.string.tree_apk_install_unavailable, Snackbar.LENGTH_LONG).show();
+      }
+      return;
+    }
     try {
       Uri uri = apkUri(apk);
       Intent intent = new Intent(Intent.ACTION_VIEW);
@@ -223,7 +240,7 @@ public final class FileTreeFragment extends Fragment {
           requireContext().getContentResolver(), apk.getName(), uri));
       send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
       startActivity(Intent.createChooser(send, getString(R.string.tree_apk_share_title)));
-    } catch (IllegalArgumentException | SecurityException e) {
+    } catch (ActivityNotFoundException | IllegalArgumentException | SecurityException e) {
       Snackbar.make(binding.getRoot(), R.string.tree_apk_share_failed, Snackbar.LENGTH_LONG)
           .show();
     }
