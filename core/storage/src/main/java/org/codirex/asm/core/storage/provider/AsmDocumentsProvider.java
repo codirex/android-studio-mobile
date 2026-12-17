@@ -1,5 +1,7 @@
 package org.codirex.asm.core.storage.provider;
 
+import org.codirex.asm.core.storage.R;
+
 import android.database.Cursor;
 import android.database.MatrixCursor;
 import android.net.Uri;
