@@ -15,6 +15,7 @@ dependencies {
 
     implementation(project(":core:concurrency"))
     implementation(project(":core:ui"))
+    implementation(project(":core:storage"))
 
     implementation(libs.hilt.android)
     annotationProcessor(libs.hilt.compiler)

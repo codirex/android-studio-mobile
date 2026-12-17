@@ -1,6 +1,9 @@
 package org.codirex.asm.feature.filetree;
 
 import android.os.Bundle;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.net.Uri;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.View;
@@ -10,6 +13,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.FileProvider;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -17,6 +21,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 import dagger.hilt.android.AndroidEntryPoint;
 import java.io.File;
+import java.util.Locale;
 import java.util.List;
 import java.util.function.Consumer;
 import org.codirex.asm.domain.filetree.EntryNames;
@@ -154,7 +159,73 @@ public final class FileTreeFragment extends Fragment {
     if (node.isDirectory()) {
       viewModel.toggle(node);
     } else {
-      ((FileTreeNavigator) requireActivity()).openFile(project, node.path());
+      File file = new File(
+          requireContext().getFilesDir(), "projects/" + project.value() + "/" + node.path());
+      if (isApk(file)) {
+        showApkActions(file);
+      } else {
+        ((FileTreeNavigator) requireActivity()).openFile(project, node.path());
+      }
+    }
+  }
+
+  private static boolean isApk(File file) {
+    return file.isFile() && file.getName().toLowerCase(Locale.ROOT).endsWith(".apk");
+  }
+
+  private void showApkActions(File apk) {
+    new MaterialAlertDialogBuilder(requireContext())
+        .setTitle(apk.getName())
+        .setItems(
+            new CharSequence[] {
+              getString(R.string.tree_apk_install),
+              getString(R.string.tree_apk_share)
+            },
+            (dialog, which) -> {
+              if (which == 0) {
+                installApk(apk);
+              } else if (which == 1) {
+                shareApk(apk);
+              }
+            })
+        .setNegativeButton(android.R.string.cancel, null)
+        .show();
+  }
+
+  private Uri apkUri(File apk) {
+    return FileProvider.getUriForFile(
+        requireContext(), "org.codirex.asm.fileprovider", apk);
+  }
+
+  private void installApk(File apk) {
+    try {
+      Uri uri = apkUri(apk);
+      Intent intent = new Intent(Intent.ACTION_VIEW);
+      intent.setDataAndType(uri, "application/vnd.android.package-archive");
+      intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+      startActivity(intent);
+    } catch (ActivityNotFoundException | IllegalArgumentException e) {
+      Snackbar.make(binding.getRoot(), R.string.tree_apk_install_unavailable, Snackbar.LENGTH_LONG)
+          .show();
+    } catch (SecurityException e) {
+      Snackbar.make(binding.getRoot(), R.string.tree_apk_install_failed, Snackbar.LENGTH_LONG)
+          .show();
+    }
+  }
+
+  private void shareApk(File apk) {
+    try {
+      Uri uri = apkUri(apk);
+      Intent send = new Intent(Intent.ACTION_SEND);
+      send.setType("application/vnd.android.package-archive");
+      send.putExtra(Intent.EXTRA_STREAM, uri);
+      send.setClipData(android.content.ClipData.newUri(
+          requireContext().getContentResolver(), apk.getName(), uri));
+      send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+      startActivity(Intent.createChooser(send, getString(R.string.tree_apk_share_title)));
+    } catch (IllegalArgumentException | SecurityException e) {
+      Snackbar.make(binding.getRoot(), R.string.tree_apk_share_failed, Snackbar.LENGTH_LONG)
+          .show();
     }
   }
 
