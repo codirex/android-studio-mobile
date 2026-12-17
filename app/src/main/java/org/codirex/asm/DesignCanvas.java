@@ -13,6 +13,7 @@ import android.view.DragEvent;
 import android.view.GestureDetector;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
+import android.view.ScaleGestureDetector;
 import android.view.View;
 import android.widget.ScrollView;
 import androidx.annotation.Nullable;
@@ -21,6 +22,8 @@ import java.util.Arrays;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import org.codirex.asm.domain.layoutdesigner.Constraints;
+import org.codirex.asm.domain.layoutdesigner.DropPoint;
 import org.codirex.asm.domain.layoutdesigner.LayoutNode;
 import org.codirex.asm.domain.layoutdesigner.LayoutParser;
 import org.codirex.asm.domain.layoutdesigner.WidgetCatalog;
@@ -39,10 +42,10 @@ final class DesignCanvas extends View {
   interface Listener {
     void onSelected(@Nullable int[] path);
 
-    /** {@code local} is {x, y, parentWidth, parentHeight} in dp, from the parent's top-left corner. */
-    void onDropWidget(WidgetCatalog.Widget widget, int[] parentPath, int index, @Nullable double[] local);
+    /** {@code local} is where the view was dropped in its parent, with the views next to it. */
+    void onDropWidget(WidgetCatalog.Widget widget, int[] parentPath, int index, @Nullable DropPoint local);
 
-    void onMoveNode(int[] from, int[] parentPath, int index, @Nullable double[] local);
+    void onMoveNode(int[] from, int[] parentPath, int index, @Nullable DropPoint local);
 
     /** A handle was dragged: the new size in dp, or -1 for a side that did not change. */
     void onResizeNode(int[] path, float widthDp, float heightDp);
@@ -54,7 +57,9 @@ final class DesignCanvas extends View {
     int index;
     RectF indicator;
     /** The drop point in dp from the top-left corner of {@code parent}, and its size. */
-    double[] local;
+    DropPoint local;
+    /** The edges the drop snaps to, for a parent that places its children by ties. */
+    List<Constraints.Guide> guides = new ArrayList<>();
   }
 
   private static final float PAD = 8;
@@ -87,6 +92,12 @@ final class DesignCanvas extends View {
   /** How much the picture is shrunk to fit the canvas (1 when it fits), and where it starts. */
   private float fit = 1;
   private float picLeft = PAD;
+  /** The zoom of the picture on top of fitting it to the width (1 to 4), and how far it is panned. */
+  private float baseFit = 1;
+  private float userZoom = 1;
+  private float panX;
+  private float pendingScroll;
+  private final ScaleGestureDetector scaler;
   private Listener listener;
   private float contentHeight;
   private Bitmap render;
@@ -109,6 +120,25 @@ final class DesignCanvas extends View {
               }
 
               @Override
+              public boolean onDoubleTap(MotionEvent e) {
+                if (render == null) {
+                  return false;
+                }
+                zoomTo(userZoom > 1.01f ? 1 : 2.5f, e.getX(), e.getY());
+                return true;
+              }
+
+              @Override
+              public boolean onScroll(MotionEvent e1, MotionEvent e2, float distanceX, float distanceY) {
+                if (render == null || userZoom <= 1.001f || resizing != null || Math.abs(distanceX) < Math.abs(distanceY)) {
+                  return false;
+                }
+                panX -= distanceX / density;
+                requestLayout();
+                return true;
+              }
+
+              @Override
               public boolean onSingleTapUp(MotionEvent e) {
                 LayoutNode hit = hitTest(e.getX(), e.getY(), null);
                 selected = hit == null ? null : hit.path();
@@ -125,6 +155,19 @@ final class DesignCanvas extends View {
                 if (hit != null && hit.parent() != null) {
                   pickUp(hit);
                 }
+              }
+            });
+    scaler =
+        new ScaleGestureDetector(
+            context,
+            new ScaleGestureDetector.SimpleOnScaleGestureListener() {
+              @Override
+              public boolean onScale(ScaleGestureDetector detector) {
+                if (render == null) {
+                  return false;
+                }
+                zoomTo(userZoom * detector.getScaleFactor(), detector.getFocusX(), detector.getFocusY());
+                return true;
               }
             });
   }
@@ -192,8 +235,16 @@ final class DesignCanvas extends View {
     if (root != null && render != null) {
       float picWidth = render.getWidth() / density;
       float available = width / density - 2 * PAD;
-      fit = picWidth > available && available > 0 ? available / picWidth : 1;
-      picLeft = PAD + Math.max(0, (available - picWidth * fit) / 2);
+      baseFit = picWidth > available && available > 0 ? available / picWidth : 1;
+      fit = baseFit * userZoom;
+      float scaledWidth = picWidth * fit;
+      if (scaledWidth <= available) {
+        panX = 0;
+        picLeft = PAD + (available - scaledWidth) / 2;
+      } else {
+        panX = Math.max(available - scaledWidth, Math.min(0, panX));
+        picLeft = PAD + panX;
+      }
       float h = render.getHeight() / density * fit;
       placeReal(root, new RectF(picLeft, PAD, picLeft + picWidth * fit, PAD + h));
       contentHeight = h + 2 * PAD;
@@ -395,6 +446,25 @@ final class DesignCanvas extends View {
         canvas.drawRoundRect(box, 4, 4, stroke);
       }
     }
+    if (drop != null && drop.parent != null && !drop.guides.isEmpty()) {
+      RectF guideBox = bounds.get(drop.parent);
+      if (guideBox != null) {
+        stroke.setStyle(Paint.Style.STROKE);
+        stroke.setStrokeWidth(1);
+        stroke.setColor(0xFFFF4081);
+        stroke.setPathEffect(new DashPathEffect(new float[] {4, 3}, 0));
+        for (Constraints.Guide g : drop.guides) {
+          if (g.vertical) {
+            float gx = guideBox.left + (float) (g.position * fit);
+            canvas.drawLine(gx, guideBox.top, gx, guideBox.bottom, stroke);
+          } else {
+            float gy = guideBox.top + (float) (g.position * fit);
+            canvas.drawLine(guideBox.left, gy, guideBox.right, gy, stroke);
+          }
+        }
+        stroke.setPathEffect(null);
+      }
+    }
     if (drop != null && drop.indicator != null) {
       fill.setStyle(Paint.Style.FILL);
       fill.setColor(ACCENT);
@@ -440,6 +510,40 @@ final class DesignCanvas extends View {
     }
     for (LayoutNode child : node.children()) {
       draw(canvas, child, depth + 1);
+    }
+  }
+
+  // ---------------------------------------------------------------- zoom
+
+  /** Zooms the picture to {@code zoom} times its fitted size, keeping the point under the fingers still. */
+  private void zoomTo(float zoom, float focusX, float focusY) {
+    if (render == null) {
+      return;
+    }
+    float fx = focusX / density;
+    float fy = focusY / density;
+    float picX = (fx - picLeft) / fit;
+    float picY = (fy - PAD) / fit;
+    userZoom = Math.max(1, Math.min(4, zoom));
+    float newFit = baseFit * userZoom;
+    float available = getWidth() / density - 2 * PAD;
+    float scaledWidth = render.getWidth() / density * newFit;
+    panX = scaledWidth <= available ? 0 : Math.max(available - scaledWidth, Math.min(0, fx - PAD - picX * newFit));
+    pendingScroll = (PAD + picY * newFit - fy) * density;
+    requestLayout();
+    invalidate();
+  }
+
+  @Override
+  protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+    super.onLayout(changed, left, top, right, bottom);
+    if (pendingScroll != 0) {
+      ScrollView scroll = scrollParent();
+      float amount = pendingScroll;
+      pendingScroll = 0;
+      if (scroll != null) {
+        scroll.scrollBy(0, Math.round(amount));
+      }
     }
   }
 
@@ -586,6 +690,13 @@ final class DesignCanvas extends View {
   @Override
   public boolean onTouchEvent(MotionEvent event) {
     if (resizeTouch(event)) {
+      return true;
+    }
+    scaler.onTouchEvent(event);
+    if (scaler.isInProgress() || event.getPointerCount() > 1) {
+      if (getParent() != null) {
+        getParent().requestDisallowInterceptTouchEvent(true);
+      }
       return true;
     }
     return gestures.onTouchEvent(event) || super.onTouchEvent(event);
@@ -789,7 +900,19 @@ final class DesignCanvas extends View {
     if (box == null) {
       return null;
     }
-    d.local = new double[] {(x - box.left) / fit, (y - box.top) / fit, box.width() / fit, box.height() / fit};
+    d.local = new DropPoint((x - box.left) / fit, (y - box.top) / fit, box.width() / fit, box.height() / fit);
+    for (LayoutNode child : kids) {
+      RectF c = bounds.get(child);
+      if (c != null && child != moving) {
+        d.local.sibling(
+            child.id(),
+            (c.left - box.left) / fit,
+            (c.top - box.top) / fit,
+            (c.right - box.left) / fit,
+            (c.bottom - box.top) / fit);
+      }
+    }
+    d.guides = Constraints.guides(node, moving, d.local);
     if (kids.isEmpty()) {
       d.indicator = new RectF(box.left + PAD, box.top + PAD, box.right - PAD, box.bottom - PAD);
       d.indicator = new RectF(d.indicator.left, d.indicator.centerY() - 1.5f, d.indicator.right, d.indicator.centerY() + 1.5f);

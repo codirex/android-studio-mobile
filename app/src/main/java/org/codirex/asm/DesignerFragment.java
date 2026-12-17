@@ -50,6 +50,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import org.codirex.asm.domain.layoutdesigner.Constraints;
 import org.codirex.asm.domain.layoutdesigner.CustomWidgets;
+import org.codirex.asm.domain.layoutdesigner.DropPoint;
 import org.codirex.asm.domain.layoutdesigner.LayoutEditor;
 import org.codirex.asm.domain.layoutdesigner.LayoutNode;
 import org.codirex.asm.domain.layoutdesigner.LayoutParser;
@@ -1066,14 +1067,14 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
   }
 
   @Override
-  public void onDropWidget(WidgetCatalog.Widget widget, int[] parentPath, int index, @Nullable double[] local) {
+  public void onDropWidget(WidgetCatalog.Widget widget, int[] parentPath, int index, @Nullable DropPoint local) {
     int[] added = Arrays.copyOf(parentPath, parentPath.length + 1);
     added[parentPath.length] = index;
     apply(Constraints.add(text, parentPath, index, widget, local), added);
   }
 
   @Override
-  public void onMoveNode(int[] from, int[] parentPath, int index, @Nullable double[] local) {
+  public void onMoveNode(int[] from, int[] parentPath, int index, @Nullable DropPoint local) {
     apply(Constraints.move(text, from, parentPath, index, local), LayoutEditor.movedPath(text, from, parentPath, index));
   }
 
@@ -1131,7 +1132,7 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
 
   private void deleteSelected() {
     if (selectedPath != null && selectedPath.length > 0) {
-      apply(LayoutEditor.delete(text, selectedPath), null);
+      apply(Constraints.delete(text, selectedPath), null);
     }
   }
 
