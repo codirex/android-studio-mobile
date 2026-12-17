@@ -105,7 +105,7 @@ final class DiffAdapter extends RecyclerView.Adapter<DiffAdapter.Holder> {
       b.text.setText(row.hunk.header());
       b.text.setTextColor(
           com.google.android.material.color.MaterialColors.getColor(
-              b.text, com.google.android.material.R.attr.colorPrimary));
+              b.text, android.R.attr.colorPrimary));
       b.getRoot().setBackgroundResource(R.drawable.bg_diff_head);
       if (hunkLabel != null && !row.file.isBinary()) {
         b.action.setVisibility(View.VISIBLE);
