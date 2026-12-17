@@ -1,0 +1,280 @@
+package org.codirex.asm.storage.provider;
+
+import android.database.Cursor;
+import android.database.MatrixCursor;
+import android.net.Uri;
+import android.os.CancellationSignal;
+import android.os.ParcelFileDescriptor;
+import android.provider.DocumentsContract;
+import android.provider.DocumentsProvider;
+import android.webkit.MimeTypeMap;
+import java.io.File;
+import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.util.Arrays;
+import java.util.Comparator;
+
+/**
+ * Exposes ASM project files through Android's Storage Access Framework.
+ *
+ * <p>Only files below {@code files/projects} are visible. Application databases,
+ * credentials, toolchains and other private app data are never exposed.
+ */
+public final class AsmDocumentsProvider extends DocumentsProvider {
+
+  public static final String AUTHORITY = "org.codirex.asm.documents";
+  private static final String ROOT_ID = "projects";
+  private static final String[] DEFAULT_ROOT_PROJECTION = {
+      DocumentsContract.Root.COLUMN_ROOT_ID,
+      DocumentsContract.Root.COLUMN_DOCUMENT_ID,
+      DocumentsContract.Root.COLUMN_TITLE,
+      DocumentsContract.Root.COLUMN_FLAGS,
+      DocumentsContract.Root.COLUMN_MIME_TYPES,
+      DocumentsContract.Root.COLUMN_ICON
+  };
+  private static final String[] DEFAULT_DOCUMENT_PROJECTION = {
+      DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+      DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+      DocumentsContract.Document.COLUMN_MIME_TYPE,
+      DocumentsContract.Document.COLUMN_FLAGS,
+      DocumentsContract.Document.COLUMN_SIZE,
+      DocumentsContract.Document.COLUMN_LAST_MODIFIED
+  };
+
+  private File projectsRoot;
+
+  @Override
+  public boolean onCreate() {
+    File files = getContext().getFilesDir();
+    projectsRoot = new File(files, "projects");
+    return projectsRoot.exists() || projectsRoot.mkdirs();
+  }
+
+  @Override
+  public Cursor queryRoots(String[] projection) {
+    MatrixCursor cursor = new MatrixCursor(
+        projection == null ? DEFAULT_ROOT_PROJECTION : projection);
+    if (!projectsRoot.isDirectory()) {
+      return cursor;
+    }
+    MatrixCursor.RowBuilder row = cursor.newRow();
+    row.add(DocumentsContract.Root.COLUMN_ROOT_ID, ROOT_ID);
+    row.add(DocumentsContract.Root.COLUMN_DOCUMENT_ID, ROOT_ID);
+    row.add(DocumentsContract.Root.COLUMN_TITLE,
+        getContext().getString(R.string.asm_projects));
+    row.add(DocumentsContract.Root.COLUMN_FLAGS,
+        DocumentsContract.Root.FLAG_SUPPORTS_CREATE);
+    row.add(DocumentsContract.Root.COLUMN_MIME_TYPES, "*/*");
+    row.add(DocumentsContract.Root.COLUMN_ICON, R.drawable.ic_asm_storage);
+    return cursor;
+  }
+
+  @Override
+  public Cursor queryDocument(String documentId, String[] projection)
+      throws FileNotFoundException {
+    File file = resolve(documentId);
+    MatrixCursor cursor = new MatrixCursor(
+        projection == null ? DEFAULT_DOCUMENT_PROJECTION : projection);
+    includeDocument(cursor, file, documentId);
+    return cursor;
+  }
+
+  @Override
+  public Cursor queryChildDocuments(
+      String parentDocumentId, String[] projection, String sortOrder)
+      throws FileNotFoundException {
+    File parent = resolve(parentDocumentId);
+    if (!parent.isDirectory()) {
+      throw new FileNotFoundException("Not a directory: " + parentDocumentId);
+    }
+    MatrixCursor cursor = new MatrixCursor(
+        projection == null ? DEFAULT_DOCUMENT_PROJECTION : projection);
+    File[] children = parent.listFiles();
+    if (children == null) {
+      return cursor;
+    }
+    Arrays.sort(children, Comparator.comparing(File::getName,
+        String.CASE_INSENSITIVE_ORDER));
+    for (File child : children) {
+      String id = documentIdFor(child);
+      includeDocument(cursor, child, id);
+    }
+    return cursor;
+  }
+
+  @Override
+  public ParcelFileDescriptor openDocument(
+      String documentId, String mode, CancellationSignal signal)
+      throws FileNotFoundException {
+    File file = resolve(documentId);
+    if (!file.isFile()) {
+      throw new FileNotFoundException("Not a file: " + documentId);
+    }
+    if (signal != null && signal.isCanceled()) {
+      throw new android.os.OperationCanceledException();
+    }
+    return ParcelFileDescriptor.open(file, ParcelFileDescriptor.parseMode(mode));
+  }
+
+  @Override
+  public String createDocument(
+      String parentDocumentId, String mimeType, String displayName)
+      throws FileNotFoundException {
+    File parent = resolve(parentDocumentId);
+    if (!parent.isDirectory() || !isValidName(displayName)) {
+      throw new FileNotFoundException("Invalid parent or display name");
+    }
+    File target = new File(parent, displayName);
+    ensureInsideRoot(target);
+    try {
+      boolean created;
+      if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mimeType)) {
+        created = target.mkdir();
+      } else {
+        created = target.createNewFile();
+      }
+      if (!created) {
+        throw new FileNotFoundException("Could not create " + displayName);
+      }
+      notifyChanged(parentDocumentId);
+      return documentIdFor(target);
+    } catch (IOException e) {
+      throw new FileNotFoundException(e.getMessage());
+    }
+  }
+
+  @Override
+  public void deleteDocument(String documentId) throws FileNotFoundException {
+    File target = resolve(documentId);
+    if (target.equals(projectsRoot)) {
+      throw new FileNotFoundException("The projects root cannot be deleted");
+    }
+    if (!deleteRecursively(target)) {
+      throw new FileNotFoundException("Could not delete " + documentId);
+    }
+    notifyChanged(parentId(documentId));
+  }
+
+  @Override
+  public String renameDocument(String documentId, String displayName)
+      throws FileNotFoundException {
+    File source = resolve(documentId);
+    if (source.equals(projectsRoot) || !isValidName(displayName)) {
+      throw new FileNotFoundException("Invalid rename");
+    }
+    File parent = source.getParentFile();
+    File target = new File(parent, displayName);
+    ensureInsideRoot(target);
+    if (target.exists() || !source.renameTo(target)) {
+      throw new FileNotFoundException("Could not rename " + documentId);
+    }
+    notifyChanged(parentId(documentId));
+    return documentIdFor(target);
+  }
+
+  @Override
+  public boolean isChildDocument(String parentDocumentId, String documentId) {
+    try {
+      File parent = resolve(parentDocumentId);
+      File child = resolve(documentId);
+      String prefix = parent.getCanonicalPath() + File.separator;
+      return child.getCanonicalPath().startsWith(prefix);
+    } catch (IOException | SecurityException e) {
+      return false;
+    }
+  }
+
+  private void includeDocument(MatrixCursor cursor, File file, String documentId) {
+    boolean directory = file.isDirectory();
+    int flags = DocumentsContract.Document.FLAG_SUPPORTS_DELETE
+        | DocumentsContract.Document.FLAG_SUPPORTS_RENAME;
+    if (directory) {
+      flags |= DocumentsContract.Document.FLAG_DIR_SUPPORTS_CREATE;
+    } else {
+      flags |= DocumentsContract.Document.FLAG_SUPPORTS_WRITE
+          | DocumentsContract.Document.FLAG_SUPPORTS_COPY
+          | DocumentsContract.Document.FLAG_SUPPORTS_MOVE;
+    }
+    MatrixCursor.RowBuilder row = cursor.newRow();
+    row.add(DocumentsContract.Document.COLUMN_DOCUMENT_ID, documentId);
+    row.add(DocumentsContract.Document.COLUMN_DISPLAY_NAME, file.getName());
+    row.add(DocumentsContract.Document.COLUMN_MIME_TYPE,
+        directory ? DocumentsContract.Document.MIME_TYPE_DIR : mimeType(file));
+    row.add(DocumentsContract.Document.COLUMN_FLAGS, flags);
+    row.add(DocumentsContract.Document.COLUMN_SIZE, directory ? null : file.length());
+    row.add(DocumentsContract.Document.COLUMN_LAST_MODIFIED, file.lastModified());
+  }
+
+  private File resolve(String documentId) throws FileNotFoundException {
+    if (documentId == null || !(ROOT_ID.equals(documentId)
+        || documentId.startsWith(ROOT_ID + "/"))) {
+      throw new FileNotFoundException("Unknown document: " + documentId);
+    }
+    String relative = ROOT_ID.equals(documentId)
+        ? "" : documentId.substring(ROOT_ID.length() + 1);
+    File candidate = relative.isEmpty() ? projectsRoot : new File(projectsRoot, relative);
+    try {
+      ensureInsideRoot(candidate);
+      return candidate;
+    } catch (IOException | SecurityException e) {
+      throw new FileNotFoundException("Document is outside the projects root");
+    }
+  }
+
+  private void ensureInsideRoot(File file) throws IOException {
+    String root = projectsRoot.getCanonicalPath();
+    String path = file.getCanonicalPath();
+    if (!path.equals(root) && !path.startsWith(root + File.separator)) {
+      throw new SecurityException("Path escapes projects root");
+    }
+  }
+
+  private String documentIdFor(File file) throws FileNotFoundException {
+    try {
+      String root = projectsRoot.getCanonicalPath();
+      String path = file.getCanonicalPath();
+      if (!path.startsWith(root + File.separator)) {
+        throw new FileNotFoundException("Document is outside projects root");
+      }
+      return ROOT_ID + "/" + path.substring(root.length() + 1)
+          .replace(File.separatorChar, '/');
+    } catch (IOException e) {
+      throw new FileNotFoundException(e.getMessage());
+    }
+  }
+
+  private static boolean isValidName(String name) {
+    return name != null && !name.isEmpty() && !name.equals(".") && !name.equals("..")
+        && name.indexOf('/') < 0 && name.indexOf('\\') < 0;
+  }
+
+  private static String mimeType(File file) {
+    String extension = MimeTypeMap.getFileExtensionFromUrl(file.getName());
+    String type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension);
+    return type == null ? "application/octet-stream" : type;
+  }
+
+  private static boolean deleteRecursively(File file) {
+    if (file.isDirectory()) {
+      File[] children = file.listFiles();
+      if (children != null) {
+        for (File child : children) {
+          if (!deleteRecursively(child)) {
+            return false;
+          }
+        }
+      }
+    }
+    return file.delete();
+  }
+
+  private static String parentId(String documentId) {
+    int slash = documentId.lastIndexOf('/');
+    return slash < ROOT_ID.length() ? ROOT_ID : documentId.substring(0, slash);
+  }
+
+  private void notifyChanged(String parentDocumentId) {
+    Uri uri = DocumentsContract.buildChildDocumentsUri(AUTHORITY, parentDocumentId);
+    getContext().getContentResolver().notifyChange(uri, null);
+  }
+}
