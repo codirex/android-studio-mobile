@@ -6,4 +6,12 @@
     <string name="designer_screen_classic">هاتف كلاسيكي (16:9)</string>
     <string name="designer_screen_small_tablet">تابلت صغير (16:10)</string>
     <string name="designer_screen_tablet">تابلت (4:3)</string>
+    <string name="designer_screen_fit">ملاءمة العرض</string>
+    <string name="designer_screen_small_phone">هاتف صغير · 320×568 dp</string>
+    <string name="designer_screen_normal_phone">هاتف · 360×800 dp</string>
+    <string name="designer_screen_large_phone">هاتف كبير · 412×915 dp</string>
+    <string name="designer_screen_tablet7">تابلت 7″ · 600×960 dp</string>
+    <string name="designer_screen_tablet10">تابلت 10″ · 800×1280 dp</string>
+    <string name="designer_screen_landscape">أفقي</string>
+    <string name="designer_screen_rtl">عربي · من اليمين لليسار</string>
 </resources>

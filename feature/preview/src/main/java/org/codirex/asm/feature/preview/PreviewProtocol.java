@@ -15,6 +15,8 @@ final class PreviewProtocol {
   static final String HEIGHT_PX = "height_px";
   static final String DPI = "dpi";
   static final String NIGHT = "night";
+  /** Draw in Arabic, right to left. */
+  static final String RTL = "rtl";
   static final String OUT_PNG = "out_png";
 
   /** Absent for a layout; {@link #MODE_DRAWABLES} to draw drawables. */

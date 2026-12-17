@@ -156,6 +156,7 @@ final class PreviewRenderer {
     int height = request.getInt(PreviewProtocol.HEIGHT_PX);
     int dpi = request.getInt(PreviewProtocol.DPI, 420);
     boolean night = request.getBoolean(PreviewProtocol.NIGHT);
+    boolean rtl = request.getBoolean(PreviewProtocol.RTL);
     if (baseApk == null || width <= 0 || height <= 0) {
       throw new IllegalArgumentException("incomplete request");
     }
@@ -179,6 +180,10 @@ final class PreviewRenderer {
     configuration.uiMode =
         (configuration.uiMode & ~Configuration.UI_MODE_NIGHT_MASK)
             | (night ? Configuration.UI_MODE_NIGHT_YES : Configuration.UI_MODE_NIGHT_NO);
+    if (rtl) {
+      configuration.setLocale(new java.util.Locale("ar"));
+      configuration.setLayoutDirection(new java.util.Locale("ar"));
+    }
 
     AssetManager assets = newAssetManager();
     int baseCookie = addAssetPath(assets, baseApk);
@@ -247,6 +252,8 @@ final class PreviewRenderer {
     ClassLoader loader = env.loader;
     Context context = env.context;
     FrameLayout root = new FrameLayout(context);
+    root.setLayoutDirection(
+        request.getBoolean(PreviewProtocol.RTL) ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
     applyWindowBackground(context, resources, root);
 
     LayoutInflater inflater = LayoutInflater.from(context).cloneInContext(context);

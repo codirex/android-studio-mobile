@@ -89,10 +89,11 @@ public final class PreviewSession {
       final int heightDp,
       final String theme,
       final boolean night,
+      final boolean rtl,
       final Callback callback) {
     worker.execute(
         () -> {
-          final PreviewResult result = run(layoutFile, xml, widthDp, heightDp, theme, night);
+          final PreviewResult result = run(layoutFile, xml, widthDp, heightDp, theme, night, rtl);
           main.post(() -> callback.onResult(result));
         });
   }
@@ -157,7 +158,8 @@ public final class PreviewSession {
     return null;
   }
 
-  private PreviewResult run(File layoutFile, String xml, int widthDp, int heightDp, String theme, boolean night) {
+  private PreviewResult run(
+      File layoutFile, String xml, int widthDp, int heightDp, String theme, boolean night, boolean rtl) {
     File apk = findApk(layoutFile);
     if (apk == null) {
       return PreviewResult.failed(PreviewResult.Failure.NEEDS_BUILD, "");
@@ -217,6 +219,7 @@ public final class PreviewSession {
       request.putInt(PreviewProtocol.HEIGHT_PX, Math.round(heightDp * density));
       request.putInt(PreviewProtocol.DPI, Math.round(density * 160));
       request.putBoolean(PreviewProtocol.NIGHT, night);
+      request.putBoolean(PreviewProtocol.RTL, rtl);
       request.putString(PreviewProtocol.OUT_PNG, png.getPath());
 
       Bundle answer = call(request);

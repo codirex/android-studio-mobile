@@ -10,8 +10,10 @@ import android.graphics.Point;
 import android.graphics.RectF;
 import android.view.DragEvent;
 import android.view.GestureDetector;
+import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
+import android.widget.ScrollView;
 import androidx.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -62,6 +64,16 @@ final class DesignCanvas extends View {
   private LayoutNode root;
   private int[] selected;
   private Drop drop;
+  /** What is being dragged, and where the finger is, for scrolling and for the tick of a new target. */
+  private DragPayload lastPayload;
+  private float dragX;
+  private float dragVisibleY;
+  private int scrollDirection;
+  private String dropKey = "";
+  private final Runnable scroller = this::autoScroll;
+  /** How much the picture is shrunk to fit the canvas (1 when it fits), and where it starts. */
+  private float fit = 1;
+  private float picLeft = PAD;
   private Listener listener;
   private float contentHeight;
   private Bitmap render;
@@ -148,7 +160,11 @@ final class DesignCanvas extends View {
     RectF box =
         px == null
             ? fallback
-            : new RectF(px.left / density + PAD, px.top / density + PAD, px.right / density + PAD, px.bottom / density + PAD);
+            : new RectF(
+                px.left / density * fit + picLeft,
+                px.top / density * fit + PAD,
+                px.right / density * fit + picLeft,
+                px.bottom / density * fit + PAD);
     bounds.put(node, box);
     for (LayoutNode child : node.children()) {
       placeReal(child, box);
@@ -161,8 +177,12 @@ final class DesignCanvas extends View {
     bounds.clear();
     contentHeight = 0;
     if (root != null && render != null) {
-      float h = render.getHeight() / density;
-      placeReal(root, new RectF(PAD, PAD, PAD + render.getWidth() / density, PAD + h));
+      float picWidth = render.getWidth() / density;
+      float available = width / density - 2 * PAD;
+      fit = picWidth > available && available > 0 ? available / picWidth : 1;
+      picLeft = PAD + Math.max(0, (available - picWidth * fit) / 2);
+      float h = render.getHeight() / density * fit;
+      placeReal(root, new RectF(picLeft, PAD, picLeft + picWidth * fit, PAD + h));
       contentHeight = h + 2 * PAD;
     } else if (root != null) {
       float w = width / density - 2 * PAD;
@@ -333,7 +353,12 @@ final class DesignCanvas extends View {
     canvas.save();
     canvas.scale(density, density);
     if (render != null) {
-      RectF screen = new RectF(PAD, PAD, PAD + render.getWidth() / density, PAD + render.getHeight() / density);
+      RectF screen =
+          new RectF(
+              picLeft,
+              PAD,
+              picLeft + render.getWidth() / density * fit,
+              PAD + render.getHeight() / density * fit);
       canvas.drawBitmap(render, null, screen, null);
       stroke.setStyle(Paint.Style.STROKE);
       stroke.setStrokeWidth(2);
@@ -342,6 +367,18 @@ final class DesignCanvas extends View {
       drawSelection(canvas);
     } else {
       draw(canvas, root, 0);
+    }
+    if (drop != null && drop.parent != null) {
+      RectF box = bounds.get(drop.parent);
+      if (box != null) {
+        fill.setStyle(Paint.Style.FILL);
+        fill.setColor(0x223DDC84);
+        canvas.drawRoundRect(box, 4, 4, fill);
+        stroke.setStyle(Paint.Style.STROKE);
+        stroke.setStrokeWidth(1.5f);
+        stroke.setColor(ACCENT);
+        canvas.drawRoundRect(box, 4, 4, stroke);
+      }
     }
     if (drop != null && drop.indicator != null) {
       fill.setStyle(Paint.Style.FILL);
@@ -418,6 +455,7 @@ final class DesignCanvas extends View {
   }
 
   private void pickUp(final LayoutNode node) {
+    performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
     final String label = node.simpleName();
     final float scale = density;
     View.DragShadowBuilder shadow =
@@ -464,13 +502,16 @@ final class DesignCanvas extends View {
         return root != null;
       case DragEvent.ACTION_DRAG_ENTERED:
       case DragEvent.ACTION_DRAG_LOCATION:
-        drop = findDrop(event.getX(), event.getY(), payload);
-        invalidate();
+        lastPayload = payload;
+        dragX = event.getX();
+        dragVisibleY = event.getY() - scrolled();
+        setDrop(findDrop(event.getX(), event.getY(), payload));
+        updateAutoScroll();
         return true;
       case DragEvent.ACTION_DROP:
+        stopAutoScroll();
         Drop target = findDrop(event.getX(), event.getY(), payload);
-        drop = null;
-        invalidate();
+        setDrop(null);
         if (target == null || listener == null) {
           return false;
         }
@@ -482,12 +523,70 @@ final class DesignCanvas extends View {
         return true;
       case DragEvent.ACTION_DRAG_EXITED:
       case DragEvent.ACTION_DRAG_ENDED:
-        drop = null;
-        invalidate();
+        stopAutoScroll();
+        setDrop(null);
         return true;
       default:
         return true;
     }
+  }
+
+  @Nullable
+  private ScrollView scrollParent() {
+    return getParent() instanceof ScrollView ? (ScrollView) getParent() : null;
+  }
+
+  private int scrolled() {
+    ScrollView scroll = scrollParent();
+    return scroll == null ? 0 : scroll.getScrollY();
+  }
+
+  /** Shows where the drop would land, with a tick each time the target changes. */
+  private void setDrop(@Nullable Drop next) {
+    String key = next == null ? "" : Arrays.toString(next.parent.path()) + "@" + next.index;
+    if (!key.equals(dropKey)) {
+      dropKey = key;
+      if (next != null) {
+        performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+      }
+    }
+    drop = next;
+    invalidate();
+  }
+
+  /** Scrolls the page while the dragged view is held near its top or bottom edge. */
+  private void updateAutoScroll() {
+    ScrollView scroll = scrollParent();
+    if (scroll == null) {
+      scrollDirection = 0;
+      return;
+    }
+    float edge = 72 * density;
+    int next = dragVisibleY < edge ? -1 : dragVisibleY > scroll.getHeight() - edge ? 1 : 0;
+    boolean start = next != 0 && scrollDirection == 0;
+    scrollDirection = next;
+    if (start) {
+      postOnAnimation(scroller);
+    }
+  }
+
+  private void autoScroll() {
+    ScrollView scroll = scrollParent();
+    if (scrollDirection == 0 || scroll == null || lastPayload == null) {
+      return;
+    }
+    float edge = 72 * density;
+    float depth = scrollDirection < 0 ? edge - dragVisibleY : dragVisibleY - (scroll.getHeight() - edge);
+    float speed = 2 + 14 * Math.min(1f, Math.max(0f, depth / edge));
+    scroll.scrollBy(0, Math.round(speed * density) * scrollDirection);
+    setDrop(findDrop(dragX, dragVisibleY + scroll.getScrollY(), lastPayload));
+    postOnAnimation(scroller);
+  }
+
+  private void stopAutoScroll() {
+    scrollDirection = 0;
+    removeCallbacks(scroller);
+    lastPayload = null;
   }
 
   @Nullable

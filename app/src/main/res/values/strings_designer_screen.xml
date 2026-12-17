@@ -6,4 +6,12 @@
     <string name="designer_screen_classic">Classic phone (16:9)</string>
     <string name="designer_screen_small_tablet">Small tablet (16:10)</string>
     <string name="designer_screen_tablet">Tablet (4:3)</string>
+    <string name="designer_screen_fit">Fit to width</string>
+    <string name="designer_screen_small_phone">Small phone · 320×568 dp</string>
+    <string name="designer_screen_normal_phone">Phone · 360×800 dp</string>
+    <string name="designer_screen_large_phone">Large phone · 412×915 dp</string>
+    <string name="designer_screen_tablet7">Tablet 7″ · 600×960 dp</string>
+    <string name="designer_screen_tablet10">Tablet 10″ · 800×1280 dp</string>
+    <string name="designer_screen_landscape">Landscape</string>
+    <string name="designer_screen_rtl">Arabic · right to left</string>
 </resources>

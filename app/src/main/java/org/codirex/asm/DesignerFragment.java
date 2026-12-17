@@ -5,7 +5,9 @@ import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.RectF;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -15,6 +17,7 @@ import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.DragEvent;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -115,6 +118,9 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
   private boolean previewNight;
   private String previewTheme;
   private float previewRatio = 1.9f;
+  private int previewDevice;
+  private boolean previewLandscape;
+  private boolean previewRtl;
   private final Runnable previewTask = this::requestPreview;
 
   private int surface;
@@ -319,22 +325,38 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
     return bar;
   }
 
-  /** Lets the person pick the shape of the screen the preview is drawn on. */
+  /** Width and height in dp of the devices the preview can be drawn on; 0 fits the canvas. */
+  private static final int[][] DEVICES = {{0, 0}, {320, 568}, {360, 800}, {412, 915}, {600, 960}, {800, 1280}};
+
+  private static final int[] DEVICE_NAMES = {
+    R.string.designer_screen_fit,
+    R.string.designer_screen_small_phone,
+    R.string.designer_screen_normal_phone,
+    R.string.designer_screen_large_phone,
+    R.string.designer_screen_tablet7,
+    R.string.designer_screen_tablet10
+  };
+
+  /** Lets the person pick the device, its orientation and its language direction for the preview. */
   private void chooseScreen() {
-    final float[] ratios = {2.17f, 1.9f, 1.78f, 1.6f, 1.33f};
-    final String[] items = {
-      getString(R.string.designer_screen_tall),
-      getString(R.string.designer_screen_phone),
-      getString(R.string.designer_screen_classic),
-      getString(R.string.designer_screen_small_tablet),
-      getString(R.string.designer_screen_tablet)
-    };
+    final String[] items = new String[DEVICES.length + 2];
+    for (int i = 0; i < DEVICES.length; i++) {
+      items[i] = (previewDevice == i ? "✓ " : "") + getString(DEVICE_NAMES[i]);
+    }
+    items[DEVICES.length] = (previewLandscape ? "✓ " : "") + getString(R.string.designer_screen_landscape);
+    items[DEVICES.length + 1] = (previewRtl ? "✓ " : "") + getString(R.string.designer_screen_rtl);
     new AlertDialog.Builder(requireContext())
         .setTitle(R.string.designer_screen)
         .setItems(
             items,
             (d, which) -> {
-              previewRatio = ratios[which];
+              if (which < DEVICES.length) {
+                previewDevice = which;
+              } else if (which == DEVICES.length) {
+                previewLandscape = !previewLandscape;
+              } else {
+                previewRtl = !previewRtl;
+              }
               requestPreview();
             })
         .show();
@@ -416,15 +438,21 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
     }
     final int serial = ++previewSerial;
     final String snapshot = text;
-    final int widthDp = canvas.renderWidthDp();
+    int[] device = DEVICES[previewDevice];
+    int fitWidth = canvas.renderWidthDp();
+    int w = device[0] > 0 ? device[0] : fitWidth;
+    int h = device[0] > 0 ? device[1] : Math.round(fitWidth * previewRatio);
+    final int widthDp = previewLandscape ? h : w;
+    final int heightDp = previewLandscape ? w : h;
     File file = new File(((Host) requireActivity()).designerProjectDirectory(), path);
     preview.render(
         file,
         snapshot,
         widthDp,
-        Math.round(widthDp * previewRatio),
+        heightDp,
         previewTheme,
         previewNight,
+        previewRtl,
         result -> {
           if (page == null || serial != previewSerial) {
             return;
@@ -1216,9 +1244,105 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
           canvas.setTree(root, selectedPath);
           refreshAll();
         });
+    if (node.parent() != null) {
+      row.setOnLongClickListener(
+          v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            v.startDragAndDrop(
+                ClipData.newPlainText("view", simple),
+                new View.DragShadowBuilder(v),
+                new DesignCanvas.DragPayload(null, node.path()),
+                0);
+            return true;
+          });
+    }
+    row.setOnDragListener((v, event) -> treeDrag(v, event, node));
     treeBody.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40)));
     for (LayoutNode child : node.children()) {
       addTreeRows(child, depth + 1);
+    }
+  }
+
+  private static final int ZONE_BEFORE = 0;
+  private static final int ZONE_INSIDE = 1;
+  private static final int ZONE_AFTER = 2;
+  private static final int ZONE_NONE = -1;
+
+  /** Where a view dragged over a row of the hierarchy would land: above it, below it or inside it. */
+  private int treeZone(View row, DragEvent event, LayoutNode node, int[] movingPath) {
+    LayoutNode moving = root == null ? null : LayoutParser.find(root, movingPath);
+    if (moving == null || moving.contains(node)) {
+      return ZONE_NONE;
+    }
+    if (node.parent() == null) {
+      return node.isContainer() ? ZONE_INSIDE : ZONE_NONE;
+    }
+    float y = row.getHeight() == 0 ? 0.5f : event.getY() / row.getHeight();
+    if (y < 0.25f) {
+      return ZONE_BEFORE;
+    }
+    if (y > 0.75f) {
+      return ZONE_AFTER;
+    }
+    return node.isContainer() ? ZONE_INSIDE : (y < 0.5f ? ZONE_BEFORE : ZONE_AFTER);
+  }
+
+  private Drawable treeRowBackground(LayoutNode node) {
+    boolean isSelected = selectedPath != null && Arrays.equals(selectedPath, node.path());
+    return isSelected ? rounded(0x333DDC84, 10, false) : null;
+  }
+
+  private Drawable treeZoneBackground(View row, int zone) {
+    if (zone == ZONE_INSIDE) {
+      return rounded(0x553DDC84, 10, false);
+    }
+    GradientDrawable line = new GradientDrawable();
+    line.setColor(ACCENT);
+    LayerDrawable layers = new LayerDrawable(new Drawable[] {line});
+    int height = Math.max(row.getHeight(), dp(40));
+    int thickness = dp(2);
+    if (zone == ZONE_BEFORE) {
+      layers.setLayerInset(0, 0, 0, 0, height - thickness);
+    } else {
+      layers.setLayerInset(0, 0, height - thickness, 0, 0);
+    }
+    return layers;
+  }
+
+  /** A view of the hierarchy dragged over a row: shows the landing place, and moves it on drop. */
+  private boolean treeDrag(View row, DragEvent event, LayoutNode node) {
+    Object state = event.getLocalState();
+    if (!(state instanceof DesignCanvas.DragPayload) || ((DesignCanvas.DragPayload) state).path == null) {
+      return false;
+    }
+    int[] moving = ((DesignCanvas.DragPayload) state).path;
+    switch (event.getAction()) {
+      case DragEvent.ACTION_DRAG_STARTED:
+        return true;
+      case DragEvent.ACTION_DRAG_ENTERED:
+      case DragEvent.ACTION_DRAG_LOCATION:
+        int zone = treeZone(row, event, node, moving);
+        row.setBackground(zone == ZONE_NONE ? treeRowBackground(node) : treeZoneBackground(row, zone));
+        return true;
+      case DragEvent.ACTION_DROP:
+        row.setBackground(treeRowBackground(node));
+        int target = treeZone(row, event, node, moving);
+        if (target == ZONE_NONE) {
+          return false;
+        }
+        LayoutNode parent = target == ZONE_INSIDE ? node : node.parent();
+        int index =
+            target == ZONE_INSIDE
+                ? node.children().size()
+                : parent.children().indexOf(node) + (target == ZONE_AFTER ? 1 : 0);
+        onMoveNode(moving, parent.path(), index);
+        return true;
+      case DragEvent.ACTION_DRAG_EXITED:
+      case DragEvent.ACTION_DRAG_ENDED:
+        row.setBackground(treeRowBackground(node));
+        return true;
+      default:
+        return true;
     }
   }
 
