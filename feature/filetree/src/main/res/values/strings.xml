@@ -17,4 +17,11 @@
     <string name="tree_delete">Delete</string>
     <string name="tree_delete_file_message">Delete the file %1$s? This cannot be undone.</string>
     <string name="tree_delete_folder_message">Delete the folder %1$s and everything inside it? This cannot be undone.</string>
+    <string name="tree_apk_install">Install APK</string>
+    <string name="tree_apk_share">Share APK</string>
+    <string name="tree_apk_share_title">Share APK</string>
+    <string name="tree_apk_install_unavailable">No package installer is available.</string>
+    <string name="tree_apk_allow_installs">Allow ASM to install unknown apps in system settings, then tap Install APK again.</string>
+    <string name="tree_apk_install_failed">Unable to open the APK installer.</string>
+    <string name="tree_apk_share_failed">Unable to share this APK.</string>
 </resources>
