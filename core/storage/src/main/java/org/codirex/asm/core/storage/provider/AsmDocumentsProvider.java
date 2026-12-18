@@ -47,12 +47,27 @@ public final class AsmDocumentsProvider extends DocumentsProvider {
   };
 
   private File projectsRoot;
+  private String canonicalProjectsRoot;
 
   @Override
   public boolean onCreate() {
     File files = getContext().getFilesDir();
     projectsRoot = new File(files, "projects");
-    return projectsRoot.exists() || projectsRoot.mkdirs();
+    if (!projectsRoot.exists() && !projectsRoot.mkdirs()) {
+      return false;
+    }
+    try {
+      // Trust the canonical root while allowing system-level aliases above it.
+      android.system.StructStat rootStat = Os.lstat(projectsRoot.getPath());
+      if ((rootStat.st_mode & OsConstants.S_IFMT) == OsConstants.S_IFLNK
+          || (rootStat.st_mode & OsConstants.S_IFMT) != OsConstants.S_IFDIR) {
+        return false;
+      }
+      canonicalProjectsRoot = projectsRoot.getCanonicalPath();
+      return true;
+    } catch (IOException | ErrnoException e) {
+      return false;
+    }
   }
 
   @Override
@@ -249,14 +264,42 @@ public final class AsmDocumentsProvider extends DocumentsProvider {
   }
 
   private void ensureInsideRoot(File file) throws IOException {
-    String root = projectsRoot.getCanonicalPath();
-    String absolute = file.getAbsolutePath();
-    String path = file.getCanonicalPath();
-    // Reject symlinks as well as traversal. Following an in-project symlink would make
-    // document IDs ambiguous; following an external one could expose private app data.
-    if (!path.equals(absolute)
-        || (!path.equals(root) && !path.startsWith(root + File.separator))) {
-      throw new SecurityException("Path is not a direct descendant of projects root");
+    if (canonicalProjectsRoot == null) {
+      throw new SecurityException("Projects root is unavailable");
+    }
+
+    // Android may expose app storage through a system-level alias above this root.
+    // Keep document IDs lexical and relative to projectsRoot, but validate resolved
+    // descendants against the canonical root instead of comparing absolute paths.
+    String absoluteRoot = projectsRoot.getAbsolutePath();
+    String absolutePath = file.getAbsolutePath();
+    if (!absolutePath.equals(absoluteRoot)
+        && !absolutePath.startsWith(absoluteRoot + File.separator)) {
+      throw new SecurityException("Path is outside projects root");
+    }
+
+    String relative = absolutePath.equals(absoluteRoot)
+        ? "" : absolutePath.substring(absoluteRoot.length() + 1);
+    if (relative.isEmpty()) {
+      if (!file.getCanonicalPath().equals(canonicalProjectsRoot)) {
+        throw new SecurityException("Projects root changed");
+      }
+      return;
+    }
+
+    String[] segments = relative.split(java.util.regex.Pattern.quote(File.separator), -1);
+    StringBuilder expectedCanonical = new StringBuilder(canonicalProjectsRoot);
+    for (String segment : segments) {
+      if (segment.isEmpty() || ".".equals(segment) || "..".equals(segment)) {
+        throw new SecurityException("Invalid project path segment");
+      }
+      expectedCanonical.append(File.separator).append(segment);
+    }
+
+    // A symlink below projectsRoot changes this expected canonical location.
+    // System aliases above the root are already represented by canonicalProjectsRoot.
+    if (!file.getCanonicalPath().equals(expectedCanonical.toString())) {
+      throw new SecurityException("Symlinks and traversal are not allowed in projects");
     }
   }
 
