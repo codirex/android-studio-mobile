@@ -3,6 +3,9 @@ package org.codirex.asm.core.storage.provider;
 import org.codirex.asm.core.storage.R;
 
 import android.database.Cursor;
+import android.system.ErrnoException;
+import android.system.Os;
+import android.system.OsConstants;
 import android.database.MatrixCursor;
 import android.net.Uri;
 import android.os.CancellationSignal;
@@ -91,6 +94,9 @@ public final class AsmDocumentsProvider extends DocumentsProvider {
     }
     MatrixCursor cursor = new MatrixCursor(
         projection == null ? DEFAULT_DOCUMENT_PROJECTION : projection);
+    cursor.setNotificationUri(
+        getContext().getContentResolver(),
+        DocumentsContract.buildChildDocumentsUri(AUTHORITY, parentDocumentId));
     File[] children = parent.listFiles();
     if (children == null) {
       return cursor;
@@ -98,6 +104,9 @@ public final class AsmDocumentsProvider extends DocumentsProvider {
     Arrays.sort(children, Comparator.comparing(File::getName,
         String.CASE_INSENSITIVE_ORDER));
     for (File child : children) {
+      if (".asm".equals(child.getName())) {
+        continue;
+      }
       try {
         String id = documentIdFor(child);
         includeDocument(cursor, child, id);
@@ -196,8 +205,11 @@ public final class AsmDocumentsProvider extends DocumentsProvider {
 
   private void includeDocument(MatrixCursor cursor, File file, String documentId) {
     boolean directory = file.isDirectory();
-    int flags = DocumentsContract.Document.FLAG_SUPPORTS_DELETE
-        | DocumentsContract.Document.FLAG_SUPPORTS_RENAME;
+    int flags = 0;
+    if (!file.equals(projectsRoot)) {
+      flags |= DocumentsContract.Document.FLAG_SUPPORTS_DELETE
+          | DocumentsContract.Document.FLAG_SUPPORTS_RENAME;
+    }
     if (directory) {
       flags |= DocumentsContract.Document.FLAG_DIR_SUPPORTS_CREATE;
     } else {
@@ -222,6 +234,11 @@ public final class AsmDocumentsProvider extends DocumentsProvider {
     }
     String relative = ROOT_ID.equals(documentId)
         ? "" : documentId.substring(ROOT_ID.length() + 1);
+    for (String segment : relative.split("/")) {
+      if (".asm".equals(segment)) {
+        throw new FileNotFoundException("Project metadata is not accessible");
+      }
+    }
     File candidate = relative.isEmpty() ? projectsRoot : new File(projectsRoot, relative);
     try {
       ensureInsideRoot(candidate);
@@ -245,15 +262,16 @@ public final class AsmDocumentsProvider extends DocumentsProvider {
 
   private String documentIdFor(File file) throws FileNotFoundException {
     try {
-      String root = projectsRoot.getCanonicalPath();
-      String path = file.getCanonicalPath();
+      ensureInsideRoot(file);
+      String root = projectsRoot.getAbsolutePath();
+      String path = file.getAbsolutePath();
       if (!path.startsWith(root + File.separator)) {
         throw new FileNotFoundException("Document is outside projects root");
       }
       return ROOT_ID + "/" + path.substring(root.length() + 1)
           .replace(File.separatorChar, '/');
-    } catch (IOException e) {
-      throw new FileNotFoundException(e.getMessage());
+    } catch (IOException | SecurityException e) {
+      throw new FileNotFoundException("Document is not a safe project entry");
     }
   }
 
@@ -268,14 +286,34 @@ public final class AsmDocumentsProvider extends DocumentsProvider {
     return type == null ? "application/octet-stream" : type;
   }
 
-  private static boolean deleteRecursively(File file) {
-    if (file.isDirectory()) {
+  private boolean deleteRecursively(File file) {
+    final android.system.StructStat stat;
+    try {
+      // lstat inspects the directory entry itself instead of following a symlink.
+      stat = Os.lstat(file.getPath());
+    } catch (ErrnoException e) {
+      return false;
+    }
+
+    if ((stat.st_mode & OsConstants.S_IFMT) == OsConstants.S_IFLNK) {
+      // File.delete() unlinks the symlink; it does not delete its target.
+      return file.delete();
+    }
+
+    try {
+      ensureInsideRoot(file);
+    } catch (IOException | SecurityException e) {
+      return false;
+    }
+
+    if ((stat.st_mode & OsConstants.S_IFMT) == OsConstants.S_IFDIR) {
       File[] children = file.listFiles();
-      if (children != null) {
-        for (File child : children) {
-          if (!deleteRecursively(child)) {
-            return false;
-          }
+      if (children == null) {
+        return false;
+      }
+      for (File child : children) {
+        if (!deleteRecursively(child)) {
+          return false;
         }
       }
     }
