@@ -277,7 +277,7 @@ public final class AsmDocumentsProvider extends DocumentsProvider {
 
   private static boolean isValidName(String name) {
     return name != null && !name.isEmpty() && !name.equals(".") && !name.equals("..")
-        && name.indexOf('/') < 0 && name.indexOf('\\') < 0;
+        && !name.equals(".asm") && name.indexOf('/') < 0 && name.indexOf('\\') < 0;
   }
 
   private static String mimeType(File file) {
