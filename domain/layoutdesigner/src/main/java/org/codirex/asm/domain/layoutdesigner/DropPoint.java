@@ -19,13 +19,20 @@ public final class DropPoint {
     public final double top;
     public final double right;
     public final double bottom;
+    /** A guideline: a line, not a box; the edges along the other axis are NaN. */
+    final boolean guideline;
 
     Sibling(String id, double left, double top, double right, double bottom) {
+      this(id, left, top, right, bottom, false);
+    }
+
+    Sibling(String id, double left, double top, double right, double bottom, boolean guideline) {
       this.id = id;
       this.left = left;
       this.top = top;
       this.right = right;
       this.bottom = bottom;
+      this.guideline = guideline;
     }
   }
 
