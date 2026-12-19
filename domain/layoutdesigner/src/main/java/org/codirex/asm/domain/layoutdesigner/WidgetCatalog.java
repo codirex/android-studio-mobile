@@ -64,6 +64,8 @@ public final class WidgetCatalog {
               new Widget("Layouts", "FrameLayout", "FrameLayout", true, W, MATCH, H, WRAP),
               new Widget("Layouts", "RelativeLayout", "RelativeLayout", true, W, MATCH, H, WRAP),
               new Widget("Layouts", "ConstraintLayout", "androidx.constraintlayout.widget.ConstraintLayout", true, W, MATCH, H, WRAP),
+              new Widget("Layouts", "VerticalGuideline", "androidx.constraintlayout.widget.Guideline", false, W, WRAP, H, WRAP, "android:orientation", "vertical", "app:layout_constraintGuide_percent", "0.5"),
+              new Widget("Layouts", "HorizontalGuideline", "androidx.constraintlayout.widget.Guideline", false, W, WRAP, H, WRAP, "android:orientation", "horizontal", "app:layout_constraintGuide_percent", "0.5"),
               new Widget("Layouts", "ScrollView", "ScrollView", true, W, MATCH, H, WRAP),
               new Widget("Layouts", "HorizontalScrollView", "HorizontalScrollView", true, W, MATCH, H, WRAP),
               new Widget("Text", "TextView", "TextView", false, W, WRAP, H, WRAP, "android:text", "TextView"),
