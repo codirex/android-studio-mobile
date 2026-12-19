@@ -150,10 +150,127 @@ public class ConstraintsTest {
 
   @Test
   public void otherLayoutsGetNoConstraints() {
-    String text = Constraints.add(MIXED, new int[] {1}, 0, widget("TextView"), at(5, 5, 100, 100));
-    LayoutNode added = child(text, 1, 0);
+    String text = Constraints.add(MIXED, new int[0], 2, widget("TextView"), at(5, 5, 100, 100));
+    LayoutNode added = child(text, 2);
     assertNull(added.attr("app:layout_constraintStart_toStartOf"));
     assertNull(added.attr("android:layout_marginStart"));
+    assertNull(added.attr("android:layout_gravity"));
+  }
+
+  // ---------------------------------------------------------------- FrameLayout gravity
+
+  @Test
+  public void aDropInTheTopStartCornerOfAFrameKeepsTheDefaultGravity() {
+    String text = Constraints.add(MIXED, new int[] {1}, 0, widget("TextView"), at(20, 30, 300, 300));
+    LayoutNode added = child(text, 1, 0);
+    assertNull(added.attr("android:layout_gravity"));
+    assertEquals("20dp", added.attr("android:layout_marginStart"));
+    assertEquals("30dp", added.attr("android:layout_marginTop"));
+  }
+
+  @Test
+  public void aDropInTheMiddleOfAFrameCentresTheView() {
+    String text = Constraints.add(MIXED, new int[] {1}, 0, widget("TextView"), at(150, 150, 300, 300));
+    LayoutNode added = child(text, 1, 0);
+    assertEquals("center", added.attr("android:layout_gravity"));
+    assertNull(added.attr("android:layout_marginStart"));
+    assertNull(added.attr("android:layout_marginTop"));
+  }
+
+  @Test
+  public void aDropAtTheBottomEndOfAFrameGravitatesThere() {
+    String text = Constraints.add(MIXED, new int[] {1}, 0, widget("TextView"), at(280, 290, 300, 300));
+    assertEquals("bottom|end", child(text, 1, 0).attr("android:layout_gravity"));
+  }
+
+  @Test
+  public void aDropAtTheTopMiddleOfAFrameCentresItHorizontally() {
+    String text = Constraints.add(MIXED, new int[] {1}, 0, widget("TextView"), at(150, 10, 300, 300));
+    LayoutNode added = child(text, 1, 0);
+    assertEquals("top|center_horizontal", added.attr("android:layout_gravity"));
+    assertEquals("10dp", added.attr("android:layout_marginTop"));
+  }
+
+  @Test
+  public void movingAViewWithinAFrameReplacesItsGravityAndMargins() {
+    String first = Constraints.add(MIXED, new int[] {1}, 0, widget("TextView"), at(280, 290, 300, 300));
+    String moved = Constraints.move(first, new int[] {1, 0}, new int[] {1}, 0, at(20, 30, 300, 300));
+    LayoutNode node = child(moved, 1, 0);
+    assertNull(node.attr("android:layout_gravity"));
+    assertEquals("20dp", node.attr("android:layout_marginStart"));
+  }
+
+  @Test
+  public void aViewMovedFromAConstraintLayoutIntoAFrameLosesItsTies() {
+    String moved = Constraints.move(MIXED, new int[] {0, 0}, new int[] {1}, 0, at(150, 150, 300, 300));
+    LayoutNode node = child(moved, 1, 0);
+    assertNull(node.attr("app:layout_constraintEnd_toEndOf"));
+    assertNull(node.attr("android:layout_marginTop"));
+    assertEquals("center", node.attr("android:layout_gravity"));
+  }
+
+  // ---------------------------------------------------------------- guidelines
+
+  private static final String GUIDED =
+      "<androidx.constraintlayout.widget.ConstraintLayout\n"
+          + "    xmlns:android=\"http://schemas.android.com/apk/res/android\"\n"
+          + "    xmlns:app=\"http://schemas.android.com/apk/res-auto\"\n"
+          + "    android:layout_width=\"match_parent\"\n"
+          + "    android:layout_height=\"match_parent\">\n"
+          + "\n"
+          + "    <androidx.constraintlayout.widget.Guideline\n"
+          + "        android:id=\"@+id/guide\"\n"
+          + "        android:layout_width=\"wrap_content\"\n"
+          + "        android:layout_height=\"wrap_content\"\n"
+          + "        android:orientation=\"vertical\"\n"
+          + "        app:layout_constraintGuide_percent=\"0.5\" />\n"
+          + "</androidx.constraintlayout.widget.ConstraintLayout>\n";
+
+  @Test
+  public void aDropNextToAGuidelineLinesUpWithIt() {
+    // The container is 400dp wide, so the guideline is at 200dp.
+    DropPoint point = at(206, 50, 400, 800).sibling("guide", 0, 0, 1, 1);
+    LayoutNode added = child(Constraints.add(GUIDED, new int[0], 1, widget("TextView"), point), 1);
+    assertEquals("@id/guide", added.attr("app:layout_constraintStart_toStartOf"));
+    assertNull(added.attr("android:layout_marginStart"));
+  }
+
+  @Test
+  public void aGuidelineIsNeverTiedToAnything() {
+    String text = Constraints.add(GUIDED, new int[0], 1, widget("VerticalGuideline"), at(100, 100, 400, 800));
+    LayoutNode added = child(text, 1);
+    assertNull(added.attr("app:layout_constraintStart_toStartOf"));
+    assertNull(added.attr("android:layout_marginStart"));
+  }
+
+  @Test
+  public void aGuidelineDroppedInAContainerSitsWhereItWasDropped() {
+    String text = Constraints.add(CONSTRAINT, new int[0], 1, widget("VerticalGuideline"), at(100, 50, 400, 800));
+    LayoutNode added = child(text, 1);
+    assertEquals("0.25", added.attr("app:layout_constraintGuide_percent"));
+    assertEquals("vertical", added.attr("android:orientation"));
+    assertNotNull(LayoutParser.parse(text).attribute("xmlns:app"));
+  }
+
+  @Test
+  public void aHorizontalGuidelineFollowsTheDropHeight() {
+    String text = Constraints.add(CONSTRAINT, new int[0], 1, widget("HorizontalGuideline"), at(10, 200, 400, 800));
+    assertEquals("0.25", child(text, 1).attr("app:layout_constraintGuide_percent"));
+  }
+
+  @Test
+  public void deletingAGuidelineFreesTheViewsTiedToIt() {
+    String tied =
+        GUIDED.replace(
+            "</androidx.constraintlayout.widget.ConstraintLayout>",
+            "    <Button\n"
+                + "        android:id=\"@+id/go\"\n"
+                + "        android:layout_width=\"wrap_content\"\n"
+                + "        android:layout_height=\"wrap_content\"\n"
+                + "        app:layout_constraintStart_toStartOf=\"@id/guide\" />\n"
+                + "</androidx.constraintlayout.widget.ConstraintLayout>");
+    String text = Constraints.delete(tied, new int[] {0});
+    assertNull(child(text, 0).attr("app:layout_constraintStart_toStartOf"));
   }
 
   // ---------------------------------------------------------------- the edges of neighbours
