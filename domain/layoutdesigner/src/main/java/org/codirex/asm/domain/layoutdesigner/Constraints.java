@@ -18,11 +18,20 @@ public final class Constraints {
 
   private static final String APP_NAMESPACE = "http://schemas.android.com/apk/res-auto";
 
-  /** The layouts whose children are placed by ties to each other. */
+  /**
+   * The layouts the designer places a dropped view in: those whose children are tied to each other,
+   * and a FrameLayout, whose children get a gravity.
+   */
   public enum Kind {
     NONE,
     CONSTRAINT,
-    RELATIVE
+    RELATIVE,
+    FRAME
+  }
+
+  /** Whether the children of this kind of layout are placed by ties. */
+  public static boolean tied(Kind kind) {
+    return kind == Kind.CONSTRAINT || kind == Kind.RELATIVE;
   }
 
   /** A line to draw in a container while a view is dragged: it shows the edge the drop snaps to. */
@@ -64,6 +73,8 @@ public final class Constraints {
         return Kind.CONSTRAINT;
       case "RelativeLayout":
         return Kind.RELATIVE;
+      case "FrameLayout":
+        return Kind.FRAME;
       default:
         return Kind.NONE;
     }
@@ -102,6 +113,15 @@ public final class Constraints {
     for (DropPoint.Sibling s : siblings) {
       double low = horizontal ? s.left : s.top;
       double high = horizontal ? s.right : s.bottom;
+      if (Double.isNaN(low) || Double.isNaN(high)) {
+        continue;
+      }
+      if (s.guideline) {
+        // A guideline is a line: the start or the end of the view lines up with it.
+        consider(best, s.id, true, false, low, at);
+        consider(best, s.id, false, false, high, at);
+        continue;
+      }
       // The start of the view next to the end of the neighbour, or aligned with its start; and the
       // end of the view next to the start of the neighbour, or aligned with its end.
       consider(best, s.id, true, true, high, at);
@@ -140,6 +160,18 @@ public final class Constraints {
           break;
         }
       }
+      if (node != null && Guidelines.isGuideline(node)) {
+        // The canvas has no box for a guideline; the line is read from its attributes.
+        boolean vertical = Guidelines.vertical(node);
+        double at = Guidelines.position(node, vertical ? p.width : p.height);
+        if (!Double.isNaN(at)) {
+          out.add(
+              vertical
+                  ? new DropPoint.Sibling(s.id, at, Double.NaN, at, Double.NaN, true)
+                  : new DropPoint.Sibling(s.id, Double.NaN, at, Double.NaN, at, true));
+        }
+        continue;
+      }
       if (node != null && (movingId == null || !references(node, movingId))) {
         out.add(s);
       }
@@ -170,7 +202,7 @@ public final class Constraints {
   /** The lines that show where the drop snaps to, for a container that places its children by ties. */
   public static List<Guide> guides(LayoutNode parent, LayoutNode moving, DropPoint point) {
     List<Guide> out = new ArrayList<>();
-    if (kindOf(parent) == Kind.NONE || point == null) {
+    if (!tied(kindOf(parent)) || point == null) {
       return out;
     }
     List<DropPoint.Sibling> siblings = usable(parent, moving, point);
@@ -199,6 +231,11 @@ public final class Constraints {
     }
     int[] added = Arrays.copyOf(parentPath, parentPath.length + 1);
     added[parentPath.length] = Math.min(index, childCount(updated, parentPath) - 1);
+    LayoutNode root = LayoutParser.parse(updated);
+    LayoutNode node = root == null ? null : LayoutParser.find(root, added);
+    if (Guidelines.isGuideline(node)) {
+      return guideline(updated, added, node, point);
+    }
     return place(updated, added, point);
   }
 
@@ -211,7 +248,7 @@ public final class Constraints {
     LayoutNode before = LayoutParser.parse(text);
     LayoutNode node = before == null ? null : LayoutParser.find(before, from);
     LayoutNode oldParent = node == null ? null : node.parent();
-    boolean wasTied = kindOf(oldParent) != Kind.NONE;
+    boolean wasTied = tied(kindOf(oldParent));
     boolean sameParent = oldParent != null && Arrays.equals(oldParent.path(), parentPath);
     String id = node == null ? null : node.id();
     int[] landed = LayoutEditor.movedPath(text, from, parentPath, index);
@@ -244,20 +281,59 @@ public final class Constraints {
     return updated == null || id == null ? updated : dropReferences(updated, id, false);
   }
 
-  /** Ties the node at the drop point inside its parent; other parents change nothing. */
+  /** A guideline dropped in a container sits where it was dropped, as a percentage of the container. */
+  private static String guideline(String text, int[] path, LayoutNode node, DropPoint point) {
+    DropPoint p = point == null ? new DropPoint(0, 0, 2, 2) : point;
+    boolean vertical = Guidelines.vertical(node);
+    String updated =
+        Guidelines.set(text, path, vertical ? p.x : p.y, Math.max(1, vertical ? p.width : p.height));
+    return declareNamespace(updated);
+  }
+
+  /**
+   * Places the node where it was dropped inside its parent: ties in a ConstraintLayout or a
+   * RelativeLayout, a gravity in a FrameLayout; other parents change nothing.
+   */
   public static String place(String text, int[] path, DropPoint point) {
     LayoutNode root = LayoutParser.parse(text);
     LayoutNode node = root == null ? null : LayoutParser.find(root, path);
     Kind kind = node == null ? Kind.NONE : kindOf(node.parent());
-    if (kind == Kind.NONE) {
+    if (kind == Kind.NONE || Guidelines.isGuideline(node)) {
       return text;
     }
     DropPoint p = point == null ? new DropPoint(0, 0, 2, 2) : point;
+    if (kind == Kind.FRAME) {
+      return gravity(text, path, p);
+    }
     List<DropPoint.Sibling> siblings = usable(node.parent(), node, p);
     String updated = clear(text, path);
     updated = tie(updated, path, kind, true, choose(true, p, siblings));
     updated = tie(updated, path, kind, false, choose(false, p, siblings));
     return kind == Kind.CONSTRAINT ? declareNamespace(updated) : updated;
+  }
+
+  /**
+   * A view in a FrameLayout: the third of the container it was dropped in decides its gravity, and
+   * a view at the start or the top keeps its distance from that edge as a margin. The default
+   * {@code top|start} is not written.
+   */
+  private static String gravity(String text, int[] path, DropPoint p) {
+    String updated = clear(text, path);
+    double width = Math.max(1, p.width);
+    double height = Math.max(1, p.height);
+    String h = p.x < width / 3 ? "start" : p.x > width * 2 / 3 ? "end" : "center_horizontal";
+    String v = p.y < height / 3 ? "top" : p.y > height * 2 / 3 ? "bottom" : "center_vertical";
+    String gravity = h.equals("center_horizontal") && v.equals("center_vertical") ? "center" : v + "|" + h;
+    if (!gravity.equals("top|start")) {
+      updated = set(updated, path, "android:layout_gravity", gravity);
+    }
+    if (h.equals("start") && Math.round(p.x) > 0) {
+      updated = set(updated, path, "android:layout_marginStart", dp(p.x));
+    }
+    if (v.equals("top") && Math.round(p.y) > 0) {
+      updated = set(updated, path, "android:layout_marginTop", dp(p.y));
+    }
+    return updated;
   }
 
   private static String tie(String text, int[] path, Kind kind, boolean horizontal, Choice c) {
@@ -294,6 +370,7 @@ public final class Constraints {
       }
     }
     names.addAll(Arrays.asList(MARGINS));
+    names.add("android:layout_gravity");
     String updated = text;
     for (String name : names) {
       String next = LayoutEditor.setAttribute(updated, path, name, null);
