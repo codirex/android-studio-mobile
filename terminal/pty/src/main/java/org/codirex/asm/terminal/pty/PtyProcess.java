@@ -6,6 +6,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 
 /**
  * A process running on a pseudo-terminal (ADR-0023): the shell or tool the terminal shows. It is
@@ -26,6 +29,17 @@ public final class PtyProcess {
 
   private static final int MAX_SIZE = 65_535;
 
+  /** How long what ignores the hangup gets to finish (save, flush, clean up) before the kill. */
+  static final long KILL_GRACE_MILLIS = 2_000;
+
+  private static final ScheduledExecutorService KILLER =
+      Executors.newSingleThreadScheduledExecutor(
+          runnable -> {
+            Thread thread = new Thread(runnable, "pty-killer");
+            thread.setDaemon(true);
+            return thread;
+          });
+
   private final int master;
   private final int pid;
 
@@ -36,6 +50,9 @@ public final class PtyProcess {
 
   private final Object waitLock = new Object();
   private Integer exitCode;
+
+  /** Set once the process has been waited for, so the kill is not sent to a number that is free. */
+  private volatile boolean reaped;
 
   private PtyProcess(int master, int pid) {
     this.master = master;
@@ -148,27 +165,46 @@ public final class PtyProcess {
     synchronized (waitLock) {
       if (exitCode == null) {
         exitCode = PtyNative.waitFor(pid);
+        reaped = true;
       }
       return exitCode;
     }
   }
 
   /**
-   * Ends the process (hangup, as when a terminal window closes, then a kill for what stays) and
-   * releases the terminal. Safe to call more than once.
+   * Ends the process and releases the terminal: a hangup now, as when a terminal window closes,
+   * and a kill {@value #KILL_GRACE_MILLIS} ms later for whatever ignored it, so a shell or a
+   * build gets the time to clean up. Safe to call more than once; only the first call signals.
    */
   public void close() {
-    try {
-      PtyNative.signal(pid, SIGHUP);
-      PtyNative.signal(pid, SIGKILL);
-    } catch (IOException ignored) {
-      // Nothing more can be done for a process that cannot be signalled.
+    boolean first;
+    synchronized (lock) {
+      first = !closeRequested;
+      closeRequested = true;
+    }
+    if (first) {
+      try {
+        PtyNative.signal(pid, SIGHUP);
+      } catch (IOException ignored) {
+        // Nothing more can be done for a process that cannot be signalled.
+      }
+      KILLER.schedule(this::kill, KILL_GRACE_MILLIS, TimeUnit.MILLISECONDS);
     }
     synchronized (lock) {
-      closeRequested = true;
       if (active == 0) {
         closeMaster();
       }
+    }
+  }
+
+  private void kill() {
+    if (reaped) {
+      return;
+    }
+    try {
+      PtyNative.signal(pid, SIGKILL);
+    } catch (IOException ignored) {
+      // The group is gone, which is what was wanted.
     }
   }
 
