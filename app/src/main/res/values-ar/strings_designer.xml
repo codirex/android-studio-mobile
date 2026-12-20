@@ -41,4 +41,17 @@
     <string name="designer_blueprint">مخطط</string>
     <string name="designer_needs_build">ابنِ المشروع مرة واحدة لتظهر المعاينة الفعلية</string>
     <string name="designer_preview_failed">فشلت المعاينة: %1$s</string>
+    <string name="designer_action_center">توسيط</string>
+    <string name="designer_action_chain">سلسلة</string>
+    <string name="designer_axis_horizontal">أفقي</string>
+    <string name="designer_axis_vertical">عمودي</string>
+    <string name="designer_bias_horizontal">الانحياز الأفقي  %1$s</string>
+    <string name="designer_bias_vertical">الانحياز العمودي  %1$s</string>
+    <string name="designer_chain_title">العناصر في السلسلة</string>
+    <string name="designer_chain_next">التالي</string>
+    <string name="designer_chain_style">نمط السلسلة</string>
+    <string name="designer_chain_spread">موزّعة</string>
+    <string name="designer_chain_spread_inside">موزّعة بين الطرفين</string>
+    <string name="designer_chain_packed">متراصّة</string>
+    <string name="designer_chain_needs_two">اختر عنصرين على الأقل لعمل سلسلة</string>
 </resources>

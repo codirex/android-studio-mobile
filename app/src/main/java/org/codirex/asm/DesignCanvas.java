@@ -24,8 +24,10 @@ import java.util.List;
 import java.util.Map;
 import org.codirex.asm.domain.layoutdesigner.Constraints;
 import org.codirex.asm.domain.layoutdesigner.DropPoint;
+import org.codirex.asm.domain.layoutdesigner.Guidelines;
 import org.codirex.asm.domain.layoutdesigner.LayoutNode;
 import org.codirex.asm.domain.layoutdesigner.LayoutParser;
+import org.codirex.asm.domain.layoutdesigner.ResizeSnap;
 import org.codirex.asm.domain.layoutdesigner.WidgetCatalog;
 
 /**
@@ -49,6 +51,9 @@ final class DesignCanvas extends View {
 
     /** A handle was dragged: the new size in dp, or -1 for a side that did not change. */
     void onResizeNode(int[] path, float widthDp, float heightDp);
+
+    /** A guideline was dragged: its new position in dp from the start of its parent, and the parent's size. */
+    void onMoveGuideline(int[] path, float positionDp, float parentSizeDp);
   }
 
   /** Where a drop would land: inside {@code parent}, as child number {@code index}. */
@@ -88,6 +93,12 @@ final class DesignCanvas extends View {
   private RectF resizeNow;
   private float resizeDownX;
   private float resizeDownY;
+  /** Where the edge that is being resized snapped to, on each axis, or NaN. */
+  private float snapX = Float.NaN;
+  private float snapY = Float.NaN;
+  /** The guideline that is being dragged, and where its line is. */
+  private LayoutNode guiding;
+  private float guideNow;
   private final Runnable scroller = this::autoScroll;
   /** How much the picture is shrunk to fit the canvas (1 when it fits), and where it starts. */
   private float fit = 1;
@@ -397,6 +408,10 @@ final class DesignCanvas extends View {
     float cursorY = y + PAD;
     boolean row = horizontal(node);
     for (LayoutNode child : node.children()) {
+      if (Guidelines.isGuideline(child)) {
+        place(child, cursorX, cursorY, 0, 0);
+        continue;
+      }
       float available = row ? Math.max(40, x + w - PAD - cursorX) : inner;
       float cw = widthOf(child, available);
       float ch = height(child, cw);
@@ -416,6 +431,7 @@ final class DesignCanvas extends View {
     if (root == null) {
       return;
     }
+    alignGuidelines(root);
     canvas.save();
     canvas.scale(density, density);
     if (render != null) {
@@ -430,6 +446,7 @@ final class DesignCanvas extends View {
       stroke.setStrokeWidth(2);
       stroke.setColor(0xFF6B7280);
       canvas.drawRoundRect(screen, 12, 12, stroke);
+      drawGuidelines(canvas, root);
       drawSelection(canvas);
     } else {
       draw(canvas, root, 0);
@@ -489,6 +506,10 @@ final class DesignCanvas extends View {
     if (r == null) {
       return;
     }
+    if (Guidelines.isGuideline(node)) {
+      drawGuideline(canvas, node, r);
+      return;
+    }
     boolean isSelected = selected != null && Arrays.equals(selected, node.path());
     fill.setStyle(Paint.Style.FILL);
     fill.setColor(node.isContainer() ? (0x14000000 | (textColor & 0x00FFFFFF)) : (0x22000000 | (textColor & 0x00FFFFFF)));
@@ -510,6 +531,139 @@ final class DesignCanvas extends View {
     }
     for (LayoutNode child : node.children()) {
       draw(canvas, child, depth + 1);
+    }
+  }
+
+  // ---------------------------------------------------------------- guidelines
+
+  /**
+   * A guideline has no box of its own: its bounds become a strip along the line, in its parent, so
+   * that it can be seen, picked and dragged.
+   */
+  private void alignGuidelines(LayoutNode node) {
+    RectF parent = bounds.get(node);
+    for (LayoutNode child : node.children()) {
+      if (parent != null && Guidelines.isGuideline(child)) {
+        boolean vertical = Guidelines.vertical(child);
+        float origin = vertical ? parent.left : parent.top;
+        float at;
+        if (child == guiding) {
+          at = guideNow;
+        } else {
+          double position = Guidelines.position(child, (vertical ? parent.width() : parent.height()) / fit);
+          at = Double.isNaN(position) ? Float.NaN : origin + (float) position * fit;
+        }
+        if (!Float.isNaN(at)) {
+          bounds.put(
+              child,
+              vertical
+                  ? new RectF(at - GUIDE_HIT, parent.top, at + GUIDE_HIT, parent.bottom)
+                  : new RectF(parent.left, at - GUIDE_HIT, parent.right, at + GUIDE_HIT));
+        }
+      }
+      alignGuidelines(child);
+    }
+  }
+
+  private void drawGuidelines(Canvas canvas, LayoutNode node) {
+    for (LayoutNode child : node.children()) {
+      RectF r = Guidelines.isGuideline(child) ? bounds.get(child) : null;
+      if (r != null) {
+        drawGuideline(canvas, child, r);
+      }
+      drawGuidelines(canvas, child);
+    }
+  }
+
+  /** A dashed line with the position written at its start. */
+  private void drawGuideline(Canvas canvas, LayoutNode node, RectF r) {
+    boolean vertical = Guidelines.vertical(node);
+    boolean isSelected = selected != null && Arrays.equals(selected, node.path());
+    int color = isSelected ? ACCENT : 0xFF00ACC1;
+    float cx = r.centerX();
+    float cy = r.centerY();
+    stroke.setStyle(Paint.Style.STROKE);
+    stroke.setStrokeWidth(isSelected ? 2.5f : 1.5f);
+    stroke.setColor(color);
+    stroke.setPathEffect(new DashPathEffect(new float[] {8, 5}, 0));
+    if (vertical) {
+      canvas.drawLine(cx, r.top, cx, r.bottom, stroke);
+    } else {
+      canvas.drawLine(r.left, cy, r.right, cy, stroke);
+    }
+    stroke.setPathEffect(null);
+    String percent = node.attr("app:layout_constraintGuide_percent");
+    String begin = node.attr("app:layout_constraintGuide_begin");
+    String end = node.attr("app:layout_constraintGuide_end");
+    String label = percent != null ? percentLabel(percent) : begin != null ? begin : end != null ? "\u2190 " + end : "";
+    text.setColor(color);
+    canvas.drawText(label, vertical ? cx + 4 : r.left + 4, vertical ? r.top + 12 : cy - 4, text);
+  }
+
+  private static String percentLabel(String percent) {
+    try {
+      return Math.round(Double.parseDouble(percent.trim()) * 100) + "%";
+    } catch (NumberFormatException e) {
+      return percent;
+    }
+  }
+
+  /** Takes the gestures that start on the selected guideline, and gives its new position on release. */
+  private boolean guidelineTouch(MotionEvent e) {
+    float x = e.getX() / density;
+    float y = e.getY() / density;
+    switch (e.getActionMasked()) {
+      case MotionEvent.ACTION_DOWN:
+        LayoutNode node = selectedNode();
+        RectF box = node != null && Guidelines.isGuideline(node) ? bounds.get(node) : null;
+        if (box == null || !box.contains(x, y)) {
+          return false;
+        }
+        guiding = node;
+        guideNow = Guidelines.vertical(node) ? box.centerX() : box.centerY();
+        if (getParent() != null) {
+          getParent().requestDisallowInterceptTouchEvent(true);
+        }
+        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+        invalidate();
+        return true;
+      case MotionEvent.ACTION_MOVE:
+        if (guiding == null) {
+          return false;
+        }
+        RectF area = guiding.parent() == null ? null : bounds.get(guiding.parent());
+        if (area != null) {
+          boolean vertical = Guidelines.vertical(guiding);
+          float value = vertical ? x : y;
+          guideNow = Math.max(vertical ? area.left : area.top, Math.min(vertical ? area.right : area.bottom, value));
+        }
+        invalidate();
+        return true;
+      case MotionEvent.ACTION_UP:
+        if (guiding == null) {
+          return false;
+        }
+        LayoutNode done = guiding;
+        float at = guideNow;
+        guiding = null;
+        RectF parent = done.parent() == null ? null : bounds.get(done.parent());
+        if (parent != null && listener != null) {
+          boolean vertical = Guidelines.vertical(done);
+          float origin = vertical ? parent.left : parent.top;
+          float size = vertical ? parent.width() : parent.height();
+          listener.onMoveGuideline(done.path(), (at - origin) / fit, size / fit);
+        }
+        invalidate();
+        return true;
+      case MotionEvent.ACTION_CANCEL:
+        if (guiding == null) {
+          return false;
+        }
+        guiding = null;
+        invalidate();
+        return true;
+      default:
+        return false;
     }
   }
 
@@ -556,6 +710,10 @@ final class DesignCanvas extends View {
   private static final float HANDLE_RADIUS = 6;
   private static final float HANDLE_TOUCH = 22;
   private static final float MIN_SIZE = 16;
+  /** How close a dragged edge has to be to the edge or the size of another view to snap to it. */
+  private static final float SNAP_TOLERANCE = 6;
+  /** Half the width of the strip along a guideline that picks it up. */
+  private static final float GUIDE_HIT = 10;
 
   @Nullable
   private LayoutNode selectedNode() {
@@ -590,7 +748,7 @@ final class DesignCanvas extends View {
     switch (e.getActionMasked()) {
       case MotionEvent.ACTION_DOWN:
         LayoutNode node = selectedNode();
-        RectF box = node == null || node.parent() == null ? null : bounds.get(node);
+        RectF box = node == null || node.parent() == null || Guidelines.isGuideline(node) ? null : bounds.get(node);
         int handle = box == null ? HANDLE_NONE : handleAt(box, x, y);
         if (handle == HANDLE_NONE) {
           return false;
@@ -613,11 +771,35 @@ final class DesignCanvas extends View {
         }
         resizeNow.set(resizeStart);
         float min = MIN_SIZE * fit;
+        snapX = Float.NaN;
+        snapY = Float.NaN;
         if (resizeHandle != HANDLE_BOTTOM) {
           resizeNow.right = Math.max(resizeStart.left + min, resizeStart.right + x - resizeDownX);
+          ResizeSnap.Result across =
+              ResizeSnap.snap(
+                  resizeStart.left,
+                  resizeNow.width(),
+                  snapEdges(resizing, true),
+                  snapSizes(resizing, true),
+                  SNAP_TOLERANCE);
+          if (across.snapped) {
+            resizeNow.right = Math.max(resizeStart.left + min, resizeStart.left + (float) across.size);
+            snapX = Double.isNaN(across.edge) ? Float.NaN : (float) across.edge;
+          }
         }
         if (resizeHandle != HANDLE_RIGHT) {
           resizeNow.bottom = Math.max(resizeStart.top + min, resizeStart.bottom + y - resizeDownY);
+          ResizeSnap.Result down =
+              ResizeSnap.snap(
+                  resizeStart.top,
+                  resizeNow.height(),
+                  snapEdges(resizing, false),
+                  snapSizes(resizing, false),
+                  SNAP_TOLERANCE);
+          if (down.snapped) {
+            resizeNow.bottom = Math.max(resizeStart.top + min, resizeStart.top + (float) down.size);
+            snapY = Double.isNaN(down.edge) ? Float.NaN : (float) down.edge;
+          }
         }
         invalidate();
         return true;
@@ -646,7 +828,58 @@ final class DesignCanvas extends View {
     }
   }
 
+  /** The edges of the other views in the parent, on one axis: where they start and end, and where a guideline lies. */
+  private double[] snapEdges(LayoutNode node, boolean horizontal) {
+    List<Double> out = new ArrayList<>();
+    RectF parent = node.parent() == null ? null : bounds.get(node.parent());
+    if (parent != null) {
+      out.add((double) (horizontal ? parent.right : parent.bottom));
+    }
+    if (node.parent() != null) {
+      for (LayoutNode sibling : node.parent().children()) {
+        RectF b = sibling == node ? null : bounds.get(sibling);
+        if (b == null) {
+          continue;
+        }
+        if (Guidelines.isGuideline(sibling)) {
+          boolean vertical = Guidelines.vertical(sibling);
+          if (vertical == horizontal) {
+            out.add((double) (vertical ? b.centerX() : b.centerY()));
+          }
+        } else {
+          out.add((double) (horizontal ? b.left : b.top));
+          out.add((double) (horizontal ? b.right : b.bottom));
+        }
+      }
+    }
+    return toArray(out);
+  }
+
+  /** The widths or heights of the other views in the parent. */
+  private double[] snapSizes(LayoutNode node, boolean horizontal) {
+    List<Double> out = new ArrayList<>();
+    if (node.parent() != null) {
+      for (LayoutNode sibling : node.parent().children()) {
+        RectF b = sibling == node || Guidelines.isGuideline(sibling) ? null : bounds.get(sibling);
+        if (b != null) {
+          out.add((double) (horizontal ? b.width() : b.height()));
+        }
+      }
+    }
+    return toArray(out);
+  }
+
+  private static double[] toArray(List<Double> values) {
+    double[] out = new double[values.size()];
+    for (int i = 0; i < out.length; i++) {
+      out[i] = values.get(i);
+    }
+    return out;
+  }
+
   private void endResize() {
+    snapX = Float.NaN;
+    snapY = Float.NaN;
     resizing = null;
     resizeHandle = HANDLE_NONE;
     resizeStart = null;
@@ -657,7 +890,7 @@ final class DesignCanvas extends View {
   /** The handles of the selected view, and while one is dragged the new outline with its size. */
   private void drawHandles(Canvas canvas) {
     LayoutNode node = selectedNode();
-    if (node == null || node.parent() == null) {
+    if (node == null || node.parent() == null || Guidelines.isGuideline(node)) {
       return;
     }
     RectF r = resizing == node && resizeNow != null ? resizeNow : bounds.get(node);
@@ -671,6 +904,19 @@ final class DesignCanvas extends View {
       stroke.setPathEffect(new DashPathEffect(new float[] {6, 4}, 0));
       canvas.drawRect(r, stroke);
       stroke.setPathEffect(null);
+      RectF area = bounds.get(node.parent());
+      if (area != null && (!Float.isNaN(snapX) || !Float.isNaN(snapY))) {
+        stroke.setStrokeWidth(1);
+        stroke.setColor(0xFFFF4081);
+        stroke.setPathEffect(new DashPathEffect(new float[] {4, 3}, 0));
+        if (!Float.isNaN(snapX)) {
+          canvas.drawLine(snapX, area.top, snapX, area.bottom, stroke);
+        }
+        if (!Float.isNaN(snapY)) {
+          canvas.drawLine(area.left, snapY, area.right, snapY, stroke);
+        }
+        stroke.setPathEffect(null);
+      }
       text.setColor(ACCENT);
       canvas.drawText(Math.round(r.width() / fit) + " \u00d7 " + Math.round(r.height() / fit) + " dp", r.left, Math.max(12, r.top - 5), text);
     }
@@ -689,7 +935,7 @@ final class DesignCanvas extends View {
 
   @Override
   public boolean onTouchEvent(MotionEvent event) {
-    if (resizeTouch(event)) {
+    if (guidelineTouch(event) || resizeTouch(event)) {
       return true;
     }
     scaler.onTouchEvent(event);

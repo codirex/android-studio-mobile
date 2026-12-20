@@ -41,4 +41,17 @@
     <string name="designer_blueprint">Blueprint</string>
     <string name="designer_needs_build">Build the project once to see the real preview</string>
     <string name="designer_preview_failed">Preview failed: %1$s</string>
+    <string name="designer_action_center">CENTRE</string>
+    <string name="designer_action_chain">CHAIN</string>
+    <string name="designer_axis_horizontal">Horizontal</string>
+    <string name="designer_axis_vertical">Vertical</string>
+    <string name="designer_bias_horizontal">Horizontal bias  %1$s</string>
+    <string name="designer_bias_vertical">Vertical bias  %1$s</string>
+    <string name="designer_chain_title">Views in the chain</string>
+    <string name="designer_chain_next">Next</string>
+    <string name="designer_chain_style">Chain style</string>
+    <string name="designer_chain_spread">Spread</string>
+    <string name="designer_chain_spread_inside">Spread inside</string>
+    <string name="designer_chain_packed">Packed</string>
+    <string name="designer_chain_needs_two">Pick at least two views for a chain</string>
 </resources>

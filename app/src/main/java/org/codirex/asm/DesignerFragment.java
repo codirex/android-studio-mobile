@@ -48,9 +48,11 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import org.codirex.asm.domain.layoutdesigner.ConstraintActions;
 import org.codirex.asm.domain.layoutdesigner.Constraints;
 import org.codirex.asm.domain.layoutdesigner.CustomWidgets;
 import org.codirex.asm.domain.layoutdesigner.DropPoint;
+import org.codirex.asm.domain.layoutdesigner.Guidelines;
 import org.codirex.asm.domain.layoutdesigner.LayoutEditor;
 import org.codirex.asm.domain.layoutdesigner.LayoutNode;
 import org.codirex.asm.domain.layoutdesigner.LayoutParser;
@@ -1079,6 +1081,11 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
   }
 
   @Override
+  public void onMoveGuideline(int[] path, float positionDp, float parentSizeDp) {
+    apply(Guidelines.set(text, path, positionDp, parentSizeDp), path);
+  }
+
+  @Override
   public void onResizeNode(int[] path, float widthDp, float heightDp) {
     String updated = text;
     if (widthDp > 0) {
@@ -1424,6 +1431,7 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
       return;
     }
     propsTitle.setText(node.simpleName() + (node.id() == null ? "" : "  #" + node.id()));
+    addActions(node);
     String lastSection = null;
     List<LayoutNode.Attr> attrs = new ArrayList<>(node.attributes());
     Collections.sort(
@@ -1463,6 +1471,164 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
     LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40));
     params.topMargin = dp(14);
     propsBody.addView(add, params);
+  }
+
+  // ---------------------------------------------------------------- constraint actions
+
+  private TextView actionButton(String label, View.OnClickListener click) {
+    TextView b = new TextView(requireContext());
+    b.setText(label);
+    b.setTextSize(12);
+    b.setTextColor(onSurface);
+    b.setGravity(Gravity.CENTER);
+    b.setBackground(rounded(field, 10, false));
+    b.setOnClickListener(click);
+    return b;
+  }
+
+  private void addActionRow(String title, TextView... buttons) {
+    TextView label = new TextView(requireContext());
+    label.setText(title);
+    label.setTextSize(10);
+    label.setTypeface(Typeface.DEFAULT_BOLD);
+    label.setLetterSpacing(0.08f);
+    label.setTextColor(muted);
+    label.setPadding(0, dp(12), 0, dp(4));
+    propsBody.addView(label);
+    LinearLayout row = new LinearLayout(requireContext());
+    row.setOrientation(LinearLayout.HORIZONTAL);
+    for (int i = 0; i < buttons.length; i++) {
+      LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(40), 1);
+      if (i < buttons.length - 1) {
+        params.setMarginEnd(dp(6));
+      }
+      row.addView(buttons[i], params);
+    }
+    propsBody.addView(row);
+  }
+
+  /** Centre, chain and bias: what can be done to the ties of a view in a ConstraintLayout or a RelativeLayout. */
+  private void addActions(final LayoutNode node) {
+    final Constraints.Kind kind = Constraints.kindOf(node.parent());
+    if (!Constraints.tied(kind) || Guidelines.isGuideline(node)) {
+      return;
+    }
+    final int[] path = node.path();
+    addActionRow(
+        getString(R.string.designer_action_center),
+        actionButton(
+            getString(R.string.designer_axis_horizontal),
+            v -> apply(ConstraintActions.center(text, path, ConstraintActions.Axis.HORIZONTAL), path)),
+        actionButton(
+            getString(R.string.designer_axis_vertical),
+            v -> apply(ConstraintActions.center(text, path, ConstraintActions.Axis.VERTICAL), path)));
+    if (kind != Constraints.Kind.CONSTRAINT) {
+      return;
+    }
+    addActionRow(
+        getString(R.string.designer_action_chain),
+        actionButton(
+            getString(R.string.designer_axis_horizontal),
+            v -> chooseChain(node, ConstraintActions.Axis.HORIZONTAL)),
+        actionButton(
+            getString(R.string.designer_axis_vertical),
+            v -> chooseChain(node, ConstraintActions.Axis.VERTICAL)));
+    addBias(node, ConstraintActions.Axis.HORIZONTAL);
+    addBias(node, ConstraintActions.Axis.VERTICAL);
+  }
+
+  /** A slider for how a view tied to both sides of an axis leans towards one of them. */
+  private void addBias(final LayoutNode node, final ConstraintActions.Axis axis) {
+    if (!ConstraintActions.hasBothTies(node, axis)) {
+      return;
+    }
+    final boolean horizontal = axis == ConstraintActions.Axis.HORIZONTAL;
+    final int title = horizontal ? R.string.designer_bias_horizontal : R.string.designer_bias_vertical;
+    final int[] path = node.path();
+    final TextView label = new TextView(requireContext());
+    label.setTextSize(12);
+    label.setTextColor(onSurface);
+    label.setPadding(0, dp(10), 0, 0);
+    int progress = (int) Math.round(ConstraintActions.bias(node, axis) * 100);
+    label.setText(getString(title, String.format(Locale.US, "%.2f", progress / 100.0)));
+    propsBody.addView(label);
+    android.widget.SeekBar bar = new android.widget.SeekBar(requireContext());
+    bar.setMax(100);
+    bar.setProgress(progress);
+    bar.setOnSeekBarChangeListener(
+        new android.widget.SeekBar.OnSeekBarChangeListener() {
+          @Override
+          public void onProgressChanged(android.widget.SeekBar seekBar, int value, boolean fromUser) {
+            label.setText(getString(title, String.format(Locale.US, "%.2f", value / 100.0)));
+          }
+
+          @Override
+          public void onStartTrackingTouch(android.widget.SeekBar seekBar) {}
+
+          @Override
+          public void onStopTrackingTouch(android.widget.SeekBar seekBar) {
+            apply(ConstraintActions.setBias(text, path, axis, seekBar.getProgress() / 100.0), path);
+          }
+        });
+    propsBody.addView(bar);
+  }
+
+  /** Asks which of the views in the layout to chain, then in which style. */
+  private void chooseChain(final LayoutNode node, final ConstraintActions.Axis axis) {
+    final List<LayoutNode> candidates = new ArrayList<>();
+    for (LayoutNode child : node.parent().children()) {
+      if (!Guidelines.isGuideline(child)) {
+        candidates.add(child);
+      }
+    }
+    if (candidates.size() < 2) {
+      Toast.makeText(requireContext(), R.string.designer_chain_needs_two, Toast.LENGTH_LONG).show();
+      return;
+    }
+    final String[] names = new String[candidates.size()];
+    final boolean[] checked = new boolean[names.length];
+    for (int i = 0; i < names.length; i++) {
+      LayoutNode child = candidates.get(i);
+      names[i] = child.simpleName() + (child.id() == null ? "" : "  #" + child.id());
+      checked[i] = Arrays.equals(child.path(), node.path());
+    }
+    new AlertDialog.Builder(requireContext())
+        .setTitle(R.string.designer_chain_title)
+        .setMultiChoiceItems(names, checked, (d, which, isChecked) -> checked[which] = isChecked)
+        .setPositiveButton(R.string.designer_chain_next, (d, which) -> chooseChainStyle(candidates, checked, axis, node.path()))
+        .setNegativeButton(android.R.string.cancel, null)
+        .show();
+  }
+
+  private void chooseChainStyle(
+      List<LayoutNode> candidates, boolean[] checked, final ConstraintActions.Axis axis, final int[] select) {
+    final List<int[]> picked = new ArrayList<>();
+    for (int i = 0; i < checked.length; i++) {
+      if (checked[i]) {
+        picked.add(candidates.get(i).path());
+      }
+    }
+    if (picked.size() < 2) {
+      Toast.makeText(requireContext(), R.string.designer_chain_needs_two, Toast.LENGTH_LONG).show();
+      return;
+    }
+    final String[] styles = {
+      getString(R.string.designer_chain_spread),
+      getString(R.string.designer_chain_spread_inside),
+      getString(R.string.designer_chain_packed)
+    };
+    new AlertDialog.Builder(requireContext())
+        .setTitle(R.string.designer_chain_style)
+        .setItems(
+            styles,
+            (d, which) -> {
+              ConstraintActions.ChainStyle style =
+                  which == 0
+                      ? ConstraintActions.ChainStyle.SPREAD
+                      : which == 1 ? ConstraintActions.ChainStyle.SPREAD_INSIDE : ConstraintActions.ChainStyle.PACKED;
+              apply(ConstraintActions.chain(text, picked.toArray(new int[0][]), axis, style), select);
+            })
+        .show();
   }
 
   private static int sectionOrder(String name) {
