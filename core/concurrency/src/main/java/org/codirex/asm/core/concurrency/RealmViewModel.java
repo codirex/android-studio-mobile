@@ -21,7 +21,9 @@ public abstract class RealmViewModel extends ViewModel {
   private final Realm realm;
 
   protected RealmViewModel(RealmFactory factory) {
-    this.realm = factory.open(getClass().getSimpleName());
+    // The full name: the simple name is empty for an anonymous subclass and one letter once the
+    // code is shrunk, so realms of different view models would carry the same label.
+    this.realm = factory.open(getClass().getName());
   }
 
   /** The realm owned by this view model. */

@@ -23,10 +23,21 @@ import org.codirex.asm.domain.environment.EnvironmentVariable;
  */
 final class FileEnvironmentStore implements EnvironmentStore {
 
+  /** Moves a file over another; false if it could not. */
+  interface Mover {
+    boolean move(File from, File to);
+  }
+
   private final File file;
+  private final Mover mover;
 
   FileEnvironmentStore(File file) {
+    this(file, File::renameTo);
+  }
+
+  FileEnvironmentStore(File file, Mover mover) {
     this.file = file;
+    this.mover = mover;
   }
 
   @Override
@@ -61,17 +72,46 @@ final class FileEnvironmentStore implements EnvironmentStore {
     }
     // Write beside the target, then move over it: a crash never leaves half a file.
     File temporary = new File(file.getPath() + ".tmp");
-    try (Writer writer =
-        new OutputStreamWriter(new FileOutputStream(temporary), StandardCharsets.UTF_8)) {
-      properties.store(writer, "Custom environment variables of the terminal");
+    try {
+      try (FileOutputStream out = new FileOutputStream(temporary);
+          Writer writer = new OutputStreamWriter(out, StandardCharsets.UTF_8)) {
+        properties.store(writer, "Custom environment variables of the terminal");
+        writer.flush();
+        out.getFD().sync();
+      }
+      replace(temporary);
+    } finally {
+      if (temporary.exists() && !temporary.delete()) {
+        temporary.deleteOnExit();
+      }
     }
-    if (!temporary.renameTo(file)) {
-      if (file.exists() && !file.delete()) {
+  }
+
+  private void replace(File temporary) throws IOException {
+    if (mover.move(temporary, file)) {
+      return;
+    }
+    // A rename replaces the target on Linux, so this is a file system that does not, or a real
+    // problem. The old file is kept until the new one is in place: deleting it first would leave
+    // no file at all if the second move failed too.
+    File backup = new File(file.getPath() + ".bak");
+    if (file.exists()) {
+      if (backup.exists() && !backup.delete()) {
+        throw new IOException("cannot clear " + backup);
+      }
+      if (!mover.move(file, backup)) {
         throw new IOException("cannot replace " + file);
       }
-      if (!temporary.renameTo(file)) {
-        throw new IOException("cannot move " + temporary + " to " + file);
+    }
+    if (!mover.move(temporary, file)) {
+      if (backup.exists() && !mover.move(backup, file)) {
+        throw new IOException(
+            "cannot move " + temporary + " to " + file + "; the old content is in " + backup);
       }
+      throw new IOException("cannot move " + temporary + " to " + file);
+    }
+    if (backup.exists() && !backup.delete()) {
+      backup.deleteOnExit();
     }
   }
 }

@@ -3,8 +3,10 @@ package org.codirex.asm.data.environment;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -63,6 +65,47 @@ public final class FileEnvironmentStoreTest {
     Map<String, String> loaded = asMap(store.load());
     assertEquals(1, loaded.size());
     assertEquals("3", loaded.get("B"));
+  }
+
+  private static List<EnvironmentVariable> one(String name, String value) throws Exception {
+    List<EnvironmentVariable> list = new ArrayList<>();
+    list.add(new EnvironmentVariable(name, value));
+    return list;
+  }
+
+  private void assertNothingLeftBeside(File file) {
+    assertFalse(new File(file.getPath() + ".tmp").exists());
+    assertFalse(new File(file.getPath() + ".bak").exists());
+  }
+
+  @Test
+  public void aFileSystemThatDoesNotReplaceStillGetsTheNewContent() throws Exception {
+    File file = new File(tmp.getRoot(), "e.properties");
+    // Like a rename that refuses to overwrite.
+    FileEnvironmentStore store =
+        new FileEnvironmentStore(file, (from, to) -> !to.exists() && from.renameTo(to));
+    store.save(one("A", "1"));
+    store.save(one("A", "2"));
+    assertEquals("2", asMap(store.load()).get("A"));
+    assertNothingLeftBeside(file);
+  }
+
+  @Test
+  public void whenTheNewFileCannotBeMovedInTheOldContentSurvives() throws Exception {
+    File file = new File(tmp.getRoot(), "e.properties");
+    new FileEnvironmentStore(file).save(one("A", "1"));
+    // The first move over the file fails, and so does moving the new file in afterwards; the old
+    // file was set aside and has to be put back, not lost.
+    FileEnvironmentStore failing =
+        new FileEnvironmentStore(file, (from, to) -> !from.getName().endsWith(".tmp") && from.renameTo(to));
+    try {
+      failing.save(one("A", "2"));
+      fail();
+    } catch (IOException expected) {
+      // Reported.
+    }
+    assertEquals("1", asMap(new FileEnvironmentStore(file).load()).get("A"));
+    assertNothingLeftBeside(file);
   }
 
   @Test
