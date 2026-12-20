@@ -102,6 +102,45 @@ public final class BootstrapInstallerTest {
   }
 
   @Test
+  public void aCancelledInstallationStopsBetweenEntriesAndLeavesNothing() throws Exception {
+    int[] asked = {0};
+    assertInstallFails(
+        () -> {
+          try {
+            installer.install(valid().build(), filesDir, null, () -> ++asked[0] > 2);
+          } catch (IOException e) {
+            throw new AssertionError(e);
+          }
+        },
+        Reason.CANCELLED);
+    assertFalse(installer.isInstalled(filesDir));
+    assertFalse(new File(filesDir, BootstrapInstaller.STAGING_NAME).exists());
+  }
+
+  @Test
+  public void aCancelInTheMiddleOfALargeFileStopsThere() throws Exception {
+    Archive archive =
+        new Archive()
+            .dir("bin/")
+            .file("bin/dash", new String(new byte[1024 * 1024], StandardCharsets.ISO_8859_1))
+            .file("SYMLINKS.txt", "");
+    // One check per entry, then one for every 64 KiB that is copied.
+    int[] asked = {0};
+    assertInstallFails(
+        () -> {
+          try {
+            installer.install(archive.build(), filesDir, null, () -> ++asked[0] > 5);
+          } catch (IOException e) {
+            throw new AssertionError(e);
+          }
+        },
+        Reason.CANCELLED);
+    assertEquals(6, asked[0]);
+    assertFalse(installer.isInstalled(filesDir));
+    assertFalse(new File(filesDir, BootstrapInstaller.STAGING_NAME).exists());
+  }
+
+  @Test
   public void extractsFilesAndCreatesTheHome() throws Exception {
     installer.install(valid().build(), filesDir, null);
     File prefix = BootstrapInstaller.prefixOf(filesDir);

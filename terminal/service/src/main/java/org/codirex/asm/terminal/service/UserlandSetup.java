@@ -40,6 +40,16 @@ final class UserlandSetup {
 
     void install(InputStream archive, File filesDirectory, BootstrapInstaller.Progress progress)
         throws BootstrapException;
+
+    /** Like {@link #install(InputStream, File, BootstrapInstaller.Progress)}, stopping when cancelled. */
+    default void install(
+        InputStream archive,
+        File filesDirectory,
+        BootstrapInstaller.Progress progress,
+        BooleanSupplier cancelled)
+        throws BootstrapException {
+      install(archive, filesDirectory, progress);
+    }
   }
 
   /** Where the progress and the result go; a listener that throws is dropped. */
@@ -97,6 +107,16 @@ final class UserlandSetup {
               InputStream archive, File directory, BootstrapInstaller.Progress progress)
               throws BootstrapException {
             installer.install(archive, directory, progress);
+          }
+
+          @Override
+          public void install(
+              InputStream archive,
+              File directory,
+              BootstrapInstaller.Progress progress,
+              BooleanSupplier cancelled)
+              throws BootstrapException {
+            installer.install(archive, directory, progress, cancelled);
           }
         });
   }
@@ -158,7 +178,8 @@ final class UserlandSetup {
         installing.install(
             stream,
             filesDirectory,
-            (entries, bytes) -> tell(l -> l.onProgress(STAGE_INSTALL, entries, -1)));
+            (entries, bytes) -> tell(l -> l.onProgress(STAGE_INSTALL, entries, -1)),
+            () -> cancelled);
       }
     } catch (BootstrapException e) {
       reason = e.reason().name();

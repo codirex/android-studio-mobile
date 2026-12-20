@@ -4,7 +4,10 @@ import android.os.IBinder;
 import android.os.ParcelFileDescriptor;
 import android.os.RemoteException;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import org.codirex.asm.terminal.protocol.IInstallListener;
 import org.codirex.asm.terminal.protocol.ITerminalListener;
@@ -242,8 +245,19 @@ final class TerminalBinder extends ITerminalService.Stub {
   @Override
   public void closeSession(int session) {
     sessions.close(session);
+    List<OutputRelay> dropped = new ArrayList<>();
     synchronized (relays) {
-      relays.keySet().removeIf(key -> key.session == session);
+      for (Iterator<Map.Entry<Key, OutputRelay>> it = relays.entrySet().iterator(); it.hasNext(); ) {
+        Map.Entry<Key, OutputRelay> entry = it.next();
+        if (entry.getKey().session == session) {
+          dropped.add(entry.getValue());
+          it.remove();
+        }
+      }
+    }
+    // Outside the lock, as in attach: a session holds its own lock while it calls a relay.
+    for (OutputRelay relay : dropped) {
+      relay.unlink();
     }
     if (sessions.ids().length == 0) {
       onIdle.run();

@@ -8,6 +8,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipException;
 import java.util.zip.ZipInputStream;
@@ -89,6 +90,17 @@ public final class BootstrapInstaller {
    */
   public void install(InputStream stream, File filesDirectory, Progress progress)
       throws BootstrapException {
+    install(stream, filesDirectory, progress, () -> false);
+  }
+
+  /**
+   * Like {@link #install(InputStream, File, Progress)}, and stops when {@code cancelled} turns
+   * true: between entries and while a large file is copied. The staging folder is removed and
+   * {@code CANCELLED} is thrown, so a cancelled installation leaves nothing behind.
+   */
+  public void install(
+      InputStream stream, File filesDirectory, Progress progress, BooleanSupplier cancelled)
+      throws BootstrapException {
     if (isInstalled(filesDirectory)) {
       return;
     }
@@ -96,7 +108,8 @@ public final class BootstrapInstaller {
     try {
       files.delete(staging);
       files.createDirectories(staging);
-      String symlinks = extract(stream, staging, progress == null ? Progress.NONE : progress);
+      String symlinks =
+          extract(stream, staging, progress == null ? Progress.NONE : progress, cancelled);
       createSymlinks(symlinks, staging);
       files.createDirectories(new File(staging, "tmp"));
       files.createDirectories(homeOf(filesDirectory));
@@ -122,7 +135,8 @@ public final class BootstrapInstaller {
   }
 
   /** Extracts the files; returns the text of {@code SYMLINKS.txt}. */
-  private String extract(InputStream stream, File staging, Progress progress)
+  private String extract(
+      InputStream stream, File staging, Progress progress, BooleanSupplier cancelled)
       throws IOException, BootstrapException {
     ZipInputStream zip = new ZipInputStream(stream);
     String symlinks = null;
@@ -132,6 +146,7 @@ public final class BootstrapInstaller {
     byte[] buffer = new byte[64 * 1024];
     ZipEntry entry;
     while ((entry = zip.getNextEntry()) != null) {
+      checkCancelled(cancelled);
       if (++entries > MAX_ENTRIES) {
         throw invalid("too many entries");
       }
@@ -152,6 +167,7 @@ public final class BootstrapInstaller {
       try (OutputStream out = new FileOutputStream(target)) {
         int read;
         while ((read = zip.read(buffer)) > 0) {
+          checkCancelled(cancelled);
           total += read;
           if (total > MAX_TOTAL_BYTES) {
             throw invalid("the archive is larger than " + MAX_TOTAL_BYTES + " bytes");
@@ -174,6 +190,12 @@ public final class BootstrapInstaller {
       throw invalid("not a bootstrap archive: no programs in bin/");
     }
     return symlinks;
+  }
+
+  private static void checkCancelled(BooleanSupplier cancelled) throws BootstrapException {
+    if (cancelled.getAsBoolean()) {
+      throw new BootstrapException(Reason.CANCELLED, "cancelled");
+    }
   }
 
   private void createSymlinks(String text, File staging) throws IOException, BootstrapException {
