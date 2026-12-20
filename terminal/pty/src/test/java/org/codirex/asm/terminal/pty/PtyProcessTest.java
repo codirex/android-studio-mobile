@@ -124,6 +124,28 @@ public final class PtyProcessTest {
   }
 
   @Test
+  public void closeLetsAProgramThatHandlesTheHangupFinishItself() throws Exception {
+    // The old close sent the hangup and the kill back to back, so no handler ever ran.
+    PtyProcess process = sh("trap 'exit 7' HUP; echo ready; while :; do sleep 1; done", 24, 80);
+    byte[] buffer = new byte[64];
+    assertTrue(process.read(buffer, 0, buffer.length) > 0);
+    process.close();
+    assertEquals(7, process.waitFor());
+  }
+
+  @Test
+  public void closeKillsWhatIgnoresTheHangupAfterTheGracePeriod() throws Exception {
+    PtyProcess process = sh("trap '' HUP; echo ready; while :; do sleep 1; done", 24, 80);
+    byte[] buffer = new byte[64];
+    assertTrue(process.read(buffer, 0, buffer.length) > 0);
+    long start = System.nanoTime();
+    process.close();
+    assertEquals(-PtyProcess.SIGKILL, process.waitFor());
+    long millis = (System.nanoTime() - start) / 1_000_000;
+    assertTrue("killed too early: " + millis + " ms", millis >= PtyProcess.KILL_GRACE_MILLIS - 200);
+  }
+
+  @Test
   public void aClosedProcessReadsNothingAndRefusesWrites() throws Exception {
     PtyProcess process = sh("exit 0", 24, 80);
     process.waitFor();
