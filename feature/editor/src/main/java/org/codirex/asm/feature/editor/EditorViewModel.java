@@ -7,10 +7,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel;
 import dagger.hilt.android.qualifiers.ApplicationContext;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import javax.inject.Inject;
 import org.codirex.asm.core.concurrency.RealmFactory;
 import org.codirex.asm.core.concurrency.RealmViewModel;
@@ -47,10 +45,11 @@ final class EditorViewModel extends RealmViewModel {
   /** How many edits each open document has had, to know if a finished save is up to date. */
   private final Map<String, Integer> edits = new HashMap<>();
 
-  /** Documents with a save running, and the newest text waiting behind it. */
-  private final Set<String> saving = new HashSet<>();
-
-  private final Map<String, String> queued = new HashMap<>();
+  /**
+   * The saves that run and the text waiting behind each, and whether a save is still about the
+   * document it started with (a delete, a rename or a rewrite on disk makes it stale).
+   */
+  private final SaveBook saves = new SaveBook();
 
   /** Whether a save of the tab list is running, and the newest list waiting behind it. */
   private boolean savingTabs;
@@ -123,9 +122,10 @@ final class EditorViewModel extends RealmViewModel {
     EditorState s = state.get();
     String prefix = path + "/";
     boolean changed = false;
+    // A save that is queued or running must not write the deleted file again.
+    saves.invalidateUnder(path, s.tabs().paths());
     for (String open : new ArrayList<>(s.tabs().paths())) {
       if (open.equals(path) || open.startsWith(prefix)) {
-        queued.remove(open);
         s = removeTab(s, open);
         changed = true;
       }
@@ -143,16 +143,25 @@ final class EditorViewModel extends RealmViewModel {
   void renameUnder(String from, String to) {
     EditorState before = state.get();
     List<String> reload = new ArrayList<>();
+    // The texts that waited for the old names start again under the new ones; whatever is running
+    // for an old name is stale and must not write it again.
+    Map<String, String> carried = saves.takeWaitingUnder(from);
+    saves.invalidateUnder(from, before.tabs().paths());
     for (String path : before.tabs().paths()) {
       String moved = EditorTabs.remapPath(path, from, to);
-      if (!moved.equals(path) && before.isLoading(path)) {
-        reload.add(moved);
+      if (!moved.equals(path)) {
+        saves.invalidate(moved);
+        if (before.isLoading(path)) {
+          reload.add(moved);
+        }
       }
     }
     remapKeys(buffers, from, to);
     remapKeys(edits, from, to);
-    remapKeys(queued, from, to);
     setState(before.renamed(from, to));
+    for (Map.Entry<String, String> entry : carried.entrySet()) {
+      save(EditorTabs.remapPath(entry.getKey(), from, to), entry.getValue());
+    }
     for (String path : reload) {
       load(path, false);
     }
@@ -169,7 +178,7 @@ final class EditorViewModel extends RealmViewModel {
     }
     buffers.remove(path);
     edits.remove(path);
-    queued.remove(path);
+    saves.invalidate(path);
     setState(s.loadingStarted(path));
     load(path, true);
   }
@@ -328,19 +337,26 @@ final class EditorViewModel extends RealmViewModel {
 
   /** Writes the text in the background; saves of one file run one after the other. */
   private void save(String path, String text) {
-    if (saving.contains(path)) {
-      queued.put(path, text);
+    final int generation = saves.request(path, text);
+    if (generation == SaveBook.NOT_NOW) {
       return;
     }
-    saving.add(path);
     final int version = edits.containsKey(path) ? edits.get(path) : 0;
     this.<Boolean>runAsync(
         checkpoint -> {
+          // Asked where the write happens: a delete or a rename that came in meanwhile wins.
+          if (!saves.isCurrent(path, generation)) {
+            return Boolean.FALSE;
+          }
           documents.write(project, path, text);
           return Boolean.TRUE;
         },
         outcome -> {
-          saving.remove(path);
+          String next = saves.finish(path, generation);
+          if (!saves.isCurrent(path, generation)) {
+            // The document is not the one this save started with: nothing here is about it.
+            return;
+          }
           EditorState s = state.get();
           if (outcome.isSuccess()) {
             int now = edits.containsKey(path) ? edits.get(path) : 0;
@@ -351,7 +367,6 @@ final class EditorViewModel extends RealmViewModel {
           } else if (outcome.isFailure()) {
             setState(s.failed(Failures.reasonOf(outcome.failureOrNull())));
           }
-          String next = queued.remove(path);
           if (next != null) {
             save(path, next);
           }
