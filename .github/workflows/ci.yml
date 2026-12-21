@@ -38,6 +38,17 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      # The JNI tests of PtyProcess need the native library on a plain JVM, so build it for the
+      # host and point the unit tests at it (terminal/pty/build.gradle.kts reads ASM_PTY_LIB).
+      - name: Native pty library for the JVM tests
+        run: |
+          mkdir -p "$RUNNER_TEMP/ptylib"
+          gcc -shared -fPIC -Wall -Wextra -std=gnu99 \
+            -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" -Iterminal/pty/src/main/cpp \
+            terminal/pty/src/main/cpp/pty_core.c terminal/pty/src/main/cpp/pty_jni.c \
+            -o "$RUNNER_TEMP/ptylib/libasm_pty.so" -lutil
+          echo "ASM_PTY_LIB=$RUNNER_TEMP/ptylib" >> "$GITHUB_ENV"
+
       # Accepting the licenses lets AGP download the compileSdk platform and build tools it needs.
       # The platform id for API 37 is not a plain "android-37", so we do not name it here.
       - name: Accept Android SDK licenses
@@ -84,6 +95,15 @@ jobs:
           :domain:lsp:test :domain:palette:test :domain:project:test :domain:resmanager:test
           :domain:sdk:test :domain:setup:test :domain:template:test :domain:toolchain:test
           :domain:xmlassist:test :terminal:emulator:test --stacktrace
+
+      # PtyProcessTest skips itself when the library is missing, so a broken library path would
+      # pass silently. Check the report says the tests really ran.
+      - name: PtyProcess JNI tests ran
+        run: |
+          report=$(ls terminal/pty/build/test-results/testDebugUnitTest/*PtyProcessTest.xml)
+          cat "$report" | head -3
+          grep -q 'skipped="0"' "$report"
+          ! grep -q 'tests="0"' "$report"
 
       - uses: actions/upload-artifact@v4
         with:
