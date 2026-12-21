@@ -1,0 +1,111 @@
+{
+  "app/src/main/java/org/codirex/asm/CommandPaletteFragment.java": {
+    "thread": 1
+  },
+  "app/src/main/java/org/codirex/asm/DesignerFragment.java": {
+    "thread": 1
+  },
+  "app/src/main/java/org/codirex/asm/DrawableEditorFragment.java": {
+    "thread": 1
+  },
+  "app/src/main/java/org/codirex/asm/DrawablesFragment.java": {
+    "thread": 1,
+    "write": 1
+  },
+  "app/src/main/java/org/codirex/asm/ResourcesFragment.java": {
+    "thread": 1
+  },
+  "app/src/main/java/org/codirex/asm/SearchFragment.java": {
+    "thread": 1
+  },
+  "core/fs/src/main/java/org/codirex/asm/core/fs/LocalFileOperations.java": {
+    "rename": 2
+  },
+  "core/storage/src/main/java/org/codirex/asm/core/storage/provider/AsmDocumentsProvider.java": {
+    "rename": 1
+  },
+  "data/project/src/main/java/org/codirex/asm/data/project/ProjectArchive.java": {
+    "rename": 1
+  },
+  "data/sdk/src/main/java/org/codirex/asm/data/sdk/FileSdkStorage.java": {
+    "rename": 3,
+    "write": 3
+  },
+  "domain/lsp/src/main/java/org/codirex/asm/domain/lsp/LocalGitExclude.java": {
+    "write": 1
+  },
+  "feature/editor/src/main/java/org/codirex/asm/feature/editor/ClangdSupport.java": {
+    "write": 1
+  },
+  "feature/editor/src/main/java/org/codirex/asm/feature/editor/EditorFragment.java": {
+    "rename": 1,
+    "thread": 11
+  },
+  "feature/editor/src/main/java/org/codirex/asm/feature/editor/FormatSettings.java": {
+    "write": 1
+  },
+  "feature/editor/src/main/java/org/codirex/asm/feature/editor/GradleSync.java": {
+    "thread": 1,
+    "write": 1
+  },
+  "feature/editor/src/main/java/org/codirex/asm/feature/editor/JavaLanguageServer.java": {
+    "thread": 3
+  },
+  "feature/editor/src/main/java/org/codirex/asm/feature/editor/NativeAnalyzer.java": {
+    "thread": 1
+  },
+  "feature/filetree/src/main/java/org/codirex/asm/feature/filetree/TreeIcons.java": {
+    "thread": 2
+  },
+  "feature/git/src/main/java/org/codirex/asm/feature/git/GitRunner.java": {
+    "thread": 1
+  },
+  "feature/git/src/main/java/org/codirex/asm/feature/git/GitViewModel.java": {
+    "thread": 1
+  },
+  "feature/onboarding/src/main/java/org/codirex/asm/feature/onboarding/OnboardingViewModel.java": {
+    "thread": 1
+  },
+  "feature/preview/src/main/java/org/codirex/asm/feature/preview/PreviewSession.java": {
+    "thread": 1,
+    "write": 3
+  },
+  "feature/terminal/src/main/java/org/codirex/asm/feature/terminal/TerminalFragment.java": {
+    "thread": 1
+  },
+  "terminal/bootstrap/src/main/java/org/codirex/asm/terminal/bootstrap/BootstrapDownloader.java": {
+    "rename": 1
+  },
+  "terminal/pty/src/main/java/org/codirex/asm/terminal/pty/PtyProcess.java": {
+    "thread": 2
+  },
+  "terminal/service/src/main/java/org/codirex/asm/terminal/service/Aapt2Launcher.java": {
+    "thread": 1,
+    "write": 1
+  },
+  "terminal/service/src/main/java/org/codirex/asm/terminal/service/GitLauncher.java": {
+    "thread": 1,
+    "write": 1
+  },
+  "terminal/service/src/main/java/org/codirex/asm/terminal/service/LanguageServerLauncher.java": {
+    "thread": 1
+  },
+  "terminal/service/src/main/java/org/codirex/asm/terminal/service/Session.java": {
+    "thread": 2
+  },
+  "terminal/service/src/main/java/org/codirex/asm/terminal/service/SetupLauncher.java": {
+    "write": 1
+  },
+  "terminal/service/src/main/java/org/codirex/asm/terminal/service/StdioBridge.java": {
+    "thread": 2
+  },
+  "terminal/service/src/main/java/org/codirex/asm/terminal/service/TerminalEnvironment.java": {
+    "write": 1
+  },
+  "terminal/service/src/main/java/org/codirex/asm/terminal/service/UserlandSetup.java": {
+    "thread": 1
+  },
+  "terminal/view/src/main/java/org/codirex/asm/terminal/view/TerminalView.java": {
+    "thread": 1
+  }
+}
