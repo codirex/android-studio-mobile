@@ -93,9 +93,9 @@ jobs:
           gradle testDebugUnitTest
           :domain:common:test :domain:editor:test :domain:environment:test :domain:filetree:test
           :domain:git:test :domain:gradleassist:test :domain:javaassist:test :domain:layoutdesigner:test
-          :domain:lsp:test :domain:palette:test :domain:project:test :domain:resmanager:test
-          :domain:sdk:test :domain:setup:test :domain:template:test :domain:toolchain:test
-          :domain:xmlassist:test :terminal:emulator:test --stacktrace
+          :domain:lsp:test :domain:palette:test :domain:plugin:test :domain:project:test
+          :domain:resmanager:test :domain:sdk:test :domain:setup:test :domain:template:test
+          :domain:toolchain:test :domain:xmlassist:test :terminal:emulator:test --stacktrace
 
       # PtyProcessTest skips itself when the library is missing, so a broken library path would
       # pass silently. Check the report says the tests really ran.
