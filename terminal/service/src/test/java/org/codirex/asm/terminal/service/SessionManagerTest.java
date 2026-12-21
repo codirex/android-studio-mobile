@@ -81,6 +81,46 @@ public final class SessionManagerTest {
     manager.close(99);
   }
 
+  private void waitUntilEnded(int id) throws Exception {
+    long end = System.currentTimeMillis() + 5_000;
+    while (!manager.get(id).hasExited()) {
+      assertTrue("the session did not end", System.currentTimeMillis() < end);
+      Thread.sleep(10);
+    }
+  }
+
+  @Test
+  public void atTheLimitTheOldestEndedSessionMakesRoom() throws Exception {
+    int[] ids = new int[SessionManager.MAX_SESSIONS];
+    for (int i = 0; i < ids.length; i++) {
+      ids[i] = manager.open("/s" + i, 24, 80);
+    }
+    started.get(3).exit(0);
+    started.get(7).exit(0);
+    waitUntilEnded(ids[3]);
+    waitUntilEnded(ids[7]);
+    int added = manager.open("/new", 24, 80);
+    assertNull("the oldest ended session goes", manager.get(ids[3]));
+    assertTrue(started.get(3).closed);
+    assertNotNull("a later ended one stays", manager.get(ids[7]));
+    assertNotNull(manager.get(added));
+    assertEquals(SessionManager.MAX_SESSIONS, manager.ids().length);
+  }
+
+  @Test
+  public void atTheLimitWithEverySessionRunningOpeningIsRefused() throws Exception {
+    for (int i = 0; i < SessionManager.MAX_SESSIONS; i++) {
+      manager.open("/s" + i, 24, 80);
+    }
+    try {
+      manager.open("/one-too-many", 24, 80);
+      fail();
+    } catch (IOException expected) {
+      assertEquals(SessionManager.MAX_SESSIONS, manager.ids().length);
+      assertEquals(SessionManager.MAX_SESSIONS, started.size());
+    }
+  }
+
   @Test
   public void closeAllEndsEverySession() throws Exception {
     manager.open("/a", 24, 80);
