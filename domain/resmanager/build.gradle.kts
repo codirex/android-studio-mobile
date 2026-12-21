@@ -3,5 +3,6 @@ plugins {
 }
 
 dependencies {
+    implementation(project(":domain:common"))
     testImplementation(libs.junit4)
 }

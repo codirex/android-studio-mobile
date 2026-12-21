@@ -12,6 +12,7 @@ dependencies {
     // EditorFragment mentions ProjectName; Hilt-generated code in the app mentions the port.
     api(project(":domain:project"))
     api(project(":domain:editor"))
+    implementation(project(":domain:common"))
     implementation(project(":domain:lsp"))
     implementation(project(":domain:xmlassist"))
     implementation(project(":domain:javaassist"))

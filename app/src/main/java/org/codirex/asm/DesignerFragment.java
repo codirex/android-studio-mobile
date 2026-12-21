@@ -1,5 +1,6 @@
 package org.codirex.asm;
 
+import org.codirex.asm.domain.common.AtomicFiles;
 import android.content.ClipData;
 import android.content.Context;
 import android.content.res.ColorStateList;
@@ -1150,7 +1151,7 @@ public final class DesignerFragment extends Fragment implements DesignCanvas.Lis
         () -> {
           boolean failed = false;
           try {
-            Files.write(file.toPath(), snapshot.getBytes(StandardCharsets.UTF_8));
+            AtomicFiles.write(file, snapshot);
           } catch (IOException e) {
             failed = true;
           }

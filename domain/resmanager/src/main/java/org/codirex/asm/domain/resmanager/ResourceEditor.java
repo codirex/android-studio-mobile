@@ -1,5 +1,6 @@
 package org.codirex.asm.domain.resmanager;
 
+import org.codirex.asm.domain.common.AtomicFiles;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -151,6 +152,6 @@ public final class ResourceEditor {
   }
 
   private static void write(File file, String text) throws IOException {
-    Files.write(file.toPath(), text.getBytes(StandardCharsets.UTF_8));
+    AtomicFiles.write(file, text);
   }
 }

@@ -1987,7 +1987,7 @@ public final class EditorFragment extends Fragment {
       try {
         String old = new String(java.nio.file.Files.readAllBytes(file.toPath()), java.nio.charset.StandardCharsets.UTF_8);
         String changed = org.codirex.asm.domain.lsp.TextEdits.apply(old, edits);
-        java.nio.file.Files.write(file.toPath(), changed.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        org.codirex.asm.domain.common.AtomicFiles.write(file, changed);
         viewModel.externalChange(relative);
         JavaLanguageServer other = serverFor(relative);
         if (other != null) {

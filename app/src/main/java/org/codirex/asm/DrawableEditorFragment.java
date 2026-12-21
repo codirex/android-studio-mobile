@@ -1,5 +1,6 @@
 package org.codirex.asm;
 
+import org.codirex.asm.domain.common.AtomicFiles;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
@@ -432,7 +433,7 @@ public final class DrawableEditorFragment extends Fragment {
         () -> {
           boolean failed = false;
           try {
-            Files.write(file.toPath(), snapshot.getBytes(StandardCharsets.UTF_8));
+            AtomicFiles.write(file, snapshot);
           } catch (IOException e) {
             failed = true;
           }

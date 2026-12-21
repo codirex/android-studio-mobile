@@ -23,6 +23,7 @@ dependencies {
     implementation(project(":core:ui"))
 
     // Hilt generates code in the app that mentions the domain ports, so their modules must be visible here.
+    implementation(project(":domain:common"))
     implementation(project(":domain:editor"))
     implementation(project(":domain:filetree"))
     implementation(project(":domain:lsp"))
