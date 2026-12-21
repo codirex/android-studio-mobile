@@ -12,12 +12,13 @@ concurrency:
 
 jobs:
   layering:
-    name: Module layering (ADR-0003)
+    name: Module layering (ADR-0003) and policies (ADR-0048)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - run: python3 tools/check_layering.py
+      - run: python3 tools/check_policies.py
 
   build:
     runs-on: ubuntu-latest
