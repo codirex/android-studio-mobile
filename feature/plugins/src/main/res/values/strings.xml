@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plugins_title">Plugins</string>
+    <string name="plugins_intro">A plugin adds commands and tools to the IDE. It is code that runs inside this app, so install only plugins from people you trust.</string>
+    <string name="plugins_install_from_file">Install from file</string>
+    <string name="plugins_empty">No plugins installed.</string>
+    <string name="plugins_item_title">%1$s %2$s</string>
+    <string name="plugins_status_running">Running</string>
+    <string name="plugins_status_stopped">On, not running</string>
+    <string name="plugins_status_off">Off</string>
+    <string name="plugins_status_crashed">Switched off after repeated failures</string>
+    <string name="plugins_confirm_title">Install %1$s %2$s?</string>
+    <string name="plugins_confirm_by">By %1$s</string>
+    <string name="plugins_confirm_warning">A plugin runs inside this app with the same rights as the app. The permissions below limit what the plugin can ask the IDE to do, but they cannot stop a malicious plugin from harming your files. Install it only if you trust its author.</string>
+    <string name="plugins_confirm_risky">It can change things or reach outside:</string>
+    <string name="plugins_confirm_other">It can also:</string>
+    <string name="plugins_confirm_none">It asks for no permissions.</string>
+    <string name="plugins_install">Install</string>
+    <string name="plugins_installed">%1$s installed.</string>
+    <string name="plugins_installed_not_started">%1$s installed, but it did not start: %2$s</string>
+    <string name="plugins_error_package">This is not a usable plugin: %1$s</string>
+    <string name="plugins_error_install">Could not install: %1$s</string>
+    <string name="plugins_allowed">Allowed:</string>
+    <string name="plugins_crashes">It failed %1$d time(s).</string>
+    <string name="plugins_switch_off">Switch off</string>
+    <string name="plugins_switch_on">Switch on</string>
+    <string name="plugins_remove">Remove</string>
+    <string name="plugins_remove_message">Remove %1$s and its data?</string>
+    <string name="plugins_perm_commands">add commands to the palette</string>
+    <string name="plugins_perm_editor_read">read the file you are editing</string>
+    <string name="plugins_perm_editor_write">change the text of the file you are editing</string>
+    <string name="plugins_perm_project_read">read the open project</string>
+    <string name="plugins_perm_project_write">create and overwrite files in your project</string>
+    <string name="plugins_perm_terminal">run commands in the terminal</string>
+    <string name="plugins_perm_network">use the network</string>
+    <string name="plugins_perm_panels">add panels</string>
+    <string name="plugins_perm_languages">add languages and syntax colouring</string>
+    <string name="plugins_perm_templates">add project templates</string>
+    <string name="plugins_perm_themes">add editor themes</string>
+    <string name="plugins_perm_events">be told when a project opens, a file is saved or a build ends</string>
+    <string name="plugins_perm_settings">add settings</string>
+</resources>

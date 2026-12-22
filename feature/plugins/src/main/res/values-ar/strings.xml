@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plugins_title">الإضافات</string>
+    <string name="plugins_intro">الإضافة بتضيف أوامر وأدوات للبيئة. هي كود بيشتغل جوه التطبيق نفسه، فما تثبّتش إلا إضافات من ناس بتثق فيهم.</string>
+    <string name="plugins_install_from_file">تثبيت من ملف</string>
+    <string name="plugins_empty">مفيش إضافات مثبّتة.</string>
+    <string name="plugins_item_title">%1$s %2$s</string>
+    <string name="plugins_status_running">شغّالة</string>
+    <string name="plugins_status_stopped">مفعّلة وغير شغّالة</string>
+    <string name="plugins_status_off">متوقفة</string>
+    <string name="plugins_status_crashed">اتوقفت بعد أعطال متكررة</string>
+    <string name="plugins_confirm_title">تثبيت %1$s %2$s؟</string>
+    <string name="plugins_confirm_by">من %1$s</string>
+    <string name="plugins_confirm_warning">الإضافة بتشتغل جوه التطبيق بنفس صلاحياته. الأذونات اللي تحت بتحدّ اللي تقدر الإضافة تطلبه من البيئة، لكن مش بتمنع إضافة خبيثة من إيذاء ملفاتك. ما تثبّتهاش إلا لو واثق في كاتبها.</string>
+    <string name="plugins_confirm_risky">تقدر تغيّر حاجات أو توصل لبرّه:</string>
+    <string name="plugins_confirm_other">وكمان تقدر:</string>
+    <string name="plugins_confirm_none">مش بتطلب أي أذونات.</string>
+    <string name="plugins_install">تثبيت</string>
+    <string name="plugins_installed">اتثبّتت %1$s.</string>
+    <string name="plugins_installed_not_started">اتثبّتت %1$s لكنها ما اشتغلتش: %2$s</string>
+    <string name="plugins_error_package">دي مش إضافة صالحة: %1$s</string>
+    <string name="plugins_error_install">تعذّر التثبيت: %1$s</string>
+    <string name="plugins_allowed">المسموح لها:</string>
+    <string name="plugins_crashes">فشلت %1$d مرة.</string>
+    <string name="plugins_switch_off">إيقاف</string>
+    <string name="plugins_switch_on">تشغيل</string>
+    <string name="plugins_remove">حذف</string>
+    <string name="plugins_remove_message">حذف %1$s وبياناتها؟</string>
+    <string name="plugins_perm_commands">تضيف أوامر لقائمة الأوامر</string>
+    <string name="plugins_perm_editor_read">تقرا الملف اللي بتحرره</string>
+    <string name="plugins_perm_editor_write">تغيّر نص الملف اللي بتحرره</string>
+    <string name="plugins_perm_project_read">تقرا المشروع المفتوح</string>
+    <string name="plugins_perm_project_write">تنشئ وتستبدل ملفات في مشروعك</string>
+    <string name="plugins_perm_terminal">تشغّل أوامر في الطرفية</string>
+    <string name="plugins_perm_network">تستخدم الشبكة</string>
+    <string name="plugins_perm_panels">تضيف لوحات</string>
+    <string name="plugins_perm_languages">تضيف لغات وتلوين صياغة</string>
+    <string name="plugins_perm_templates">تضيف قوالب مشاريع</string>
+    <string name="plugins_perm_themes">تضيف ثيمات للمحرر</string>
+    <string name="plugins_perm_events">تتعرف لما يتفتح مشروع أو يتحفظ ملف أو ينتهي بناء</string>
+    <string name="plugins_perm_settings">تضيف إعدادات</string>
+</resources>
