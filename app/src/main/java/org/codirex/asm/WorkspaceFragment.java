@@ -295,12 +295,6 @@ public final class WorkspaceFragment extends Fragment {
     }
   }
 
-  /** The shown file's path, for plugins; null when no tab is open. */
-  String shownFile() {
-    EditorFragment editor = editor();
-    return editor == null ? null : editor.shownFile();
-  }
-
   String shownText() {
     EditorFragment editor = editor();
     return editor == null ? null : editor.shownText();
