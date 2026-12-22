@@ -43,6 +43,7 @@ dependencies {
     implementation(project(":data:environment"))
     implementation(project(":data:toolchain"))
     implementation(project(":data:sdk"))
+    implementation(project(":data:plugin"))
     implementation(project(":feature:build"))
     implementation(project(":feature:editor"))
     implementation(project(":feature:preview"))

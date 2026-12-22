@@ -72,6 +72,9 @@ public final class MainActivity extends AppCompatActivity
 
   private String problemsProject;
 
+  /** The plugins (ADR-0049): their commands show in the palette. */
+  private PluginSupport plugins;
+
   /** The tasks that are working now (a build, a Gradle sync); the toolbar runs while there is one. */
   private final Set<String> busy = new HashSet<>();
 
@@ -109,6 +112,34 @@ public final class MainActivity extends AppCompatActivity
           .commit();
     }
     updateUpButton();
+    plugins =
+        new PluginSupport(
+            this,
+            new PluginSupport.Screen() {
+              @Override
+              public WorkspaceFragment workspace() {
+                return MainActivity.this.workspace();
+              }
+
+              @Override
+              public File projectDirectory() {
+                return problemsProject == null
+                    ? null
+                    : new File(getFilesDir(), "projects/" + problemsProject);
+              }
+
+              @Override
+              public void changed() {}
+            });
+    plugins.start();
+  }
+
+  @Override
+  protected void onDestroy() {
+    if (plugins != null) {
+      plugins.stop();
+    }
+    super.onDestroy();
   }
 
   @Override
@@ -253,6 +284,9 @@ public final class MainActivity extends AppCompatActivity
         .replace(R.id.container, WorkspaceFragment.newInstance(name))
         .addToBackStack(null)
         .commit();
+    if (plugins != null) {
+      plugins.projectOpened(new File(getFilesDir(), "projects/" + name.value()));
+    }
   }
 
   @Override
@@ -931,6 +965,9 @@ public final class MainActivity extends AppCompatActivity
     items.add(
         new PaletteItem(
             getString(R.string.palette_settings), "", R.drawable.ic_dock_build, this::showSettings));
+    if (plugins != null) {
+      items.addAll(plugins.paletteItems(R.drawable.ic_palette_run));
+    }
     return items;
   }
 

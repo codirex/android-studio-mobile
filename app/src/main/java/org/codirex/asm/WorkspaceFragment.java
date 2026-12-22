@@ -295,6 +295,32 @@ public final class WorkspaceFragment extends Fragment {
     }
   }
 
+  /** The shown file's path, for plugins; null when no tab is open. */
+  String shownFile() {
+    EditorFragment editor = editor();
+    return editor == null ? null : editor.shownFile();
+  }
+
+  String shownText() {
+    EditorFragment editor = editor();
+    return editor == null ? null : editor.shownText();
+  }
+
+  void replaceShownText(String text) {
+    EditorFragment editor = editor();
+    if (editor != null) {
+      editor.replaceShownText(text);
+    }
+  }
+
+  /** A plugin wrote this file: the editor reads it again if it is open. */
+  void pathChangedOnDisk(String relativePath) {
+    EditorFragment editor = editor();
+    if (editor != null) {
+      editor.reloadFromDisk(relativePath);
+    }
+  }
+
   private EditorFragment editor() {
     Fragment editor = getChildFragmentManager().findFragmentById(R.id.editor_container);
     return editor instanceof EditorFragment ? (EditorFragment) editor : null;

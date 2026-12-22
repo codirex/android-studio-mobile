@@ -183,6 +183,21 @@ public final class EditorFragment extends Fragment {
     return currentPath;
   }
 
+  /** The text on the screen for the shown file, or null when no tab is open. */
+  @Nullable
+  public String shownText() {
+    return binding != null && currentPath != null ? binding.editor.getText().toString() : null;
+  }
+
+  /** Replaces the whole text of the shown file (one undo step); nothing happens with no tab open. */
+  public void replaceShownText(String text) {
+    if (binding != null && currentPath != null && text != null) {
+      io.github.rosemoe.sora.text.Content content = binding.editor.getText();
+      int last = content.getLineCount() - 1;
+      content.replace(0, 0, last, content.getColumnCount(last), text);
+    }
+  }
+
   /** A file was changed on disk by another screen (the resources manager): its tab reads it again. */
   public void reloadFromDisk(String relativePath) {
     if (viewModel != null) {
