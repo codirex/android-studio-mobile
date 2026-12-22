@@ -39,6 +39,7 @@ import org.codirex.asm.feature.settings.SettingsHomeFragment;
 import org.codirex.asm.feature.settings.SettingsNavigator;
 import org.codirex.asm.feature.terminal.TerminalFragment;
 import org.codirex.asm.feature.environment.EnvironmentFragment;
+import org.codirex.asm.feature.plugins.PluginsFragment;
 import org.codirex.asm.feature.toolchain.ToolchainFragment;
 import org.codirex.asm.feature.toolchain.ToolchainNavigator;
 
@@ -60,7 +61,8 @@ public final class MainActivity extends AppCompatActivity
         SearchFragment.Host,
         ResourcesFragment.Host,
         DesignerFragment.Host,
-        CommandPaletteFragment.Host {
+        CommandPaletteFragment.Host,
+        PluginsFragment.Host {
 
   private static final String TASK_BUILD = "build";
 
@@ -74,6 +76,8 @@ public final class MainActivity extends AppCompatActivity
 
   /** The plugins (ADR-0049): their commands show in the palette. */
   private PluginSupport plugins;
+
+  private PluginsController pluginsController;
 
   /** The tasks that are working now (a build, a Gradle sync); the toolbar runs while there is one. */
   private final Set<String> busy = new HashSet<>();
@@ -360,6 +364,23 @@ public final class MainActivity extends AppCompatActivity
         .replace(R.id.container, new GitSettingsFragment())
         .addToBackStack(null)
         .commit();
+  }
+
+  /** The plugins screen: install, switch off and remove plugins (ADR-0049). */
+  void showPlugins() {
+    getSupportFragmentManager()
+        .beginTransaction()
+        .replace(R.id.container, new PluginsFragment())
+        .addToBackStack(null)
+        .commit();
+  }
+
+  @Override
+  public org.codirex.asm.feature.plugins.PluginsHost pluginsHost() {
+    if (pluginsController == null) {
+      pluginsController = new PluginsController(this, plugins);
+    }
+    return pluginsController;
   }
 
   @Override
@@ -965,6 +986,9 @@ public final class MainActivity extends AppCompatActivity
     items.add(
         new PaletteItem(
             getString(R.string.palette_settings), "", R.drawable.ic_dock_build, this::showSettings));
+    items.add(
+        new PaletteItem(
+            getString(R.string.palette_plugins), "", R.drawable.ic_palette_run, this::showPlugins));
     if (plugins != null) {
       items.addAll(plugins.paletteItems(R.drawable.ic_palette_run));
     }

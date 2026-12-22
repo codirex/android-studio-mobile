@@ -56,6 +56,7 @@ dependencies {
     implementation(project(":feature:settings"))
     implementation(project(":feature:onboarding"))
     implementation(project(":feature:git"))
+    implementation(project(":feature:plugins"))
     implementation(project(":core:storage"))
 
     implementation(libs.hilt.android)

@@ -52,8 +52,8 @@ classes are not visible, so a plugin cannot call them by name. (Reflection throu
 can still reach more; this is a speed bump, not a wall.) The `.dex` is copied to the plugin's folder
 and made read-only before it is loaded, as Android 14 requires.
 
-**Lifecycle and isolation.** `onLoad(PluginContext)` runs once on the main thread with a time
-limit; `onUnload()` when the plugin is disabled or removed. Every call from the host into plugin
+**Lifecycle and isolation.** `onLoad(PluginContext)` runs once on the main thread (nothing can
+interrupt a slow one, so it is only logged); `onUnload()` when the plugin is disabled or removed. Every call from the host into plugin
 code goes through a guard that catches `Throwable`; a plugin that throws three times in one session
 is disabled and the person is told. A plugin that blocks the main thread cannot be stopped
 (Android has no way to kill a thread), which is why work belongs on the `Executor` the context

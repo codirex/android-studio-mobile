@@ -43,6 +43,11 @@ public final class PluginStore {
     this.limits = limits;
   }
 
+  /** Reads and checks a package without installing it, so the person can see what it asks for. */
+  public PluginManifest inspect(File file) throws PluginException, IOException {
+    return PluginPackage.inspect(file, limits).manifest();
+  }
+
   /**
    * Installs the package. {@code approved} is what the person agreed to; it must cover everything
    * the manifest asks for. A plugin that is installed already is replaced and keeps its enabled
