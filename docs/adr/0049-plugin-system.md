@@ -71,6 +71,14 @@ against a corrupted or swapped download, not against a malicious author.
 read another plugin's. Enabled/disabled, the approved permissions and the crash count are kept by
 the host, not by the plugin.
 
+### Settings page
+
+A plugin with the `settings` permission may list `settings` in `plugin.json`: a `key`, a
+`type` (`boolean`, `string` or `choice`), a `title`, an optional `summary`, a `default` and, for a
+choice, its `choices`. The IDE draws the page (from the plugins screen: tap the plugin, then
+Settings) and keeps each value in the plugin's own preferences under its key, so the plugin reads
+it with `PluginContext.preferences()`. The page is data, not code: it works while the plugin is off.
+
 ## Consequences
 
 - A plugin is trusted code. The install prompt must say that plainly, and the catalog should be

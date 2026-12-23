@@ -31,4 +31,10 @@ public interface PluginsHost {
   void setEnabled(String pluginId, boolean enabled, Result<Void> result);
 
   void uninstall(String pluginId, Result<Void> result);
+
+  /** The lines of the plugin's settings page, from its manifest. */
+  List<org.codirex.asm.domain.plugin.PluginSetting> settings(String pluginId);
+
+  /** Where the plugin's settings are kept: the same preferences the plugin reads. */
+  android.content.SharedPreferences preferences(String pluginId);
 }

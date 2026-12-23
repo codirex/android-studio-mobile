@@ -376,6 +376,15 @@ public final class MainActivity extends AppCompatActivity
   }
 
   @Override
+  public void showPluginSettings(String pluginId) {
+    getSupportFragmentManager()
+        .beginTransaction()
+        .replace(R.id.container, org.codirex.asm.feature.plugins.PluginSettingsFragment.of(pluginId))
+        .addToBackStack(null)
+        .commit();
+  }
+
+  @Override
   public org.codirex.asm.feature.plugins.PluginsHost pluginsHost() {
     if (pluginsController == null) {
       pluginsController = new PluginsController(this, plugins);

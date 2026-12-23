@@ -41,4 +41,5 @@
     <string name="plugins_perm_settings">add settings</string>
     <string name="plugins_perm_summary">%1$d permissions · %2$d risky</string>
     <string name="plugins_perm_summary_none">No permissions</string>
+    <string name="plugins_settings">Settings</string>
 </resources>

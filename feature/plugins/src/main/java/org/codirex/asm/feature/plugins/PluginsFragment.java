@@ -34,6 +34,9 @@ public final class PluginsFragment extends Fragment {
   /** Implemented by the activity. */
   public interface Host {
     PluginsHost pluginsHost();
+
+    /** Shows the settings page of one plugin. */
+    void showPluginSettings(String pluginId);
   }
 
   private FragmentPluginsBinding binding;
@@ -250,7 +253,13 @@ public final class PluginsFragment extends Fragment {
                       }
                     }))
         .setNeutralButton(R.string.plugins_remove, (d, w) -> confirmRemove(plugin))
-        .setNegativeButton(android.R.string.cancel, null)
+        .setNegativeButton(
+            plugin.hasSettings ? R.string.plugins_settings : android.R.string.cancel,
+            (d, w) -> {
+              if (plugin.hasSettings) {
+                ((Host) requireActivity()).showPluginSettings(plugin.id);
+              }
+            })
         .show();
   }
 

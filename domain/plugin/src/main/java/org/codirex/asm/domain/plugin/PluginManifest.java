@@ -36,6 +36,7 @@ public final class PluginManifest {
   private final List<String> grammars;
   private final List<String> themes;
   private final List<String> templates;
+  private final List<PluginSetting> settings;
 
   private PluginManifest(
       String id,
@@ -49,7 +50,8 @@ public final class PluginManifest {
       Set<PluginPermission> permissions,
       List<String> grammars,
       List<String> themes,
-      List<String> templates) {
+      List<String> templates,
+      List<PluginSetting> settings) {
     this.id = id;
     this.name = name;
     this.version = version;
@@ -62,6 +64,7 @@ public final class PluginManifest {
     this.grammars = Collections.unmodifiableList(grammars);
     this.themes = Collections.unmodifiableList(themes);
     this.templates = Collections.unmodifiableList(templates);
+    this.settings = Collections.unmodifiableList(settings);
   }
 
   /** Reads a manifest. {@code entry} may be empty for a plugin that only carries data. */
@@ -138,6 +141,31 @@ public final class PluginManifest {
     if (!templates.isEmpty() && !permissions.contains(PluginPermission.TEMPLATES)) {
       throw new PluginException("templates need the 'templates' permission");
     }
+    List<PluginSetting> settings = new ArrayList<>();
+    Object rawSettings = map.get("settings");
+    if (rawSettings != null) {
+      if (!(rawSettings instanceof List)) {
+        throw new PluginException("settings must be a list");
+      }
+      List<?> list = (List<?>) rawSettings;
+      if (list.size() > PluginSetting.MAX_COUNT) {
+        throw new PluginException("settings has more than " + PluginSetting.MAX_COUNT + " entries");
+      }
+      Set<String> keys = new java.util.HashSet<>();
+      for (Object item : list) {
+        if (!(item instanceof Map)) {
+          throw new PluginException("each setting must be an object");
+        }
+        PluginSetting setting = PluginSetting.parse((Map<?, ?>) item);
+        if (!keys.add(setting.key())) {
+          throw new PluginException("two settings share the key " + setting.key());
+        }
+        settings.add(setting);
+      }
+      if (!settings.isEmpty() && !permissions.contains(PluginPermission.SETTINGS)) {
+        throw new PluginException("settings need the 'settings' permission");
+      }
+    }
     return new PluginManifest(
         id,
         name,
@@ -150,7 +178,8 @@ public final class PluginManifest {
         permissions,
         grammars,
         themes,
-        templates);
+        templates,
+        settings);
   }
 
   private static String text(Map<?, ?> map, String key, boolean required, int max)
@@ -285,6 +314,11 @@ public final class PluginManifest {
 
   public List<String> templates() {
     return templates;
+  }
+
+  /** The lines of the plugin's settings page, or none. */
+  public List<PluginSetting> settings() {
+    return settings;
   }
 
   /** Whether this build of the IDE offers the API the plugin needs. */

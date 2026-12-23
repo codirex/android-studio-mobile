@@ -23,6 +23,9 @@ public final class PluginInfo {
   /** The icon file, or null for the default icon. */
   public final String iconPath;
 
+  /** Whether the plugin declares a settings page. */
+  public final boolean hasSettings;
+
   public PluginInfo(
       String id,
       String name,
@@ -34,7 +37,8 @@ public final class PluginInfo {
       int crashes,
       List<String> permissions,
       int riskyCount,
-      String iconPath) {
+      String iconPath,
+      boolean hasSettings) {
     this.id = id;
     this.name = name;
     this.version = version;
@@ -46,5 +50,6 @@ public final class PluginInfo {
     this.permissions = permissions;
     this.riskyCount = riskyCount;
     this.iconPath = iconPath;
+    this.hasSettings = hasSettings;
   }
 }

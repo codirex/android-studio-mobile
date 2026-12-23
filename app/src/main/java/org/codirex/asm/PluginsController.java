@@ -73,7 +73,23 @@ final class PluginsController implements PluginsHost {
         plugin.crashes(),
         permissions,
         risky,
-        iconFile == null ? null : iconFile.getPath());
+        iconFile == null ? null : iconFile.getPath(),
+        !manifest.settings().isEmpty());
+  }
+
+  @Override
+  public List<org.codirex.asm.domain.plugin.PluginSetting> settings(String pluginId) {
+    for (InstalledPlugin plugin : support.store().installed()) {
+      if (plugin.manifest().id().equals(pluginId)) {
+        return plugin.manifest().settings();
+      }
+    }
+    return new ArrayList<>();
+  }
+
+  @Override
+  public android.content.SharedPreferences preferences(String pluginId) {
+    return support.preferences(pluginId);
   }
 
   @Override
