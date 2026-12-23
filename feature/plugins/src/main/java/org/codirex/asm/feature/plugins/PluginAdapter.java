@@ -76,7 +76,7 @@ final class PluginAdapter extends RecyclerView.Adapter<PluginAdapter.Holder> {
     if (!plugin.enabled) {
       boolean crashed = plugin.crashes >= 3;
       label = crashed ? R.string.plugins_status_crashed : R.string.plugins_status_off;
-      color = crashed ? com.google.android.material.R.attr.colorError : com.google.android.material.R.attr.colorOnSurfaceVariant;
+      color = crashed ? androidx.appcompat.R.attr.colorError : com.google.android.material.R.attr.colorOnSurfaceVariant;
     } else if (plugin.running) {
       label = R.string.plugins_status_running;
       color = android.R.attr.colorPrimary;
