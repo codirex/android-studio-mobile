@@ -20,6 +20,7 @@ import org.codirex.asm.domain.plugin.PluginException;
 import org.codirex.asm.domain.plugin.PluginManifest;
 import org.codirex.asm.domain.plugin.PluginPermission;
 import org.codirex.asm.feature.plugins.PluginInfo;
+import org.codirex.asm.feature.plugins.PluginPreview;
 import org.codirex.asm.feature.plugins.PluginsHost;
 
 /**
@@ -53,9 +54,14 @@ final class PluginsController implements PluginsHost {
   private PluginInfo info(InstalledPlugin plugin) {
     PluginManifest manifest = plugin.manifest();
     List<String> permissions = new ArrayList<>();
+    int risky = 0;
     for (PluginPermission permission : plugin.approved()) {
       permissions.add(permission.id());
+      if (permission.risky()) {
+        risky++;
+      }
     }
+    File iconFile = plugin.iconFile();
     return new PluginInfo(
         manifest.id(),
         manifest.name(),
@@ -65,21 +71,24 @@ final class PluginsController implements PluginsHost {
         plugin.enabled(),
         support.host().isRunning(manifest.id()),
         plugin.crashes(),
-        permissions);
+        permissions,
+        risky,
+        iconFile == null ? null : iconFile.getPath());
   }
 
   @Override
-  public void inspect(final Uri file, final Result<PluginManifest> result) {
+  public void inspect(final Uri file, final Result<PluginPreview> result) {
     support
         .background()
         .execute(
             () -> {
-              PluginManifest manifest = null;
+              PluginPreview preview = null;
               String error = null;
               File copy = null;
               try {
                 copy = copyOf(file);
-                manifest = support.store().inspect(copy);
+                PluginManifest manifest = support.store().inspect(copy);
+                preview = new PluginPreview(manifest, support.store().iconOf(copy, manifest));
               } catch (PluginException | IOException | RuntimeException e) {
                 error = describe(e);
               } finally {
@@ -87,7 +96,7 @@ final class PluginsController implements PluginsHost {
                   copy.deleteOnExit();
                 }
               }
-              deliver(result, manifest, error);
+              deliver(result, preview, error);
             });
   }
 
@@ -158,7 +167,7 @@ final class PluginsController implements PluginsHost {
     result.done(null, error);
   }
 
-  private void deliver(final Result<PluginManifest> result, final PluginManifest value, final String error) {
+  private void deliver(final Result<PluginPreview> result, final PluginPreview value, final String error) {
     main.post(() -> result.done(value, error));
   }
 

@@ -25,6 +25,9 @@ final class PluginPackage {
   static final String MANIFEST = "plugin.json";
   static final String DEX = "classes.dex";
 
+  /** An icon bigger than this is refused: it is a 96 dp picture, not a photograph. */
+  static final long MAX_ICON_BYTES = 256 * 1024;
+
   /** What the limits allow; the defaults are for real use, tests pass smaller ones. */
   static final class Limits {
     final long maxFileBytes;
@@ -108,9 +111,47 @@ final class PluginPackage {
       for (String path : manifest.templates()) {
         requirePresent(names, path);
       }
+      if (!manifest.icon().isEmpty()) {
+        ZipEntry icon = zip.getEntry(manifest.icon());
+        if (icon == null || icon.isDirectory()) {
+          throw new PluginException(
+              "the manifest names the icon " + manifest.icon() + " but it is not in the plugin file");
+        }
+        long iconSize = icon.getSize() < 0 ? measure(zip, icon, MAX_ICON_BYTES + 1) : icon.getSize();
+        if (iconSize > MAX_ICON_BYTES) {
+          throw new PluginException("the icon is larger than " + (MAX_ICON_BYTES >> 10) + " KB");
+        }
+      }
       return new PluginPackage(manifest, hasDex);
     } catch (ZipException e) {
       throw new PluginException("the plugin file is not a valid ZIP: " + e.getMessage(), e);
+    }
+  }
+
+  /** The icon's bytes, or null when the plugin has none. The package was checked by {@link #inspect}. */
+  static byte[] readIcon(File file, PluginManifest manifest) throws IOException {
+    if (manifest.icon().isEmpty()) {
+      return null;
+    }
+    try (ZipFile zip = new ZipFile(file)) {
+      ZipEntry entry = zip.getEntry(manifest.icon());
+      if (entry == null || entry.isDirectory()) {
+        return null;
+      }
+      try (InputStream in = zip.getInputStream(entry)) {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        byte[] buffer = new byte[8 * 1024];
+        long total = 0;
+        int n;
+        while ((n = in.read(buffer)) > 0) {
+          total += n;
+          if (total > MAX_ICON_BYTES) {
+            return null;
+          }
+          out.write(buffer, 0, n);
+        }
+        return out.toByteArray();
+      }
     }
   }
 

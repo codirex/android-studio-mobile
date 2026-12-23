@@ -39,4 +39,6 @@
     <string name="plugins_perm_themes">add editor themes</string>
     <string name="plugins_perm_events">be told when a project opens, a file is saved or a build ends</string>
     <string name="plugins_perm_settings">add settings</string>
+    <string name="plugins_perm_summary">%1$d permissions · %2$d risky</string>
+    <string name="plugins_perm_summary_none">No permissions</string>
 </resources>

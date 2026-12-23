@@ -48,6 +48,11 @@ public final class PluginStore {
     return PluginPackage.inspect(file, limits).manifest();
   }
 
+  /** The plugin's icon from a package that {@link #inspect} accepted, or null when it has none. */
+  public byte[] iconOf(File file, PluginManifest manifest) throws IOException {
+    return PluginPackage.readIcon(file, manifest);
+  }
+
   /**
    * Installs the package. {@code approved} is what the person agreed to; it must cover everything
    * the manifest asks for. A plugin that is installed already is replaced and keeps its enabled

@@ -31,6 +31,7 @@ public final class PluginManifest {
   private final String description;
   private final String author;
   private final String entry;
+  private final String icon;
   private final Set<PluginPermission> permissions;
   private final List<String> grammars;
   private final List<String> themes;
@@ -44,6 +45,7 @@ public final class PluginManifest {
       String description,
       String author,
       String entry,
+      String icon,
       Set<PluginPermission> permissions,
       List<String> grammars,
       List<String> themes,
@@ -55,6 +57,7 @@ public final class PluginManifest {
     this.description = description;
     this.author = author;
     this.entry = entry;
+    this.icon = icon;
     this.permissions = Collections.unmodifiableSet(permissions);
     this.grammars = Collections.unmodifiableList(grammars);
     this.themes = Collections.unmodifiableList(themes);
@@ -90,6 +93,18 @@ public final class PluginManifest {
     String entry = text(map, "entry", false, 200);
     if (!entry.isEmpty() && !CLASS_NAME.matcher(entry).matches()) {
       throw new PluginException("entry is not a class name: " + entry);
+    }
+
+    String icon = text(map, "icon", false, 200);
+    if (!icon.isEmpty()) {
+      String lower = icon.toLowerCase(java.util.Locale.ROOT);
+      if (!isSafeRelativePath(icon) || icon.endsWith("/")) {
+        throw new PluginException("icon is not a file inside the plugin: " + icon);
+      }
+      if (!(lower.endsWith(".png") || lower.endsWith(".webp") || lower.endsWith(".jpg")
+          || lower.endsWith(".jpeg"))) {
+        throw new PluginException("icon must be a PNG, WebP or JPEG file: " + icon);
+      }
     }
 
     Set<PluginPermission> permissions = EnumSet.noneOf(PluginPermission.class);
@@ -131,6 +146,7 @@ public final class PluginManifest {
         text(map, "description", false, 500),
         text(map, "author", false, 120),
         entry,
+        icon,
         permissions,
         grammars,
         themes,
@@ -248,6 +264,11 @@ public final class PluginManifest {
   /** The class that starts the plugin, or empty for a plugin that only carries data. */
   public String entry() {
     return entry;
+  }
+
+  /** The icon's path inside the package, or empty when the plugin has none. */
+  public String icon() {
+    return icon;
   }
 
   public Set<PluginPermission> permissions() {

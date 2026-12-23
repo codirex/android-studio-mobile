@@ -39,4 +39,6 @@
     <string name="plugins_perm_themes">تضيف ثيمات للمحرر</string>
     <string name="plugins_perm_events">تتعرف لما يتفتح مشروع أو يتحفظ ملف أو ينتهي بناء</string>
     <string name="plugins_perm_settings">تضيف إعدادات</string>
+    <string name="plugins_perm_summary">%1$d أذونات · %2$d خطرة</string>
+    <string name="plugins_perm_summary_none">بدون أذونات</string>
 </resources>

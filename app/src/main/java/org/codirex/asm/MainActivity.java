@@ -988,7 +988,7 @@ public final class MainActivity extends AppCompatActivity
             getString(R.string.palette_settings), "", R.drawable.ic_dock_build, this::showSettings));
     items.add(
         new PaletteItem(
-            getString(R.string.palette_plugins), "", R.drawable.ic_palette_run, this::showPlugins));
+            getString(R.string.palette_plugins), "", R.drawable.ic_palette_plugins, this::showPlugins));
     if (plugins != null) {
       items.addAll(plugins.paletteItems(R.drawable.ic_palette_run));
     }

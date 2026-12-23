@@ -65,6 +65,15 @@ public final class InstalledPlugin {
     return dex.isFile() ? dex : null;
   }
 
+  /** The icon file, or null when the plugin has none. */
+  public File iconFile() {
+    if (manifest.icon().isEmpty()) {
+      return null;
+    }
+    File icon = new File(directory, manifest.icon());
+    return icon.isFile() ? icon : null;
+  }
+
   public boolean allows(PluginPermission permission) {
     return approved.contains(permission);
   }

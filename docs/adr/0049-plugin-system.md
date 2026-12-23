@@ -20,7 +20,9 @@ IDE. It does not make a hostile plugin harmless, and the install prompt says so.
 
 **Package.** A plugin is a ZIP named `*.asmext` with, at the root: `plugin.json` (the manifest,
 `PluginManifest`), `classes.dex` (optional: a plugin may carry only data), and the data files the
-manifest names under `provides` (TextMate grammars, theme files, template folders). A path that is
+manifest names under `provides` (TextMate grammars, theme files, template folders). An optional `icon` in the manifest names a PNG, WebP or JPEG of at most
+256 KB in the package; it is shown in the plugin list and the install prompt (a default puzzle-piece icon when
+absent). A path that is
 absolute, contains `..` or `\` is refused. The id is reverse domain style (`com.example.name`).
 
 **Permissions.** The manifest lists what the plugin needs (`commands`, `editor.read`,

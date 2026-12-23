@@ -1,5 +1,6 @@
 package org.codirex.asm.feature.plugins;
 
+import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -19,6 +20,7 @@ import java.util.List;
 import java.util.Set;
 import org.codirex.asm.domain.plugin.PluginManifest;
 import org.codirex.asm.domain.plugin.PluginPermission;
+import org.codirex.asm.feature.plugins.databinding.DialogInstallBinding;
 import org.codirex.asm.feature.plugins.databinding.FragmentPluginsBinding;
 
 /**
@@ -97,21 +99,22 @@ public final class PluginsFragment extends Fragment {
     binding.progress.setVisibility(View.VISIBLE);
     host.inspect(
         file,
-        (manifest, error) -> {
+        (preview, error) -> {
           if (binding == null) {
             return;
           }
           binding.progress.setVisibility(View.GONE);
-          if (manifest == null) {
+          if (preview == null) {
             say(getString(R.string.plugins_error_package, error));
           } else {
-            confirm(file, manifest);
+            confirm(file, preview);
           }
         });
   }
 
   /** What the plugin asks for, risky first, and the plain warning; installing needs a yes. */
-  private void confirm(final Uri file, PluginManifest manifest) {
+  private void confirm(final Uri file, PluginPreview preview) {
+    PluginManifest manifest = preview.manifest;
     StringBuilder text = new StringBuilder();
     text.append(getString(R.string.plugins_confirm_warning)).append("\n\n");
     List<PluginPermission> risky = manifest.riskyPermissions();
@@ -139,10 +142,24 @@ public final class PluginsFragment extends Fragment {
     }
     final Set<PluginPermission> approved = EnumSet.noneOf(PluginPermission.class);
     approved.addAll(manifest.permissions());
-    String author = manifest.author() == null || manifest.author().isEmpty() ? manifest.id() : manifest.author();
+    String author =
+        manifest.author() == null || manifest.author().isEmpty() ? manifest.id() : manifest.author();
+
+    DialogInstallBinding dialog = DialogInstallBinding.inflate(LayoutInflater.from(requireContext()));
+    dialog.title.setText(getString(R.string.plugins_item_title, manifest.name(), manifest.version().toString()));
+    dialog.by.setText(getString(R.string.plugins_confirm_by, author));
+    dialog.details.setText(text.toString().trim());
+    int sizePx = Math.round(56 * getResources().getDisplayMetrics().density);
+    Bitmap icon = PluginIcons.fromBytes(preview.icon, sizePx);
+    if (icon != null) {
+      dialog.icon.setImageBitmap(icon);
+    } else {
+      dialog.icon.setImageResource(R.drawable.ic_plugin);
+      int pad = Math.round(14 * getResources().getDisplayMetrics().density);
+      dialog.icon.setPadding(pad, pad, pad, pad);
+    }
     new MaterialAlertDialogBuilder(requireContext())
-        .setTitle(getString(R.string.plugins_confirm_title, manifest.name(), manifest.version().toString()))
-        .setMessage(getString(R.string.plugins_confirm_by, author) + "\n\n" + text)
+        .setView(dialog.getRoot())
         .setPositiveButton(R.string.plugins_install, (d, w) -> install(file, approved))
         .setNegativeButton(android.R.string.cancel, null)
         .show();
