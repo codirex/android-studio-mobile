@@ -3,7 +3,6 @@ package org.codirex.asm.feature.plugins;
 import android.net.Uri;
 import java.util.List;
 import java.util.Set;
-import org.codirex.asm.domain.plugin.PluginManifest;
 import org.codirex.asm.domain.plugin.PluginPermission;
 
 /**
@@ -21,7 +20,7 @@ public interface PluginsHost {
   List<PluginInfo> plugins();
 
   /** Reads the package at {@code file} and checks it, without installing, to show what it asks for. */
-  void inspect(Uri file, Result<PluginManifest> result);
+  void inspect(Uri file, Result<PluginPreview> result);
 
   /**
    * Installs the package with the permissions the person approved, and starts it. On success the

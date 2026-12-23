@@ -17,6 +17,12 @@ public final class PluginInfo {
   /** Every permission the person approved, as the ids of plugin.json. */
   public final List<String> permissions;
 
+  /** How many of those change things or reach outside (the ones the install prompt warns about). */
+  public final int riskyCount;
+
+  /** The icon file, or null for the default icon. */
+  public final String iconPath;
+
   public PluginInfo(
       String id,
       String name,
@@ -26,7 +32,9 @@ public final class PluginInfo {
       boolean enabled,
       boolean running,
       int crashes,
-      List<String> permissions) {
+      List<String> permissions,
+      int riskyCount,
+      String iconPath) {
     this.id = id;
     this.name = name;
     this.version = version;
@@ -36,5 +44,7 @@ public final class PluginInfo {
     this.running = running;
     this.crashes = crashes;
     this.permissions = permissions;
+    this.riskyCount = riskyCount;
+    this.iconPath = iconPath;
   }
 }
