@@ -1,0 +1,26 @@
+{
+  "id": "com.example.hello",
+  "name": "Hello",
+  "version": "1.0.0",
+  "minApi": 1,
+  "author": "ASM samples",
+  "description": "A sample: a command, a panel built from the plugin's own resources, and a settings page.",
+  "entry": "org.codirex.asm.sample.hello.HelloPlugin",
+  "resources": "res/plugin.apk",
+  "permissions": ["commands", "panels", "settings"],
+  "settings": [
+    {
+      "key": "name",
+      "type": "string",
+      "title": "Name",
+      "summary": "Who the plugin greets",
+      "default": "world"
+    },
+    {
+      "key": "shout",
+      "type": "boolean",
+      "title": "Shout",
+      "summary": "Greet in capital letters"
+    }
+  ]
+}
