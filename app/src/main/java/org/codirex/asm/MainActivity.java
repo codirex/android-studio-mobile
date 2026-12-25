@@ -134,6 +134,15 @@ public final class MainActivity extends AppCompatActivity
 
               @Override
               public void changed() {}
+
+              @Override
+              public void showPanel(String pluginId, String panelId, String title) {
+                getSupportFragmentManager()
+                    .beginTransaction()
+                    .replace(R.id.container, PluginPanelFragment.of(pluginId, panelId, title))
+                    .addToBackStack(null)
+                    .commit();
+              }
             });
     plugins.start();
   }
@@ -373,6 +382,11 @@ public final class MainActivity extends AppCompatActivity
         .replace(R.id.container, new PluginsFragment())
         .addToBackStack(null)
         .commit();
+  }
+
+  /** The plugins, for a panel to ask for its fragment. */
+  PluginSupport pluginSupport() {
+    return plugins;
   }
 
   @Override

@@ -24,6 +24,15 @@ public interface PluginContext {
   /** Preferences only this plugin can read. */
   SharedPreferences preferences();
 
+  /**
+   * A context that reads the plugin's own resources (the APK named by {@code resources} in
+   * plugin.json): layouts, drawables, strings, dimensions and its theme {@code PluginTheme}. Inflate
+   * with {@code LayoutInflater.from(pluginContext())}. Use the framework's widgets in layouts;
+   * the IDE's own libraries (Material, AppCompat) are not part of the plugin's resources. Throws
+   * {@link IllegalStateException} when the plugin has none.
+   */
+  Context pluginContext();
+
   /** Where to run anything slow. Results go back to the screen with {@link #runOnMainThread}. */
   Executor background();
 

@@ -53,6 +53,12 @@ public interface HostServices {
 
   Registration addPanel(String pluginId, String panelId, String title, PanelFactory factory);
 
+  /**
+   * A context that reads the plugin's own resources from {@code resourcesApk} and loads classes
+   * (custom views) through {@code loader}.
+   */
+  Context resourceContext(String pluginId, File resourcesApk, ClassLoader loader) throws IOException;
+
   /** A plugin was switched off by the host (it crashed too often); tell the person. */
   void pluginDisabled(String pluginId, String reason);
 }

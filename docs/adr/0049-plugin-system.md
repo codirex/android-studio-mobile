@@ -71,6 +71,20 @@ against a corrupted or swapped download, not against a malicious author.
 read another plugin's. Enabled/disabled, the approved permissions and the crash count are kept by
 the host, not by the plugin.
 
+### Resources and panels
+
+A plugin may carry its own resources: `resources` in `plugin.json` names an APK inside the package
+(built with aapt2 or taken from a Gradle module). `PluginContext.pluginContext()` is a context over
+that APK, so layouts, drawables and strings work as in any app. The resources stay **separate** from
+the IDE's: the plugin's theme is `PluginTheme` when the APK defines one, else a plain platform theme
+of the IDE's light or dark mode, and the IDE's libraries (Material, AppCompat) are not in the
+plugin's resource table, so layouts use the framework's widgets and the plugin's own views.
+
+A panel is a `Fragment` made by the plugin's `PanelFactory` and shown full screen from the command
+palette. The fragment's class lives in the plugin's code, which the IDE cannot reload after the app
+was killed, so then the IDE makes a fresh one. Its callbacks run on the IDE's main thread without a
+guard: a failure while the panel opens is caught and counted against the plugin, a later one is not.
+
 ### Settings page
 
 A plugin with the `settings` permission may list `settings` in `plugin.json`: a `key`, a

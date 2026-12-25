@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="palette_plugins">Plugins</string>
+    <string name="plugin_panel_missing">This panel is not available. Is its plugin switched on?</string>
 </resources>

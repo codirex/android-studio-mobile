@@ -122,6 +122,13 @@ final class PluginPackage {
           throw new PluginException("the icon is larger than " + (MAX_ICON_BYTES >> 10) + " KB");
         }
       }
+      if (!manifest.resources().isEmpty()) {
+        ZipEntry resources = zip.getEntry(manifest.resources());
+        if (resources == null || resources.isDirectory()) {
+          throw new PluginException(
+              "the manifest names the resources " + manifest.resources() + " but they are not in the plugin file");
+        }
+      }
       return new PluginPackage(manifest, hasDex);
     } catch (ZipException e) {
       throw new PluginException("the plugin file is not a valid ZIP: " + e.getMessage(), e);
@@ -211,6 +218,12 @@ final class PluginPackage {
     File dex = new File(target, DEX);
     if (dex.isFile() && !dex.setReadOnly()) {
       throw new IOException("cannot make " + DEX + " read-only");
+    }
+    if (!manifest.resources().isEmpty()) {
+      File resources = new File(target, manifest.resources());
+      if (resources.isFile() && !resources.setReadOnly()) {
+        throw new IOException("cannot make " + manifest.resources() + " read-only");
+      }
     }
   }
 

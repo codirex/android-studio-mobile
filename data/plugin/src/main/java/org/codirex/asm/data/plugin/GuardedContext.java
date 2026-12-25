@@ -2,7 +2,7 @@ package org.codirex.asm.data.plugin;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.view.View;
+import androidx.fragment.app.Fragment;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -38,12 +38,35 @@ final class GuardedContext implements PluginContext {
   private final File dataDirectory;
   private final Failures failures;
   private final List<Registration> registrations = new ArrayList<>();
+  private ClassLoader loader = GuardedContext.class.getClassLoader();
+  private Context resourceContext;
 
   GuardedContext(InstalledPlugin plugin, HostServices host, File dataDirectory, Failures failures) {
     this.plugin = plugin;
     this.host = host;
     this.dataDirectory = dataDirectory;
     this.failures = failures;
+  }
+
+  /** The loader of the plugin's code, for the views its layouts name. Set before {@code onLoad}. */
+  void setClassLoader(ClassLoader loader) {
+    this.loader = loader;
+  }
+
+  @Override
+  public synchronized Context pluginContext() {
+    if (resourceContext == null) {
+      java.io.File apk = plugin.resourcesFile();
+      if (apk == null) {
+        throw new IllegalStateException(id() + " has no resources; add 'resources' to plugin.json");
+      }
+      try {
+        resourceContext = host.resourceContext(id(), apk, loader);
+      } catch (IOException | RuntimeException e) {
+        throw new IllegalStateException("cannot load the resources of " + id() + ": " + e.getMessage(), e);
+      }
+    }
+    return resourceContext;
   }
 
   private String id() {
@@ -252,16 +275,16 @@ final class GuardedContext implements PluginContext {
     return (panelId, title, factory) -> {
       need(PluginPermission.PANELS);
       PanelFactory guarded =
-          context -> {
+          () -> {
             try {
-              View view = factory.create(context);
-              if (view == null) {
-                throw new IllegalStateException("the panel " + panelId + " made no view");
+              Fragment fragment = factory.create();
+              if (fragment == null) {
+                throw new IllegalStateException("the panel " + panelId + " made no fragment");
               }
-              return view;
+              return fragment;
             } catch (Throwable t) {
               failures.failed("panel " + panelId, t);
-              return new View(context);
+              return null;
             }
           };
       return track(host.addPanel(id(), panelId, title, guarded));

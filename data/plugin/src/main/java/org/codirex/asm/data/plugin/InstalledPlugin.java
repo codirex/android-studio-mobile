@@ -74,6 +74,15 @@ public final class InstalledPlugin {
     return icon.isFile() ? icon : null;
   }
 
+  /** The plugin's resources APK, or null when it has none. */
+  public File resourcesFile() {
+    if (manifest.resources().isEmpty()) {
+      return null;
+    }
+    File resources = new File(directory, manifest.resources());
+    return resources.isFile() ? resources : null;
+  }
+
   public boolean allows(PluginPermission permission) {
     return approved.contains(permission);
   }

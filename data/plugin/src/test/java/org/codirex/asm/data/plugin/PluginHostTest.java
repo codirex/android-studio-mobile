@@ -73,6 +73,9 @@ public final class PluginHostTest {
     final List<String> disabled = new ArrayList<>();
     final List<String> written = new ArrayList<>();
     String text = "text";
+    File lastResources;
+    ClassLoader lastLoader;
+    boolean resourcesFail;
     String path = "src/A.java";
 
     @Override
@@ -163,6 +166,17 @@ public final class PluginHostTest {
       final String key = pluginId + "/" + panelId;
       panels.put(key, factory);
       return () -> panels.remove(key);
+    }
+
+    @Override
+    public Context resourceContext(String pluginId, File resourcesApk, ClassLoader loader)
+        throws IOException {
+      if (resourcesFail) {
+        throw new IOException("not an APK");
+      }
+      lastResources = resourcesApk;
+      lastLoader = loader;
+      return null;
     }
 
     @Override
@@ -371,14 +385,14 @@ public final class PluginHostTest {
   }
 
   @Test
-  public void aPanelThatFailsGivesAnEmptyViewInsteadOfCrashing() throws Exception {
-    onLoadBody = c -> c.panels().add("p", "Panel", context -> {
-      throw new IllegalStateException("view");
+  public void aPanelThatFailsGivesNothingInsteadOfCrashing() throws Exception {
+    onLoadBody = c -> c.panels().add("p", "Panel", () -> {
+      throw new IllegalStateException("fragment");
     });
     InstalledPlugin p = install(CONFIGURABLE, "panels");
     host.load(p);
     PanelFactory factory = fake.panels.get(p.manifest().id() + "/p");
-    assertNotNull(factory.create(null));
+    assertNull(factory.create());
     assertEquals(1, store.get(p.manifest().id()).crashes());
   }
 

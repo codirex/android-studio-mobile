@@ -32,6 +32,7 @@ public final class PluginManifest {
   private final String author;
   private final String entry;
   private final String icon;
+  private final String resources;
   private final Set<PluginPermission> permissions;
   private final List<String> grammars;
   private final List<String> themes;
@@ -47,6 +48,7 @@ public final class PluginManifest {
       String author,
       String entry,
       String icon,
+      String resources,
       Set<PluginPermission> permissions,
       List<String> grammars,
       List<String> themes,
@@ -60,6 +62,7 @@ public final class PluginManifest {
     this.author = author;
     this.entry = entry;
     this.icon = icon;
+    this.resources = resources;
     this.permissions = Collections.unmodifiableSet(permissions);
     this.grammars = Collections.unmodifiableList(grammars);
     this.themes = Collections.unmodifiableList(themes);
@@ -108,6 +111,14 @@ public final class PluginManifest {
           || lower.endsWith(".jpeg"))) {
         throw new PluginException("icon must be a PNG, WebP or JPEG file: " + icon);
       }
+    }
+
+    String resources = text(map, "resources", false, 200);
+    if (!resources.isEmpty()
+        && (!isSafeRelativePath(resources)
+            || resources.endsWith("/")
+            || !resources.toLowerCase(java.util.Locale.ROOT).endsWith(".apk"))) {
+      throw new PluginException("resources is not an .apk file inside the plugin: " + resources);
     }
 
     Set<PluginPermission> permissions = EnumSet.noneOf(PluginPermission.class);
@@ -175,6 +186,7 @@ public final class PluginManifest {
         text(map, "author", false, 120),
         entry,
         icon,
+        resources,
         permissions,
         grammars,
         themes,
@@ -298,6 +310,14 @@ public final class PluginManifest {
   /** The icon's path inside the package, or empty when the plugin has none. */
   public String icon() {
     return icon;
+  }
+
+  /**
+   * The plugin's own resources (layouts, drawables, strings), an APK inside the package, or empty
+   * when it has none.
+   */
+  public String resources() {
+    return resources;
   }
 
   public Set<PluginPermission> permissions() {

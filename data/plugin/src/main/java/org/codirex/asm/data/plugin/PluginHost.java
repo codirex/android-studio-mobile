@@ -96,7 +96,7 @@ public final class PluginHost {
     AsmPlugin instance = null;
     File dex = plugin.dexFile();
     if (dex != null) {
-      instance = instantiate(plugin, dex);
+      instance = instantiate(plugin, dex, context);
       try {
         instance.onLoad(context);
       } catch (Throwable t) {
@@ -108,12 +108,14 @@ public final class PluginHost {
     running.put(id, new Running(plugin, instance, context));
   }
 
-  private AsmPlugin instantiate(InstalledPlugin plugin, File dex) throws PluginException {
+  private AsmPlugin instantiate(InstalledPlugin plugin, File dex, GuardedContext context)
+      throws PluginException {
     String entry = plugin.manifest().entry();
     try {
       ClassLoader loader =
           codeLoader.create(
               dex, new File(workRoot, plugin.manifest().id()), new PluginClassFilter(platformLoader));
+      context.setClassLoader(loader);
       Class<?> type = Class.forName(entry, true, loader);
       if (!AsmPlugin.class.isAssignableFrom(type)) {
         throw new PluginException(entry + " does not implement AsmPlugin");

@@ -19,13 +19,14 @@ import org.codirex.asm.data.plugin.HostServices;
 import org.codirex.asm.data.plugin.PluginHost;
 import org.codirex.asm.data.plugin.PluginStore;
 import org.codirex.asm.plugin.api.PanelFactory;
+import androidx.fragment.app.Fragment;
 import org.codirex.asm.plugin.api.Registration;
 
 /**
  * Connects the plugin host (ADR-0049) to the running app: the plugins' commands show in the command
  * palette, and a plugin can read and change the shown file, open files and write into the open
- * project. Panels and the build and save events are not shown yet; a plugin that asks for them is
- * told in the log, nothing more.
+ * project, and a plugin's panels open from the palette. The build and save events are not
+ * delivered yet; a plugin that asks for them is told in the log, nothing more.
  */
 final class PluginSupport implements HostServices {
 
@@ -38,6 +39,9 @@ final class PluginSupport implements HostServices {
     File projectDirectory();
 
     void changed();
+
+    /** Opens a panel of a plugin. */
+    void showPanel(String pluginId, String panelId, String title);
   }
 
   /** A command a plugin added. */
@@ -53,6 +57,21 @@ final class PluginSupport implements HostServices {
     }
   }
 
+  /** A panel a plugin added. */
+  static final class Panel {
+    final String pluginId;
+    final String panelId;
+    final String title;
+    final PanelFactory factory;
+
+    Panel(String pluginId, String panelId, String title, PanelFactory factory) {
+      this.pluginId = pluginId;
+      this.panelId = panelId;
+      this.title = title;
+      this.factory = factory;
+    }
+  }
+
   private final Context context;
   private final Screen screen;
   private final Handler main = new Handler(Looper.getMainLooper());
@@ -60,6 +79,7 @@ final class PluginSupport implements HostServices {
   private HandlerThread worker;
   private Handler workerHandler;
   private final Map<String, Command> commands = new LinkedHashMap<>();
+  private final Map<String, Panel> panels = new LinkedHashMap<>();
   private final List<Consumer<File>> opened = new ArrayList<>();
   private final List<Runnable> closed = new ArrayList<>();
   private final PluginStore store;
@@ -104,7 +124,21 @@ final class PluginSupport implements HostServices {
     for (Command command : commands.values()) {
       items.add(new PaletteItem(command.title, command.pluginId, icon, command.action));
     }
+    for (final Panel panel : panels.values()) {
+      items.add(
+          new PaletteItem(
+              panel.title,
+              panel.pluginId,
+              icon,
+              () -> screen.showPanel(panel.pluginId, panel.panelId, panel.title)));
+    }
     return items;
+  }
+
+  /** A new fragment of the panel, or null when the plugin is not running or its factory failed. */
+  Fragment createPanel(String pluginId, String panelId) {
+    Panel panel = panels.get(pluginId + "/" + panelId);
+    return panel == null ? null : panel.factory.create();
   }
 
   void projectOpened(File directory) {
@@ -250,8 +284,19 @@ final class PluginSupport implements HostServices {
 
   @Override
   public Registration addPanel(String pluginId, String panelId, String title, PanelFactory factory) {
-    Log.i(TAG, pluginId + ": panels are not shown yet (" + panelId + ")");
-    return () -> {};
+    final String key = pluginId + "/" + panelId;
+    panels.put(key, new Panel(pluginId, panelId, title, factory));
+    screen.changed();
+    return () -> {
+      panels.remove(key);
+      screen.changed();
+    };
+  }
+
+  @Override
+  public Context resourceContext(String pluginId, File resourcesApk, ClassLoader loader)
+      throws IOException {
+    return PluginResources.create(context, resourcesApk, loader);
   }
 
   @Override
