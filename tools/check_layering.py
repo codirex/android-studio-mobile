@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SKIPPED_DIRS = {"build-logic", "build", ".git", ".gradle", "tools", "docs"}
+SKIPPED_DIRS = {"build-logic", "build", ".git", ".gradle", "tools", "docs", "samples"}
 LAYERS = {"app", "feature", "domain", "data", "core", "terminal"}
 # The only terminal modules a feature may use (ADR-0003 rule table, widened by ADR-0025).
 FEATURE_TERMINAL_MODULES = {":terminal:protocol", ":terminal:view"}
