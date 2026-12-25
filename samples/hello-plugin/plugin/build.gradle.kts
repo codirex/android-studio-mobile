@@ -55,11 +55,17 @@ abstract class PackAsmext : DefaultTask() {
             zip.write(apk.readBytes())
             zip.closeEntry()
 
+            // The APK may hold several dex files (classes.dex, classes2.dex, ...); the IDE loads them all.
             ZipFile(apk).use { apkZip ->
-                val dex = apkZip.getEntry("classes.dex") ?: error("the APK has no classes.dex")
-                zip.putNextEntry(ZipEntry("classes.dex"))
-                apkZip.getInputStream(dex).use { it.copyTo(zip) }
-                zip.closeEntry()
+                val dexFiles = apkZip.entries().asSequence()
+                    .filter { Regex("classes\\d*\\.dex").matches(it.name) }
+                    .toList()
+                if (dexFiles.none { it.name == "classes.dex" }) error("the APK has no classes.dex")
+                for (dex in dexFiles) {
+                    zip.putNextEntry(ZipEntry(dex.name))
+                    apkZip.getInputStream(dex).use { it.copyTo(zip) }
+                    zip.closeEntry()
+                }
             }
         }
     }

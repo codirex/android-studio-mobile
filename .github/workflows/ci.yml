@@ -144,20 +144,23 @@ jobs:
           unzip -l "$package" | grep -q ' plugin.json$'
           unzip -l "$package" | grep -q ' classes.dex$'
           unzip -l "$package" | grep -q ' res/plugin.apk$'
-          # The entry class named in plugin.json must be inside the dex the IDE will load. (grep -c
-          # reads everything; grep -q would close the pipe early and fail under pipefail.)
+          # The entry class named in plugin.json must be inside one of the dex files the IDE loads.
+          # (grep -c reads everything; grep -q would close the pipe early and fail under pipefail.)
           work=$(mktemp -d)
-          unzip -q -o "$package" res/plugin.apk -d "$work"
-          unzip -q -o "$work/res/plugin.apk" 'classes*.dex' -d "$work/apk"
-          ls -l "$work/apk"
-          for dex in "$work"/apk/classes*.dex; do
+          unzip -q -o "$package" 'classes*.dex' -d "$work"
+          ls -l "$work"
+          total=0
+          for dex in "$work"/classes*.dex; do
             n=$(strings "$dex" | grep -c 'Lorg/codirex/asm/sample/hello/HelloPlugin;' || true)
-            m=$(strings "$dex" | grep -c 'Lcom/google/android/material/' || true)
-            echo "$(basename "$dex"): HelloPlugin=$n material=$m"
+            echo "$(basename "$dex"): HelloPlugin=$n"
+            total=$((total + n))
           done
-          packed=$(unzip -p "$package" classes.dex | strings | grep -c 'Lorg/codirex/asm/sample/hello/HelloPlugin;' || true)
-          echo "packed classes.dex: HelloPlugin=$packed"
-          [ "$packed" -gt 0 ]
+          [ "$total" -gt 0 ]
+
+      - name: What the plugin APK bundles (information)
+        run: |
+          gradle -p samples/hello-plugin :plugin:dependencies --configuration debugRuntimeClasspath > "$RUNNER_TEMP/deps.txt" || true
+          head -80 "$RUNNER_TEMP/deps.txt"
 
       - uses: actions/upload-artifact@v4
         with:
