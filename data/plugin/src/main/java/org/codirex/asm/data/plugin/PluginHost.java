@@ -124,11 +124,27 @@ public final class PluginHost {
     } catch (PluginException e) {
       throw e;
     } catch (ClassNotFoundException e) {
-      throw new PluginException("entry class not found: " + entry, e);
+      throw new PluginException("entry class not found: " + entry + reasons(e), e);
     } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
       count(plugin.manifest().id());
       throw new PluginException("cannot start " + entry + ": " + describe(e), e);
     }
+  }
+
+  /**
+   * Why a class could not be loaded. ART reports a class it failed to define (a missing superclass,
+   * a bad dex) as a plain "not found" and keeps the real reason as suppressed exceptions.
+   */
+  private static String reasons(Throwable e) {
+    StringBuilder out = new StringBuilder();
+    for (Throwable t : e.getSuppressed()) {
+      out.append("; ").append(describe(t));
+    }
+    Throwable cause = e.getCause();
+    if (cause != null && cause != e) {
+      out.append("; ").append(describe(cause));
+    }
+    return out.toString();
   }
 
   /** Stops a plugin: it is told, then everything it registered is taken back. */
