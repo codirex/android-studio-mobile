@@ -1,0 +1,19 @@
+# Task register
+
+Format and rules: `.ai/README.md`. Statuses: `Planned | In Progress | Blocked | Completed`. Next free
+id: **T-013**. Never reuse an id. "Verified" says how a completed task was checked.
+
+| Id | Task | Status | Priority | Affected | Decisions / depends on | Last update | Notes |
+|---|---|---|---|---|---|---|---|
+| T-001 | Plugin catalog client: read an https `index.json`, download with size + SHA-256 check, install through the normal prompt, update marking | Completed | High | `data/plugin` (`PluginCatalog`, `HttpSource`, `UrlSource`), `feature/plugins` (`Catalog*`), `app` (`CatalogController`, `MainActivity`, `PluginsController`), `docs/plugins.md`, `tools/plugin_index.py` | ADR-0049 | 2026-12-26 Claude Sonnet 5.5 | Verified: CI run 455 green; `PluginCatalogTest` (12 tests) passed locally; the screens were not run on a device (owner) |
+| T-002 | Create the default catalog repository `codirex/asm-plugins`, publish the sample plugin in it (index.json via `tools/plugin_index.py`) | Blocked | High | new repository; `PluginCatalog.DEFAULT_ADDRESS` | T-001; owner decision (new repository, hosting of the package: release asset or file) | 2026-12-26 Claude Sonnet 5.5 | Until it exists the catalog screen shows "not found (404)". The owner said no releases, so a release asset needs his OK |
+| T-003 | Plugin events: file saved, build finished, project closed | Planned | Medium | `core/plugin-api` (`Events`), `data/plugin`, `app` (`PluginSupport`) | ADR-0049 | 2026-12-26 Claude Sonnet 5.5 | `Events` and the `events` permission exist; confirm which events are emitted before adding |
+| T-004 | Plugin extension points for languages (grammars, language servers), templates and themes | Planned | Medium | `domain/plugin` (manifest), `data/plugin`, `app`, `feature/editor`, `data/template` | ADR-0049 | 2026-12-26 Claude Sonnet 5.5 | Manifest fields exist; consumption in the app is unverified |
+| T-005 | Plugin author guide (build recipe beyond the sample's README) | Planned | Low | `docs/plugins.md`, `samples/hello-plugin/README.md` | ADR-0049 | 2026-12-26 Claude Sonnet 5.5 | |
+| T-006 | Publish lemminx and kotlin-ls built on JDK 21 (asm-packages runs 32 and 33) | Blocked | Medium | `codirex/asm-packages` (other repository) | Owner tells when the runs finish; publish only with `keep_existing` | 2026-12-21 Claude | Do not ask the owner about these runs (standing constraint) |
+| T-007 | Refresh stale documents: README status, ROADMAP, `docs/adr/README.md` index (stops at 0031), duplicate ADR number 0026, ADR statuses that still say Proposed | Planned | Low | `README.md`, `docs/ROADMAP.md`, `docs/adr/` | `.ai/knowledge/known-issues.md` | 2026-12-26 Claude Sonnet 5.5 | Verify against code before editing |
+| T-008 | On-device verification of the features agents could only build | In Progress | High | all | owner | 2026-12-26 owner | Owner-run. Plugins reported working 2026-12-26; everything else unverified |
+| T-009 | GitHub device-code login for publishing and cloning | Blocked | Low | `feature/git` | Needs an OAuth client id from the owner (manual token works today) | 2026-12-21 Claude | |
+| T-010 | Plugin system hardening: sign packages and the index, update a plugin without restart, per-plugin resource limits | Planned | Low | `data/plugin`, `domain/plugin` | ADR-0049 "Open items" | 2026-12-26 Claude Sonnet 5.5 | |
+| T-011 | Git UI gaps: Unified/Split diff toggle, "This file" history chip, hunk discard, submodules | Planned | Low | `feature/git`, `domain/git` | ADR-0044 | 2026-12-26 Claude Sonnet 5.5 | |
+| T-012 | Settings rows that have no backend yet (C++ STL, NDK/CMake info card, index memory, cppcheck, analyse after build, sanitizers, ndk-stack, generate compile_commands, clang-format fallback style) | Planned | Low | `feature/settings`, `feature/editor` | ADR-0045, 0047 | 2026-12-26 Claude Sonnet 5.5 | Do not add switches that do nothing |

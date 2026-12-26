@@ -1,0 +1,38 @@
+# Significant changes (newest first)
+
+Append at the top when a notable change lands. Commit hashes are from `git log` (verified). History
+in this repository's Git starts on 2026-12-07; earlier work is only known from the owner and the ADRs.
+
+## 2026-12-26
+- Plugin catalog client: `PluginCatalog` (https index, size and SHA-256 checked downloads), catalog screen,
+  update marking, `tools/plugin_index.py`, `docs/plugins.md` (`b69b28f`, `d9e614e`; CI run 455 green).
+- Shared agent memory system added: `AGENTS.md`, `.ai/`, `HANDOFF.md`, `IDEAS.md`.
+
+## 2026-12-25
+- Fix: a plugin's code in `classes2.dex` and later was never loaded ("entry class not found").
+  The packer keeps all dex files and `DexCodeLoader` loads them (`4b8075a`); the error now carries
+  the real reasons (`e81d501`); CI checks the entry class is in the package (`90c9f50`).
+- Sample plugin `samples/hello-plugin` with its own Gradle build and a CI job (`38ca5cb`, `0d204bd`).
+- Plugin resources (separate APK) and Fragment panels (`4debba1`).
+
+## 2026-12-23
+- Plugin settings page drawn from `plugin.json` (`43536fa`); plugin icons and card UI (`3c0d023`, `a575d22`).
+
+## 2026-12-22
+- Plugin host (filtered class loader, permission-checked context, crash isolation), palette commands,
+  editor/project access, and the plugins screen (`10b3a31` .. `6f5383e`).
+
+## 2026-12-21
+- ADR-0049 plugin system and `domain:plugin`, `core:plugin-api`, `data:plugin` (`11637c9`, `df6558f`).
+- ADR-0048: `AtomicFiles`, policy check with a baseline, raw-thread freeze (`e79c47f`, `6d444a8`, `3decb52`).
+- Audit phase 1-3 work: PTY close sends SIGHUP then SIGKILL, installer cancel, session limit, save race
+  fix, CI runs all domain tests and the PTY JNI tests (`ac06cd9`, `6bdaf44`, `f43aec7`).
+
+## 2026-12-13 .. 2026-12-20
+- Settings: formatters, build options, native options (ADR-0046, ADR-0047, 2026-12-13/14).
+- UI restyle to the Figma file across onboarding, settings, Git, build, toolchain, workspace.
+- Layout designer: drag and drop, preview presets, constraints, guidelines, chains, bias, snapping.
+
+## 2026-12-07 .. 2026-12-12
+- Git support (ADR-0044), clangd and native analysis (ADR-0045, 2026-12-09), first-run setup (ADR-0043),
+  device-build fixes for arm64.
