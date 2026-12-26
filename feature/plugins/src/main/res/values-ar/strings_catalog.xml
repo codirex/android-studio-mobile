@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plugins_browse_catalog">تصفّح الكتالوج</string>
+    <string name="catalog_title">كتالوج الإضافات</string>
+    <string name="catalog_change">تغيير</string>
+    <string name="catalog_retry">حاول تاني</string>
+    <string name="catalog_empty">الكتالوج مفيهوش إضافات.</string>
+    <string name="catalog_error">مقدرتش أقرأ الكتالوج: %1$s</string>
+    <string name="catalog_install">تثبيت</string>
+    <string name="catalog_update">تحديث من %1$s</string>
+    <string name="catalog_installed">مثبّتة</string>
+    <string name="catalog_incompatible">محتاجة إصدار أحدث من البيئة</string>
+    <string name="catalog_download_failed">فشل التنزيل: %1$s</string>
+    <string name="catalog_change_title">عنوان الكتالوج</string>
+    <string name="catalog_change_message">عنوان https لملف index.json، زي واحد في مستودع على GitHub. ما تضيفش كتالوجات إلا من ناس بتثق فيهم.</string>
+    <string name="catalog_change_bad">العنوان لازم يبدأ بـ https://</string>
+    <string name="catalog_change_reset">الافتراضي</string>
+</resources>

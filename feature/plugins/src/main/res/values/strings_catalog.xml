@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plugins_browse_catalog">Browse the catalog</string>
+    <string name="catalog_title">Plugin catalog</string>
+    <string name="catalog_change">Change</string>
+    <string name="catalog_retry">Try again</string>
+    <string name="catalog_empty">The catalog lists no plugins.</string>
+    <string name="catalog_error">Could not read the catalog: %1$s</string>
+    <string name="catalog_install">Install</string>
+    <string name="catalog_update">Update from %1$s</string>
+    <string name="catalog_installed">Installed</string>
+    <string name="catalog_incompatible">Needs a newer version of the IDE</string>
+    <string name="catalog_download_failed">The download failed: %1$s</string>
+    <string name="catalog_change_title">Catalog address</string>
+    <string name="catalog_change_message">An https address of an index.json, such as one in a GitHub repository. Only add catalogs you trust.</string>
+    <string name="catalog_change_bad">The address must start with https://</string>
+    <string name="catalog_change_reset">Standard</string>
+</resources>
