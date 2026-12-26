@@ -93,6 +93,19 @@ choice, its `choices`. The IDE draws the page (from the plugins screen: tap the 
 Settings) and keeps each value in the plugin's own preferences under its key, so the plugin reads
 it with `PluginContext.preferences()`. The page is data, not code: it works while the plugin is off.
 
+## The catalog client
+
+The plugins screen has a **Browse the catalog** button. `PluginCatalog` (in `data:plugin`) reads an
+`index.json` ([`PluginIndex`]) from an https address, by default `PluginCatalog.DEFAULT_ADDRESS`
+(a repository `codirex/asm-plugins`); the person can change the address in the catalog screen.
+A tap downloads the package of the newest version of that plugin into the cache, refuses it unless
+its size and SHA-256 match the entry, and hands the file to the normal install prompt, which shows
+what the plugin asks for. Plain http is refused, also after a redirect; an index is limited to
+1 MB and a package to 32 MB. The screen marks a plugin as installed, as having an update (a newer
+version than the installed one) or as needing a newer IDE. The checksum protects against a damaged
+or swapped package, not against a catalog whose owner is hostile; that is why the install prompt
+stays and why signing is still an open item. Index format and publishing: `docs/plugins.md`.
+
 ## Consequences
 
 - A plugin is trusted code. The install prompt must say that plainly, and the catalog should be
@@ -107,5 +120,6 @@ it with `PluginContext.preferences()`. The page is data, not code: it works whil
 ## Open items
 
 - Signing of packages and of the catalog index.
+- The default catalog repository `codirex/asm-plugins` has to be created and filled by the owner.
 - Updating a plugin while the IDE runs (this version: restart to apply).
 - Per-plugin resource limits.

@@ -37,6 +37,12 @@ public final class PluginsFragment extends Fragment {
 
     /** Shows the settings page of one plugin. */
     void showPluginSettings(String pluginId);
+
+    /** Shows the plugin catalog. */
+    void showCatalog();
+
+    /** What the catalog screen needs from the app. */
+    CatalogHost catalogHost();
   }
 
   private FragmentPluginsBinding binding;
@@ -45,6 +51,22 @@ public final class PluginsFragment extends Fragment {
 
   private final ActivityResultLauncher<String[]> picker =
       registerForActivityResult(new ActivityResultContracts.OpenDocument(), this::picked);
+
+  @Override
+  public void onCreate(@Nullable Bundle savedInstanceState) {
+    super.onCreate(savedInstanceState);
+    // The catalog hands back a downloaded, checked file; it goes through the same install prompt.
+    getParentFragmentManager()
+        .setFragmentResultListener(
+            CatalogFragment.RESULT,
+            this,
+            (key, result) -> {
+              String file = result.getString(CatalogFragment.FILE);
+              if (file != null) {
+                picked(Uri.parse(file), "catalog");
+              }
+            });
+  }
 
   @Nullable
   @Override
@@ -63,6 +85,7 @@ public final class PluginsFragment extends Fragment {
     binding.list.setLayoutManager(new LinearLayoutManager(requireContext()));
     binding.list.setAdapter(adapter);
     binding.install.setOnClickListener(v -> picker.launch(new String[] {"*/*"}));
+    binding.catalog.setOnClickListener(v -> ((Host) requireActivity()).showCatalog());
   }
 
   @Override
@@ -96,6 +119,10 @@ public final class PluginsFragment extends Fragment {
   // ---- installing
 
   private void picked(@Nullable final Uri file) {
+    picked(file, "file");
+  }
+
+  private void picked(@Nullable final Uri file, final String source) {
     if (file == null) {
       return;
     }
@@ -110,13 +137,13 @@ public final class PluginsFragment extends Fragment {
           if (preview == null) {
             say(getString(R.string.plugins_error_package, error));
           } else {
-            confirm(file, preview);
+            confirm(file, preview, source);
           }
         });
   }
 
   /** What the plugin asks for, risky first, and the plain warning; installing needs a yes. */
-  private void confirm(final Uri file, PluginPreview preview) {
+  private void confirm(final Uri file, PluginPreview preview, final String source) {
     PluginManifest manifest = preview.manifest;
     StringBuilder text = new StringBuilder();
     text.append(getString(R.string.plugins_confirm_warning)).append("\n\n");
@@ -163,7 +190,7 @@ public final class PluginsFragment extends Fragment {
     }
     new MaterialAlertDialogBuilder(requireContext())
         .setView(dialog.getRoot())
-        .setPositiveButton(R.string.plugins_install, (d, w) -> install(file, approved))
+        .setPositiveButton(R.string.plugins_install, (d, w) -> install(file, approved, source))
         .setNegativeButton(android.R.string.cancel, null)
         .show();
   }
@@ -201,11 +228,12 @@ public final class PluginsFragment extends Fragment {
     }
   }
 
-  private void install(Uri file, Set<PluginPermission> approved) {
+  private void install(Uri file, Set<PluginPermission> approved, String source) {
     binding.progress.setVisibility(View.VISIBLE);
     host.install(
         file,
         approved,
+        source,
         (plugin, error) -> {
           if (binding == null) {
             return;

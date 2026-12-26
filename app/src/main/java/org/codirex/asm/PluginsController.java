@@ -118,7 +118,10 @@ final class PluginsController implements PluginsHost {
 
   @Override
   public void install(
-      final Uri file, final Set<PluginPermission> approved, final Result<PluginInfo> result) {
+      final Uri file,
+      final Set<PluginPermission> approved,
+      final String source,
+      final Result<PluginInfo> result) {
     support
         .background()
         .execute(
@@ -128,7 +131,7 @@ final class PluginsController implements PluginsHost {
               String error = null;
               try {
                 copy = copyOf(file);
-                installed = support.store().install(copy, approved, "file");
+                installed = support.store().install(copy, approved, source);
               } catch (PluginException | IOException | RuntimeException e) {
                 error = describe(e);
               } finally {

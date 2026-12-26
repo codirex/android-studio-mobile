@@ -25,8 +25,9 @@ public interface PluginsHost {
   /**
    * Installs the package with the permissions the person approved, and starts it. On success the
    * value is set; if it was installed but could not start, {@code error} says why as well.
+   * {@code source} is {@code file} or {@code catalog}.
    */
-  void install(Uri file, Set<PluginPermission> approved, Result<PluginInfo> result);
+  void install(Uri file, Set<PluginPermission> approved, String source, Result<PluginInfo> result);
 
   void setEnabled(String pluginId, boolean enabled, Result<Void> result);
 

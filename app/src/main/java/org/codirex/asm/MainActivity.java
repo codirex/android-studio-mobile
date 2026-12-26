@@ -78,6 +78,7 @@ public final class MainActivity extends AppCompatActivity
   private PluginSupport plugins;
 
   private PluginsController pluginsController;
+  private CatalogController catalogController;
 
   /** The tasks that are working now (a build, a Gradle sync); the toolbar runs while there is one. */
   private final Set<String> busy = new HashSet<>();
@@ -396,6 +397,23 @@ public final class MainActivity extends AppCompatActivity
         .replace(R.id.container, org.codirex.asm.feature.plugins.PluginSettingsFragment.of(pluginId))
         .addToBackStack(null)
         .commit();
+  }
+
+  @Override
+  public void showCatalog() {
+    getSupportFragmentManager()
+        .beginTransaction()
+        .replace(R.id.container, new org.codirex.asm.feature.plugins.CatalogFragment())
+        .addToBackStack(null)
+        .commit();
+  }
+
+  @Override
+  public org.codirex.asm.feature.plugins.CatalogHost catalogHost() {
+    if (catalogController == null) {
+      catalogController = new CatalogController(this, plugins);
+    }
+    return catalogController;
   }
 
   @Override
