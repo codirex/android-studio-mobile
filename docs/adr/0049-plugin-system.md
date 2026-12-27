@@ -120,6 +120,7 @@ stays and why signing is still an open item. Index format and publishing: `docs/
 ## Open items
 
 - Signing of packages and of the catalog index.
-- The default catalog repository `codirex/asm-plugins` has to be created and filled by the owner.
+- The default catalog repository `codirex/asm-plugins` exists since 2026-12-27 and lists the sample plugin
+  (its workflow `publish-sample.yml` builds and publishes it); more plugins are added by the owner.
 - Updating a plugin while the IDE runs (this version: restart to apply).
 - Per-plugin resource limits.

@@ -17,13 +17,13 @@ Everything except the plugin system (owner: works, 2026-12-26) has been built by
 an agent. Likely trouble spots named earlier: running clangd and git through `termux-exec`
 (`sh -c exec`), jdt.ls `.classpath` import, AAR artifact views with AGP 9, the hidden `AssetManager`
 reflection in the layout preview, userland clang with the NDK sysroot, the Termux `aidl` 17.0.0.1 with
-AGP arguments, the first Gradle run after AGP downloads the NDK/CMake mid-run.
+AGP arguments, the first Gradle run after AGP downloads the NDK/CMake mid-run. The catalog screen
+and a download by the app itself are untried too (the catalog files were checked by downloading them).
 
 ## Product decisions waiting for the owner
 
 - `ProjectTransfer` limits an extracted zip to 4 GiB (a zip-bomb guard). Changing it is a product
   decision.
-- The default plugin catalog repository `codirex/asm-plugins` does not exist (T-002).
 - asm-packages runs 32 and 33 (lemminx, kotlin-ls on JDK 21) are not published (T-006).
 
 ## Gaps against the Figma design (owner-asked redesign; known 2026-12-17)

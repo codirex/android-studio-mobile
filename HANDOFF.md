@@ -1,15 +1,16 @@
 # Handoff
 
 Rewritten at the end of every session (see `AGENTS.md` section 4). Written 2026-12-26 by Claude Sonnet
-5.5. A new agent can continue from this file without the earlier conversation.
+5.5 (updated 2026-12-27 for the catalog repository). A new agent can continue from this file without the
+earlier conversation.
 
 ## 1. Last confirmed state
 
 - Branch `main` of `codirex/android-studio-mobile`. Last code commit `d9e614e`
   ("feat(plugins): browse the catalog from the plugins screen"); `cb75421` removed the one-off applier.
-  This session's final commit adds the shared-memory files (`AGENTS.md`, `.ai/`, `HANDOFF.md`, `IDEAS.md`).
+  Later commits only add documents (`5472c9d` the shared-memory files, then this update).
 - **CI run 455 on `cb75421` is green** (layering and policies, build with all unit tests, sample
-  plugin). Verified by reading the run's jobs.
+  plugin); run 456 on `5472c9d` is green too. Verified by reading the runs.
 - The owner reported on 2026-12-26 that the plugin system works on his device (owner-stated). The
   catalog screen has not been run by anyone yet.
 
@@ -22,6 +23,8 @@ Rewritten at the end of every session (see `AGENTS.md` section 4). Written 2026-
   the catalog screen, `CatalogController`, wiring into the plugins screen, docs and the index tool
   (`b69b28f`, `d9e614e`).
 - Added this shared-memory system.
+- 2026-12-27: created the catalog repository `codirex/asm-plugins` and published the sample plugin in it
+  through its workflow `publish-sample.yml` (run 1 green; index and package downloaded and checked).
 
 ## 3. Files changed this session
 
@@ -31,34 +34,35 @@ Rewritten at the end of every session (see `AGENTS.md` section 4). Written 2026-
 `PluginsHost.java`, `fragment_plugins.xml`. `app`: new `CatalogController.java`; edited `MainActivity.java`,
 `PluginsController.java`. `samples/hello-plugin/plugin/build.gradle.kts`. `.github/workflows/ci.yml`.
 `docs/plugins.md`, `docs/adr/0049-plugin-system.md`, `tools/plugin_index.py`. Shared-memory files.
+New repository `codirex/asm-plugins` (`README.md`, `index.json`, `packages/`, `.github/workflows/publish-sample.yml`).
 
 ## 4. Unfinished tasks
 
-See `.ai/coordination/TASKS.md`: T-002 (blocked on the owner), T-003, T-004, T-005, T-006 (blocked on the
-owner), T-007 .. T-012 (planned, low priority), T-008 (the owner's device testing).
+See `.ai/coordination/TASKS.md`: T-003, T-004, T-005, T-006 (blocked on the owner),
+T-007 .. T-012 (planned, low priority), T-008 (the owner's device testing).
 
 ## 5. Problems and obstacles
 
-- The default catalog address `https://raw.githubusercontent.com/codirex/asm-plugins/main/index.json`
-  points to a repository that does not exist; the catalog screen shows "not found on the server (404)".
-  The owner has to decide to create it (T-002); he said no releases, so a release asset for packages
-  needs his OK.
+- The catalog now exists (`codirex/asm-plugins`), but nobody has opened the catalog screen on a device
+  yet; if it fails there, look at `CatalogController` and `PluginCatalog` first.
 - Docs are stale in places (`README.md`, `docs/adr/README.md`): `.ai/knowledge/known-issues.md`.
 - The agent that wrote this could not run Android code; everything Android-side is proven only by CI.
 
 ## 6. Test results
 
-- CI run 455 (`cb75421`): all three jobs success.
+- CI run 455 (`cb75421`) and run 456 (`5472c9d`): all jobs success.
 - Local (JDK, no Android): `PluginCatalogTest` 12/12, `PluginHostTest` 13/13, plus the earlier plugin
   tests (65 in `data/plugin`+`domain/plugin` at the time of the multi-dex change).
 - `tools/check_layering.py` (51 modules) and `tools/check_policies.py` pass.
-- Not tested: the catalog screens on a device, real downloads over the network.
+- Catalog repository: `publish-sample.yml` run 1 succeeded; the index and the package were downloaded
+  from raw.githubusercontent.com and the SHA-256 and size match the index.
+- Not tested: the catalog screens on a device, a download by the app itself.
 
 ## 7. Git state
 
 `main`, tracking `origin/main`, no other branches known. The owner merges his own branches, so pull
-first. Relevant commits: `b69b28f`, `79a201d` (applier), `d9e614e` (bot commit), `cb75421`, and the
-commit that adds these memory files.
+first. Relevant commits: `b69b28f`, `79a201d` (applier), `d9e614e` (bot commit), `cb75421`, `5472c9d`
+(memory files), and the commit that adds this update.
 
 ## 8. Changes not pushed to GitHub
 
@@ -66,11 +70,9 @@ None. (The agent's sandbox clone in `/tmp/w` is a scratch copy and is not a sour
 
 ## 9. Suggested next step
 
-1. Ask the owner whether to create `codirex/asm-plugins` (T-002). If yes: create it, build the sample
-   with `gradle -p samples/hello-plugin :plugin:asmext` (CI uploads it as the artifact
-   `hello-plugin-asmext`), host the package, run
-   `python3 tools/plugin_index.py hello.asmext --url <https url> --index index.json`, commit
-   `index.json`, then try **Browse the catalog** on a device.
+1. The owner tries **Browse the catalog** on a device (T-008) and reports. To publish another version or
+   plugin: run the workflow in `codirex/asm-plugins`, or add the package and run
+   `python3 tools/plugin_index.py <file> --url <https url> --index index.json` there.
 2. Then pick T-003 (plugin events) or T-004 (languages, templates, themes) as the owner prefers; read
    ADR-0049 first.
 3. Keep `TASKS.md`, this file and `STATUS.md` current; run both tools checks before every push.

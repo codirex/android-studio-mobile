@@ -31,7 +31,7 @@ reading (planned).
 | `codirex/asm-packages` | Builds the Termux-based userland packages (git, gh, JDKs, clang, cmake, gradle, language servers ...) on GitHub Actions and publishes them with a package index and a GPG key. Only aarch64 is built. |
 | `codirex/clotho` | The owner's concurrency library |
 | `codirex/codirex-trace` | Log tracing (Gradle plugin and viewer APK) |
-| `codirex/asm-plugins` | **Does not exist yet.** The default plugin catalog address points here (T-002) |
+| `codirex/asm-plugins` | The default plugin catalog: `index.json`, `packages/*.asmext`, workflow `publish-sample.yml` builds the sample plugin from this repository and publishes it (created 2026-12-27) |
 
 ## Roadmap (owner-stated; `docs/ROADMAP.md` has the original list)
 

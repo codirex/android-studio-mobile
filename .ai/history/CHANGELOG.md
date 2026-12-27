@@ -3,6 +3,11 @@
 Append at the top when a notable change lands. Commit hashes are from `git log` (verified). History
 in this repository's Git starts on 2026-12-07; earlier work is only known from the owner and the ADRs.
 
+## 2026-12-27
+- Created `codirex/asm-plugins` (public): `index.json`, `packages/`, and the workflow `publish-sample.yml`
+  that builds `samples/hello-plugin` and updates the index. First run succeeded and the sample plugin is
+  listed (T-002).
+
 ## 2026-12-26
 - Plugin catalog client: `PluginCatalog` (https index, size and SHA-256 checked downloads), catalog screen,
   update marking, `tools/plugin_index.py`, `docs/plugins.md` (`b69b28f`, `d9e614e`; CI run 455 green).
