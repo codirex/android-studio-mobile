@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
+import org.codirex.asm.domain.common.AppEvents;
 import org.codirex.asm.data.plugin.HostServices;
 import org.codirex.asm.data.plugin.PluginHost;
 import org.codirex.asm.data.plugin.PluginStore;
@@ -25,8 +26,8 @@ import org.codirex.asm.plugin.api.Registration;
 /**
  * Connects the plugin host (ADR-0049) to the running app: the plugins' commands show in the command
  * palette, and a plugin can read and change the shown file, open files and write into the open
- * project, and a plugin's panels open from the palette. The build and save events are not
- * delivered yet; a plugin that asks for them is told in the log, nothing more.
+ * project, and a plugin's panels open from the palette. Events: the activity reports a project
+ * that was opened or closed; a saved file and a finished build arrive through {@link AppEvents}.
  */
 final class PluginSupport implements HostServices {
 
@@ -82,6 +83,9 @@ final class PluginSupport implements HostServices {
   private final Map<String, Panel> panels = new LinkedHashMap<>();
   private final List<Consumer<File>> opened = new ArrayList<>();
   private final List<Runnable> closed = new ArrayList<>();
+  private final List<Consumer<String>> saved = new ArrayList<>();
+  private final List<Consumer<Boolean>> built = new ArrayList<>();
+  private final List<Runnable> eventStops = new ArrayList<>();
   private final PluginStore store;
   private final PluginHost host;
 
@@ -102,12 +106,18 @@ final class PluginSupport implements HostServices {
 
   /** Starts the enabled plugins; a plugin that cannot start is reported, the others go on. */
   void start() {
+    eventStops.add(AppEvents.shared().onFileSaved(this::fileSaved));
+    eventStops.add(AppEvents.shared().onBuildFinished(this::buildFinished));
     for (String problem : host.loadAll()) {
       Log.w(TAG, problem);
     }
   }
 
   void stop() {
+    for (Runnable stopListening : eventStops) {
+      stopListening.run();
+    }
+    eventStops.clear();
     host.unloadAll();
     synchronized (this) {
       if (worker != null) {
@@ -151,6 +161,25 @@ final class PluginSupport implements HostServices {
     for (Runnable listener : new ArrayList<>(closed)) {
       listener.run();
     }
+  }
+
+  // The events below can be raised on any thread; the plugins hear them on the main thread.
+  private void fileSaved(String path) {
+    main.post(
+        () -> {
+          for (Consumer<String> listener : new ArrayList<>(saved)) {
+            listener.accept(path);
+          }
+        });
+  }
+
+  private void buildFinished(boolean success) {
+    main.post(
+        () -> {
+          for (Consumer<Boolean> listener : new ArrayList<>(built)) {
+            listener.accept(success);
+          }
+        });
   }
 
   // ---- HostServices
@@ -272,14 +301,14 @@ final class PluginSupport implements HostServices {
 
   @Override
   public Registration onFileSaved(Consumer<String> listener) {
-    Log.i(TAG, "file-saved events are not delivered yet");
-    return () -> {};
+    saved.add(listener);
+    return () -> saved.remove(listener);
   }
 
   @Override
   public Registration onBuildFinished(Consumer<Boolean> listener) {
-    Log.i(TAG, "build events are not delivered yet");
-    return () -> {};
+    built.add(listener);
+    return () -> built.remove(listener);
   }
 
   @Override

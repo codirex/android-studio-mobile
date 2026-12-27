@@ -15,6 +15,8 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import org.codirex.asm.core.preferences.AsmSettings;
+import org.codirex.asm.domain.common.AppEvents;
+import org.codirex.asm.domain.toolchain.BuildReport;
 import org.codirex.asm.domain.toolchain.GradleOutputParser;
 import org.codirex.asm.terminal.protocol.GradleRunOptions;
 import org.codirex.asm.terminal.protocol.ITerminalService;
@@ -148,10 +150,17 @@ public final class BuildViewModel extends AndroidViewModel {
     } catch (Exception e) {
       error = String.valueOf(e.getMessage());
     }
+    boolean wasStopped;
     synchronized (lock) {
+      wasStopped = stopped;
       closeOutput();
     }
     publish(parser, tail, true, error);
+    if (!wasStopped) {
+      // The plugins hear about a build that ran to its end, not about one the person stopped (ADR-0049).
+      AppEvents.shared()
+          .buildFinished(error.isEmpty() && parser.report().status() == BuildReport.Status.SUCCESS);
+    }
   }
 
   private void publish(GradleOutputParser parser, List<String> tail, boolean finished, String error) {

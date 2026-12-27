@@ -14,6 +14,7 @@ import org.codirex.asm.core.concurrency.RealmFactory;
 import org.codirex.asm.core.concurrency.RealmViewModel;
 import org.codirex.asm.core.concurrency.UiStateHolder;
 import org.codirex.asm.core.preferences.AsmSettings;
+import org.codirex.asm.domain.common.AppEvents;
 import org.codirex.asm.domain.editor.EditorTabs;
 import org.codirex.asm.domain.editor.ProjectDocuments;
 import org.codirex.asm.domain.editor.WorkspaceStore;
@@ -359,6 +360,7 @@ final class EditorViewModel extends RealmViewModel {
           }
           EditorState s = state.get();
           if (outcome.isSuccess()) {
+            AppEvents.shared().fileSaved(path);
             int now = edits.containsKey(path) ? edits.get(path) : 0;
             // Clean only if nothing was typed while the write ran.
             if (now == version && s.isDirty(path)) {

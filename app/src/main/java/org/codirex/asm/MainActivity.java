@@ -73,6 +73,8 @@ public final class MainActivity extends AppCompatActivity
       new org.codirex.asm.domain.editor.ProblemBoard();
 
   private String problemsProject;
+  // Whether the plugins were told a project is open (they are told when it closes).
+  private boolean pluginProjectOpen;
 
   /** The plugins (ADR-0049): their commands show in the palette. */
   private PluginSupport plugins;
@@ -299,6 +301,7 @@ public final class MainActivity extends AppCompatActivity
         .addToBackStack(null)
         .commit();
     if (plugins != null) {
+      pluginProjectOpen = true;
       plugins.projectOpened(new File(getFilesDir(), "projects/" + name.value()));
     }
   }
@@ -1050,6 +1053,14 @@ public final class MainActivity extends AppCompatActivity
   }
 
   private void updateUpButton() {
+    if (pluginProjectOpen
+        && getSupportFragmentManager().findFragmentById(R.id.container) instanceof ProjectListFragment) {
+      // Back on the home screen: the project was closed. Other screens of a project (build, settings) keep it open.
+      pluginProjectOpen = false;
+      if (plugins != null) {
+        plugins.projectClosed();
+      }
+    }
     ActionBar bar = getSupportActionBar();
     if (bar != null) {
       bar.setDisplayHomeAsUpEnabled(getSupportFragmentManager().getBackStackEntryCount() > 0);

@@ -52,3 +52,20 @@ A download whose size or SHA-256 differs from the entry is deleted and never ins
 against a damaged or swapped package. It does **not** protect against a catalog whose owner is
 hostile, because the owner writes the checksum. Installing therefore always shows what the plugin
 asks for, risky permissions first, and needs a yes. Packages and indexes are not signed yet.
+
+## Events
+
+A plugin with the `events` permission can listen through `PluginContext.events()`. The listeners run on
+the main thread, and each call is guarded like every other call into a plugin (three failures switch
+the plugin off).
+
+| Listener | When | Argument |
+|---|---|---|
+| `onProjectOpened` | a project was opened from the list | the project's folder |
+| `onProjectClosed` | the person went back to the project list | none |
+| `onFileSaved` | the editor wrote a file (also an auto-save) | the path relative to the project |
+| `onBuildFinished` | a Gradle build of the build screen ran to its end; a build the person stopped is not reported | `true` when it succeeded |
+
+A file the plugin itself writes with `writeProjectFile` is not reported as saved, so a plugin cannot
+trigger itself. Saves from the layout designer, the drawable editor and the resources manager are not
+reported yet; only the editor's.

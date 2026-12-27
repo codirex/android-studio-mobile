@@ -9,6 +9,7 @@ android {
 dependencies {
     // The report is plain domain data; the service types stay inside this module (ADR-0025).
     implementation(project(":domain:toolchain"))
+    implementation(project(":domain:common"))
     implementation(project(":terminal:view"))
     implementation(project(":terminal:protocol"))
     implementation(project(":core:ui"))
