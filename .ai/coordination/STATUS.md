@@ -1,11 +1,11 @@
 # Project status
 
-Last verified: **2026-12-27**, `main` at the commit named in `HANDOFF.md`. Update this file when the
+Last verified: **2026-12-28**, `main` at the commit named in `HANDOFF.md`. Update this file when the
 state changes; label every claim (see `.ai/README.md`).
 
 ## Build and tests
 
-- CI (`ci.yml`, three jobs: layering and policies, build, sample plugin): **green** on `5472c9d` (run 456, 2026-12-26) and on `cb75421` (run 455: layering and policies, build including all unit tests, sample plugin). Verified by reading the runs' results.
+- CI (`ci.yml`, three jobs: layering and policies, build, sample plugin): **green** on `d14245e` (run 460, 2026-12-28, after the plugin events), earlier on `5472c9d` (run 456) and `cb75421` (run 455). Verified by reading the runs' results.
 - Local checks that hold at this commit (verified 2026-12-26): `tools/check_layering.py` passes for
   51 modules; `tools/check_policies.py` passes.
 - Pure-Java unit tests run in CI for the JVM and Android modules (`:domain:*:test`,
@@ -24,12 +24,13 @@ state changes; label every claim (see `.ai/README.md`).
 | First-run setup, settings (editor, formatters, build, native, appearance), project transfer | built | ADR-0042, 0043, 0047 |
 | Git (changes, commit, diff per hunk, history, branches, remotes, publish, clone) | built | ADR-0044 |
 | Plugin system: host, permissions, install from file, icons, fragment panels, settings page, separate resources, multi-dex, sample plugin | built; **owner-stated 2026-12-26: it works on his device** | ADR-0049, `samples/hello-plugin` |
+| Plugin events (project opened and closed, file saved by the editor, build finished) | built through `AppEvents` (T-003); CI green; not tried on a device | `docs/plugins.md`, `domain/common/.../AppEvents.java` |
 | Plugin catalog client (browse an https `index.json`, download with checksum, install through the normal prompt) | built; the default catalog `codirex/asm-plugins` exists with the sample plugin (T-002, verified 2026-12-27 by downloading it); the screen itself is not tried on a device | `docs/plugins.md`, `data/plugin/.../PluginCatalog.java` |
 | UI restyled to the Figma file (`waritE8A6Ff8C8TnfvUA76`) | most screens done | `knowledge/known-issues.md` for gaps |
 
 ## Not built (see TASKS.md and IDEAS.md)
 
-Plugin events (file saved, build finished), plugin extension points for languages/templates/themes
+Plugin extension points for languages/templates/themes
 (the manifest can list them; the app does not consume them yet: unverified, check before relying),
 package signing, update without restart, GitHub device-code login, a first release.
 

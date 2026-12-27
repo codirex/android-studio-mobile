@@ -3,6 +3,12 @@
 Append at the top when a notable change lands. Commit hashes are from `git log` (verified). History
 in this repository's Git starts on 2026-12-07; earlier work is only known from the owner and the ADRs.
 
+## 2026-12-28
+- Plugin events delivered (T-003): `AppEvents` in `domain:common` (8 tests), saves from the editor and
+  finished builds of the build screen raise events, `MainActivity` reports a project closed when the person
+  returns to the project list, `PluginSupport` passes them to the plugins on the main thread
+  (`aea0056`, `7b0cae4`, `d14245e`; CI run 460 green).
+
 ## 2026-12-27
 - Created `codirex/asm-plugins` (public): `index.json`, `packages/`, and the workflow `publish-sample.yml`
   that builds `samples/hello-plugin` and updates the index. First run succeeded and the sample plugin is
