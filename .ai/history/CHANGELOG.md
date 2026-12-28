@@ -3,6 +3,11 @@
 Append at the top when a notable change lands. Commit hashes are from `git log` (verified). History
 in this repository's Git starts on 2026-12-07; earlier work is only known from the owner and the ADRs.
 
+## 2026-12-29
+- Plugin project templates (T-004 part 1): `PluginTemplates` in `data:plugin`, `AddedTemplates` in
+  `domain:template` (PR #2, merge `1aa5e99`; review fixes `bdd89b4`; CI green on the branch).
+- Hello sample 1.1.0 carries a Java library template (branch `feat/sample-template`).
+
 ## 2026-12-28
 - Plugin events delivered (T-003): `AppEvents` in `domain:common` (8 tests), saves from the editor and
   finished builds of the build screen raise events, `MainActivity` reports a project closed when the person

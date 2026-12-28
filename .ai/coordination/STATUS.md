@@ -1,6 +1,6 @@
 # Project status
 
-Last verified: **2026-12-28**, `main` at the commit named in `HANDOFF.md`. Update this file when the
+Last verified: **2026-12-29**, `main` at the commit named in `HANDOFF.md`. Update this file when the
 state changes; label every claim (see `.ai/README.md`).
 
 ## Build and tests
@@ -25,13 +25,14 @@ state changes; label every claim (see `.ai/README.md`).
 | Git (changes, commit, diff per hunk, history, branches, remotes, publish, clone) | built | ADR-0044 |
 | Plugin system: host, permissions, install from file, icons, fragment panels, settings page, separate resources, multi-dex, sample plugin | built; **owner-stated 2026-12-26: it works on his device** | ADR-0049, `samples/hello-plugin` |
 | Plugin events (project opened and closed, file saved by the editor, build finished) | built through `AppEvents` (T-003); CI green; not tried on a device | `docs/plugins.md`, `domain/common/.../AppEvents.java` |
+| Plugin project templates (T-004 part 1) | merged (PR #2); CI green on the branch; not tried on a device | `docs/plugin-templates.md`, `data/plugin/.../PluginTemplates.java` |
 | Plugin catalog client (browse an https `index.json`, download with checksum, install through the normal prompt) | built; the default catalog `codirex/asm-plugins` exists with the sample plugin (T-002, verified 2026-12-27 by downloading it); the screen itself is not tried on a device | `docs/plugins.md`, `data/plugin/.../PluginCatalog.java` |
 | UI restyled to the Figma file (`waritE8A6Ff8C8TnfvUA76`) | most screens done | `knowledge/known-issues.md` for gaps |
 
 ## Not built (see TASKS.md and IDEAS.md)
 
-Plugin extension points for languages/templates/themes
-(the manifest can list them; the app does not consume them yet: unverified, check before relying),
+Plugin extension points for languages and themes
+(the manifest can list grammars and themes; the app does not consume them yet: unverified, check before relying),
 package signing, update without restart, GitHub device-code login, a first release.
 
 ## External dependencies

@@ -1,13 +1,14 @@
 {
   "id": "com.example.hello",
   "name": "Hello",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "minApi": 1,
   "author": "ASM samples",
-  "description": "A sample: a command, a panel built from the plugin's own resources, and a settings page.",
+  "description": "A sample: a command, a panel built from the plugin's own resources, a settings page and a project template.",
   "entry": "org.codirex.asm.sample.hello.HelloPlugin",
   "resources": "res/plugin.apk",
-  "permissions": ["commands", "panels", "settings"],
+  "permissions": ["commands", "panels", "settings", "templates"],
+  "provides": { "templates": ["templates/hello-java/"] },
   "settings": [
     {
       "key": "name",
