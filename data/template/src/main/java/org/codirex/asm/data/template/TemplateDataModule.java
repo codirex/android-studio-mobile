@@ -10,6 +10,7 @@ import dagger.hilt.components.SingletonComponent;
 import java.io.File;
 import javax.inject.Singleton;
 import org.codirex.asm.domain.project.ProjectRepository;
+import org.codirex.asm.domain.template.AddedTemplates;
 import org.codirex.asm.domain.template.CustomTemplateStore;
 import org.codirex.asm.domain.template.LayeredTemplateCatalog;
 import org.codirex.asm.domain.template.ProjectCreator;
@@ -32,12 +33,12 @@ abstract class TemplateDataModule {
     return new File(context.getFilesDir(), "templates");
   }
 
-  /** What the IDE offers: the built-in templates, then the custom ones (ADR-0021). */
+  /** What the IDE offers: built-in templates, custom ones, then added ones (ADR-0021, 0049). */
   @Provides
   @Singleton
   static TemplateCatalog provideTemplateCatalog(
-      BuiltInTemplates builtIn, CustomTemplateStore custom) {
-    return new LayeredTemplateCatalog(builtIn, custom);
+      BuiltInTemplates builtIn, CustomTemplateStore custom, AddedTemplates added) {
+    return new LayeredTemplateCatalog(builtIn, custom, added);
   }
 
   /** The domain classes have no Hilt annotations (ADR-0003), so they are built here. */
