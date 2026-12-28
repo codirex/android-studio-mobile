@@ -11,5 +11,9 @@ dependencies {
     // The loader hands the plugin the API of core:plugin-api and checks the package with domain:plugin.
     api(project(":core:plugin-api"))
 
+    implementation(project(":domain:lsp"))
+    implementation(project(":domain:project"))
+    api(project(":domain:template"))
+
     testImplementation(libs.junit4)
 }
