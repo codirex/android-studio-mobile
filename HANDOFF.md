@@ -21,7 +21,6 @@ Rewritten at the end of every session (see `AGENTS.md` section 4). Written 2026-
 
 ## 3. Notes
 
-- `STATUS.md` and `.ai/history/CHANGELOG.md` were not updated for plugin templates.
 - The catalog `codirex/asm-plugins` still has the sample 1.0.0.
 - Plugin events reach only the editor's saves (idea I-008).
 - Docs are stale in places (`README.md`, `docs/adr/README.md`): `.ai/knowledge/known-issues.md`.
