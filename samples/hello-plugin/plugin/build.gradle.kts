@@ -37,6 +37,9 @@ abstract class PackAsmext : DefaultTask() {
     @get:InputFile
     abstract val manifest: RegularFileProperty
 
+    @get:InputDirectory
+    abstract val templates: DirectoryProperty
+
     @get:OutputFile
     abstract val output: RegularFileProperty
 
@@ -50,6 +53,13 @@ abstract class PackAsmext : DefaultTask() {
             zip.putNextEntry(ZipEntry("plugin.json"))
             zip.write(manifest.get().asFile.readBytes())
             zip.closeEntry()
+
+            val root = templates.get().asFile
+            root.walkTopDown().filter { it.isFile }.sortedBy { it.path }.forEach {
+                zip.putNextEntry(ZipEntry("templates/" + it.relativeTo(root).invariantSeparatorsPath))
+                zip.write(it.readBytes())
+                zip.closeEntry()
+            }
 
             zip.putNextEntry(ZipEntry("res/plugin.apk"))
             zip.write(apk.readBytes())
@@ -77,5 +87,6 @@ tasks.register<PackAsmext>("asmext") {
     dependsOn("assembleDebug")
     apkDirectory.set(layout.buildDirectory.dir("outputs/apk/debug"))
     manifest.set(layout.projectDirectory.file("plugin.json"))
+    templates.set(layout.projectDirectory.dir("templates"))
     output.set(layout.buildDirectory.file("asmext/hello.asmext"))
 }
