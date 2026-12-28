@@ -2,7 +2,8 @@ package org.codirex.asm.data.plugin;
 
 import java.io.File;
 import java.io.IOException;
-import java.nio.ByteBuffer;
+import java.io.InputStreamReader;
+import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -32,6 +33,7 @@ public final class PluginTemplates implements AddedTemplates {
 
   private static final String DESCRIPTION = "template.json";
   private static final String FILES = "files";
+  private static final int MAX_DEPTH = 32;
 
   private final PluginStore store;
 
@@ -59,7 +61,7 @@ public final class PluginTemplates implements AddedTemplates {
   private static Template read(InstalledPlugin plugin, String path) {
     File folder = new File(plugin.directory(), path);
     try {
-      Object root = Json.parse(text(new File(folder, DESCRIPTION)));
+      Object root = Json.parse(text(new File(folder, DESCRIPTION), TemplateValidator.MAX_TOTAL_CHARACTERS));
       if (!(root instanceof Map)) {
         return null;
       }
@@ -80,11 +82,11 @@ public final class PluginTemplates implements AddedTemplates {
         }
       }
       List<TemplateFile> files = new ArrayList<>();
-      if (!collect(new File(folder, FILES), "", files)) {
+      if (!collect(new File(folder, FILES), "", 0, TemplateValidator.MAX_TOTAL_CHARACTERS, files)) {
         return null;
       }
       // Stable across restarts, within the id rules, and never a "custom-" id.
-      String key = plugin.manifest().id() + "/" + folder.getName();
+      String key = plugin.manifest().id() + "/" + path;
       String id = "plugin." + UUID.nameUUIDFromBytes(key.getBytes(StandardCharsets.UTF_8));
       Template template =
           new Template(id, (String) name, ProjectType.fromId((String) type), defaults, files);
@@ -95,37 +97,60 @@ public final class PluginTemplates implements AddedTemplates {
     }
   }
 
-  /** Adds the files below {@code folder}, in name order; false if there are too many. */
-  private static boolean collect(File folder, String prefix, List<TemplateFile> into)
+  /**
+   * Adds the files below {@code folder}, in name order. False if the tree is too deep, has too many
+   * files or is larger than {@code budget} characters; reading stops there.
+   */
+  private static boolean collect(
+      File folder, String prefix, int depth, int budget, List<TemplateFile> into)
       throws IOException {
     File[] children = folder.listFiles();
-    if (children == null) {
+    if (children == null || depth > MAX_DEPTH) {
       return false;
     }
     Arrays.sort(children);
     for (File child : children) {
       String path = prefix + child.getName();
       if (child.isDirectory()) {
-        if (!collect(child, path + "/", into)) {
+        if (!collect(child, path + "/", depth + 1, budget, into)) {
           return false;
         }
       } else if (into.size() >= TemplateValidator.MAX_FILES) {
         return false;
       } else {
-        into.add(new TemplateFile(path, text(child)));
+        int left = budget - used(into) - path.length();
+        if (left < 0) {
+          return false;
+        }
+        into.add(new TemplateFile(path, text(child, left)));
       }
     }
     return true;
   }
 
-  /** Reads strict UTF-8: a binary file must not reach a project damaged. */
-  private static String text(File file) throws IOException {
-    if (file.length() > TemplateValidator.MAX_TOTAL_CHARACTERS) {
-      throw new IOException("too large: " + file.getName());
+  private static int used(List<TemplateFile> files) {
+    int characters = 0;
+    for (TemplateFile file : files) {
+      characters += file.path().length() + file.content().length();
     }
-    return StandardCharsets.UTF_8
-        .newDecoder()
-        .decode(ByteBuffer.wrap(Files.readAllBytes(file.toPath())))
-        .toString();
+    return characters;
+  }
+
+  /** Reads strict UTF-8, at most {@code limit} characters: a binary file must not pass. */
+  private static String text(File file, int limit) throws IOException {
+    StringBuilder out = new StringBuilder();
+    try (Reader reader =
+        new InputStreamReader(
+            Files.newInputStream(file.toPath()), StandardCharsets.UTF_8.newDecoder())) {
+      char[] buffer = new char[8 * 1024];
+      int n;
+      while ((n = reader.read(buffer)) > 0) {
+        if (out.length() + n > limit) {
+          throw new IOException("too large: " + file.getName());
+        }
+        out.append(buffer, 0, n);
+      }
+    }
+    return out.toString();
   }
 }
