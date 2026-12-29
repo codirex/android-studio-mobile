@@ -1,0 +1,8 @@
+{
+  "scopeName": "source.hello",
+  "patterns": [
+    { "match": "#.*$", "name": "comment.line.number-sign.hello" },
+    { "match": "\\b(hello|bye)\\b", "name": "keyword.control.hello" },
+    { "match": "\"[^\"]*\"", "name": "string.quoted.double.hello" }
+  ]
+}

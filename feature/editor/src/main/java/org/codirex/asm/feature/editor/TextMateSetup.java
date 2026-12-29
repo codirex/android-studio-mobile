@@ -8,13 +8,16 @@ import io.github.rosemoe.sora.langs.textmate.TextMateLanguage;
 import io.github.rosemoe.sora.langs.textmate.registry.FileProviderRegistry;
 import io.github.rosemoe.sora.langs.textmate.registry.GrammarRegistry;
 import io.github.rosemoe.sora.langs.textmate.registry.ThemeRegistry;
+import io.github.rosemoe.sora.langs.textmate.registry.model.DefaultGrammarDefinition;
 import io.github.rosemoe.sora.langs.textmate.registry.model.ThemeModel;
 import io.github.rosemoe.sora.langs.textmate.registry.provider.AssetsFileResolver;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import org.codirex.asm.domain.editor.AddedLanguage;
 import org.codirex.asm.domain.editor.EditorTheme;
 import org.codirex.asm.domain.editor.SourceLanguage;
+import org.eclipse.tm4e.core.registry.IGrammarSource;
 import org.eclipse.tm4e.core.registry.IThemeSource;
 
 /**
@@ -76,6 +79,28 @@ final class TextMateSetup {
     } catch (Exception | LinkageError e) {
       Log.e(TAG, "The theme " + theme.id() + " could not be used", e);
       return false;
+    }
+  }
+
+  /** The Sora language of an added grammar, or null (plain text) if Sora rejects it. */
+  @Nullable
+  static Language languageFor(AddedLanguage language) {
+    if (!ready) {
+      return null;
+    }
+    try {
+      InputStream in =
+          new ByteArrayInputStream(language.grammar().getBytes(StandardCharsets.UTF_8));
+      GrammarRegistry.getInstance()
+          .loadGrammar(
+              DefaultGrammarDefinition.withGrammarSource(
+                  IGrammarSource.fromInputStream(in, "grammar.json", StandardCharsets.UTF_8),
+                  language.id(),
+                  language.scope()));
+      return TextMateLanguage.create(language.scope(), true);
+    } catch (Exception | LinkageError e) {
+      Log.e(TAG, "The language " + language.id() + " could not be used", e);
+      return null;
     }
   }
 
