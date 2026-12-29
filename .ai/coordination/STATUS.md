@@ -5,7 +5,7 @@ state changes; label every claim (see `.ai/README.md`).
 
 ## Build and tests
 
-- CI (`ci.yml`, three jobs: layering and policies, build, sample plugin): **green** on `8869e5e` (run 467, `main`) and on `41b51b0` (run 468, `feat/plugin-themes`), both 2026-12. Verified by reading the runs' results.
+- CI (`ci.yml`, three jobs: layering and policies, build, sample plugin): **green** on `8869e5e` (run 467, `main`), on `41b51b0` (run 468) and on the checks of PR #4, all 2026-12. Verified by reading the results. The run on the merge commit `a3f7697` was not checked yet.
 - Local checks (verified 2026-12-26): `tools/check_layering.py` passes for
   51 modules; `tools/check_policies.py` passes.
 - Pure-Java unit tests run in CI for the JVM and Android modules (`:domain:*:test`,
@@ -26,7 +26,7 @@ state changes; label every claim (see `.ai/README.md`).
 | Plugin system: host, permissions, install from file, icons, fragment panels, settings page, separate resources, multi-dex, sample plugin | built; **owner-stated 2026-12-26: it works on his device** | ADR-0049, `samples/hello-plugin` |
 | Plugin events (project opened and closed, file saved by the editor, build finished) | built through `AppEvents` (T-003); CI green; not tried on a device | `docs/plugins.md`, `domain/common/.../AppEvents.java` |
 | Plugin project templates (T-004) | merged (PR #2, #3); CI green; not tried on a device | `docs/plugin-templates.md`, `data/plugin/.../PluginTemplates.java` |
-| Plugin editor themes (T-013) | on `feat/plugin-themes`, not merged; CI green; not tried on a device | `docs/plugin-themes.md`, `data/plugin/.../PluginThemes.java` |
+| Plugin editor themes (T-013) | merged (PR #4); CI green on the PR; not tried on a device | `docs/plugin-themes.md`, `data/plugin/.../PluginThemes.java` |
 | Plugin catalog client (browse an https `index.json`, download with checksum, install through the normal prompt) | built; the default catalog `codirex/asm-plugins` exists with the sample plugin (T-002, verified 2026-12-27 by downloading it); the screen itself is not tried on a device | `docs/plugins.md`, `data/plugin/.../PluginCatalog.java` |
 | UI restyled to the Figma file (`waritE8A6Ff8C8TnfvUA76`) | most screens done | `knowledge/known-issues.md` for gaps |
 
