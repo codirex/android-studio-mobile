@@ -4,6 +4,8 @@ Append at the top when a notable change lands. Commit hashes are from `git log` 
 in this repository's Git starts on 2026-12-07; earlier work is only known from the owner and the ADRs.
 
 ## 2026-12-29
+- Plugin languages (T-014): TextMate grammars from plugins, Hello sample 1.3.0 (CI run 473 green on
+  the branch).
 - Editor themes from plugins and an editor-theme chooser (T-013), Hello sample 1.2.0 (PR #4, merge
   `a3f7697`; CI green on the PR).
 - Plugin project templates (T-004 part 1): `PluginTemplates` in `data:plugin`, `AddedTemplates` in

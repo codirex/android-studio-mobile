@@ -27,13 +27,13 @@ state changes; label every claim (see `.ai/README.md`).
 | Plugin events (project opened and closed, file saved by the editor, build finished) | built through `AppEvents` (T-003); CI green; not tried on a device | `docs/plugins.md`, `domain/common/.../AppEvents.java` |
 | Plugin project templates (T-004) | merged (PR #2, #3); CI green; not tried on a device | `docs/plugin-templates.md`, `data/plugin/.../PluginTemplates.java` |
 | Plugin editor themes (T-013) | merged (PR #4); CI green on the PR; not tried on a device | `docs/plugin-themes.md`, `data/plugin/.../PluginThemes.java` |
+| Plugin languages (T-014), highlighting only | merged; CI green on the branch; not tried on a device | `docs/plugin-languages.md`, `data/plugin/.../PluginLanguages.java` |
 | Plugin catalog client (browse an https `index.json`, download with checksum, install through the normal prompt) | built; the default catalog `codirex/asm-plugins` exists with the sample plugin (T-002, verified 2026-12-27 by downloading it); the screen itself is not tried on a device | `docs/plugins.md`, `data/plugin/.../PluginCatalog.java` |
 | UI restyled to the Figma file (`waritE8A6Ff8C8TnfvUA76`) | most screens done | `knowledge/known-issues.md` for gaps |
 
 ## Not built (see TASKS.md and IDEAS.md)
 
-Plugin extension points for languages (T-014) and language servers (T-015)
-(the manifest can list grammars; the app does not consume them yet: unverified, check before relying),
+Plugin extension point for language servers (T-015),
 package signing, update without restart, GitHub device-code login, a first release.
 
 ## External dependencies

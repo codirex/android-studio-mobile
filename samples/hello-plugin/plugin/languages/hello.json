@@ -1,0 +1,1 @@
+{ "scope": "source.hello", "extensions": ["hello"], "grammar": "languages/hello.tmLanguage.json" }

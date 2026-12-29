@@ -12,6 +12,8 @@ import java.util.Map;
 import javax.inject.Inject;
 import java.util.function.Consumer;
 import org.codirex.asm.domain.editor.AddedEditorThemes;
+import org.codirex.asm.domain.editor.AddedLanguage;
+import org.codirex.asm.domain.editor.AddedLanguages;
 import org.codirex.asm.domain.editor.EditorTheme;
 import org.codirex.asm.core.concurrency.RealmFactory;
 import org.codirex.asm.core.concurrency.RealmViewModel;
@@ -63,6 +65,7 @@ final class EditorViewModel extends RealmViewModel {
   /** Whether the tabs of the last session are opened again with the project. */
   private final boolean reopenTabs;
   private final AddedEditorThemes themes;
+  private final AddedLanguages languages;
 
   @Inject
   EditorViewModel(
@@ -71,9 +74,11 @@ final class EditorViewModel extends RealmViewModel {
       WorkspaceStore workspace,
       SavedStateHandle arguments,
       AddedEditorThemes themes,
+      AddedLanguages languages,
       @ApplicationContext Context context) {
     super(factory);
     this.themes = themes;
+    this.languages = languages;
     this.reopenTabs = AsmSettings.flag(context, AsmSettings.EDITOR_REOPEN_TABS, true);
     this.documents = documents;
     this.workspace = workspace;
@@ -94,6 +99,17 @@ final class EditorViewModel extends RealmViewModel {
           return null;
         },
         outcome -> onLoaded.accept(outcome.isSuccess() ? outcome.valueOrNull() : null));
+  }
+
+  /** Reads the added languages; {@code onLoaded} is not called if that fails. */
+  void loadLanguages(Consumer<List<AddedLanguage>> onLoaded) {
+    this.<List<AddedLanguage>>runAsync(
+        checkpoint -> languages.languages(),
+        outcome -> {
+          if (outcome.isSuccess()) {
+            onLoaded.accept(outcome.valueOrNull());
+          }
+        });
   }
 
   LiveData<EditorState> state() {

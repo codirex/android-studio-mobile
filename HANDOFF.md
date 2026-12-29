@@ -5,17 +5,16 @@ Rewritten at the end of every session (see `AGENTS.md` section 4). Written 2026-
 
 ## 1. State
 
-- `main` at `a3f7697`: PR #4 merged (plugin editor themes, T-013). CI was green on the PR; the run on
-  the merge commit was not checked when this was written.
-- The Hello sample is 1.2.0 (Java library template and a dark editor theme).
-- Nothing about plugin themes, templates or events has been tried on a device (owner's job).
+- T-014 (plugin languages) is merged into `main` from `feat/plugin-languages`. CI run 473 was green on
+  the branch (`09b3933`); check the run on `main`.
+- The Hello sample is 1.3.0 (template, editor theme and a `.hello` language).
+- Nothing about plugin languages, themes, templates or events has been tried on a device (owner's job).
 
 ## 2. Next
 
-1. Check the CI run on `a3f7697`.
-2. The owner tries the theme: install the `hello-plugin-asmext` artifact with the `asm-debug-apk`
-   build, pick the theme in the editor settings, reopen a file.
-3. Then T-014 (languages) and T-015 (language servers; security design first).
+1. The owner installs the `hello-plugin-asmext` artifact with the `asm-debug-apk` build and opens a
+   `.hello` file.
+2. Then T-015 (language servers; security design first).
 
 ## 3. Notes
 

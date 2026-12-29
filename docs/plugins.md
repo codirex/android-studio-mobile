@@ -55,7 +55,7 @@ asks for, risky permissions first, and needs a yes. Packages and indexes are not
 
 ## Editor themes and project templates
 
-See [plugin-themes.md](plugin-themes.md) and [plugin-templates.md](plugin-templates.md).
+See [plugin-languages.md](plugin-languages.md), [plugin-themes.md](plugin-themes.md) and [plugin-templates.md](plugin-templates.md).
 
 ## Events
 

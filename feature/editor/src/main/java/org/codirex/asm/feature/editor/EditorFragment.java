@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.codirex.asm.core.preferences.AsmSettings;
+import org.codirex.asm.domain.editor.AddedLanguage;
 import org.codirex.asm.domain.editor.SourceLanguage;
 import org.codirex.asm.domain.lsp.Diagnostic;
 import org.codirex.asm.domain.lsp.DocumentSymbol;
@@ -96,6 +97,8 @@ public final class EditorFragment extends Fragment {
 
   private int appliedRevision = -1;
   private SourceLanguage appliedLanguage = SourceLanguage.PLAIN;
+  private List<AddedLanguage> addedLanguages = Collections.emptyList();
+  private AddedLanguage appliedAdded;
   private List<String> renderedPaths = Collections.emptyList();
   private Set<String> renderedDirty = Collections.emptySet();
   private boolean rendering;
@@ -278,6 +281,15 @@ public final class EditorFragment extends Fragment {
     CompletionStyle.colors(requireContext(), binding.editor.getColorScheme());
     CompletionStyle.install(binding.editor);
     applyAddedTheme(view);
+    appliedAdded = null;
+    viewModel.loadLanguages(
+        loaded -> {
+          if (getView() != view) {
+            return;
+          }
+          addedLanguages = loaded;
+          applyAddedLanguage(currentPath);
+        });
     binding.editor.subscribeAlways(ContentChangeEvent.class, this::onContentChanged);
     binding.syncDismiss.setOnClickListener(v -> binding.syncBar.setVisibility(View.GONE));
     binding.syncNow.setOnClickListener(
@@ -2104,7 +2116,9 @@ public final class EditorFragment extends Fragment {
     if (language != appliedLanguage) {
       appliedLanguage = language;
       binding.editor.setEditorLanguage(languageFor(language));
+      appliedAdded = null;
     }
+    applyAddedLanguage(state.shownPath());
     if (state.revision() != appliedRevision) {
       appliedRevision = state.revision();
       binding.editor.setText(state.shownText());
@@ -2135,6 +2149,19 @@ public final class EditorFragment extends Fragment {
           .show();
       viewModel.errorHandled();
     }
+  }
+
+  /** Highlights a file no built-in language knows with a plugin's grammar, if one claims it. */
+  private void applyAddedLanguage(@Nullable String path) {
+    AddedLanguage added = AddedLanguage.forPath(addedLanguages, path);
+    if (added == appliedAdded) {
+      return;
+    }
+    appliedAdded = added;
+    binding.editor.setEditorLanguage(
+        added != null && TextMateSetup.ensure(requireContext())
+            ? TextMateSetup.languageFor(added)
+            : null);
   }
 
   /**
