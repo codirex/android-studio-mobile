@@ -1,6 +1,7 @@
 # ADR-0050: Language servers from plugins
 
-Status: proposed (waits for the owner; nothing is built)
+Status: accepted (2026-12-29, the owner approved the design with its recommended answers: no bundled
+binaries; catalog and file installs; Node and Python servers need a launcher in their package)
 
 ## Context
 

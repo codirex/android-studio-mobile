@@ -14,6 +14,7 @@ import org.codirex.asm.domain.editor.AddedLanguage;
 import org.codirex.asm.domain.editor.AddedLanguages;
 import org.codirex.asm.domain.lsp.Json;
 import org.codirex.asm.domain.lsp.JsonException;
+import org.codirex.asm.domain.plugin.PluginLanguageServer;
 import org.codirex.asm.domain.plugin.PluginPermission;
 
 /**
@@ -81,10 +82,25 @@ public final class PluginLanguages implements AddedLanguages {
         return null;
       }
       return new AddedLanguage(
-          plugin.manifest().id() + "/" + path, (String) scope, names, grammar);
+          plugin.manifest().id() + "/" + path,
+          (String) scope,
+          names,
+          grammar,
+          serverOf(plugin, (String) scope));
     } catch (IOException | JsonException | RuntimeException damaged) {
       return null;
     }
+  }
+
+  private static String serverOf(InstalledPlugin plugin, String scope) {
+    if (plugin.allows(PluginPermission.LANGUAGE_SERVERS)) {
+      for (PluginLanguageServer server : plugin.manifest().languageServers()) {
+        if (server.scope().equals(scope)) {
+          return "plugin:" + plugin.manifest().id() + "/" + server.id();
+        }
+      }
+    }
+    return null;
   }
 
   private static Map<?, ?> object(String json) throws IOException, JsonException {

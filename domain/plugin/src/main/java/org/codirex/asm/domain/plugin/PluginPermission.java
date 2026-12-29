@@ -18,6 +18,7 @@ public enum PluginPermission {
   NETWORK("network", true),
   PANELS("panels", false),
   LANGUAGES("languages", false),
+  LANGUAGE_SERVERS("language-servers", true),
   TEMPLATES("templates", false),
   THEMES("themes", false),
   EVENTS("events", false),

@@ -167,6 +167,12 @@ public final class PluginsFragment extends Fragment {
         text.append("• ").append(describe(permission)).append('\n');
       }
     }
+    if (!manifest.languageServers().isEmpty()) {
+      text.append('\n').append(getString(R.string.plugins_confirm_servers)).append('\n');
+      for (org.codirex.asm.domain.plugin.PluginLanguageServer server : manifest.languageServers()) {
+        text.append("• ").append(server.commandLine()).append('\n');
+      }
+    }
     if (manifest.permissions().isEmpty()) {
       text.append(getString(R.string.plugins_confirm_none));
     }
@@ -215,6 +221,8 @@ public final class PluginsFragment extends Fragment {
         return getString(R.string.plugins_perm_panels);
       case LANGUAGES:
         return getString(R.string.plugins_perm_languages);
+      case LANGUAGE_SERVERS:
+        return getString(R.string.plugins_perm_language_servers);
       case TEMPLATES:
         return getString(R.string.plugins_perm_templates);
       case THEMES:

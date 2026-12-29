@@ -467,7 +467,8 @@ final class JavaLanguageServer {
       String old = sent.get(uri);
       try {
         if (old == null) {
-          current.open(uri, language, 1, text);
+          // A plugin's server id is its LSP language id.
+          current.open(uri, language.substring(language.lastIndexOf('/') + 1), 1, text);
           versions.put(uri, 1);
         } else if (!old.equals(text)) {
           int version = versions.get(uri) + 1;

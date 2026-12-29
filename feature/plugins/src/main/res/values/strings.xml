@@ -42,4 +42,6 @@
     <string name="plugins_perm_summary">%1$d permissions · %2$d risky</string>
     <string name="plugins_perm_summary_none">No permissions</string>
     <string name="plugins_settings">Settings</string>
+    <string name="plugins_perm_language_servers">start language servers (programs) in the terminal environment</string>
+    <string name="plugins_confirm_servers">It will run these programs:</string>
 </resources>
