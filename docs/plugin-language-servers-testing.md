@@ -4,8 +4,8 @@ Status: **not run on Android yet. Do not merge into `main` until the device tabl
 
 ## Device test (aarch64 phone, userland installed)
 
-Install the `asm-debug-apk` and `hello-plugin-asmext` artifacts of the CI run of this branch. Then, in
-the app's terminal:
+Install the `asm-debug-apk` and `hello-plugin-asmext` artifacts of CI run 476. Then, in the app's
+terminal:
 
     cd ~
     base=https://raw.githubusercontent.com/codirex/android-studio-mobile/feat/plugin-language-servers/samples/hello-lsp
@@ -32,12 +32,18 @@ The install prompt of the plugin must show `hello-ls --stdio` and the highlighte
 
 ## Automated (CI, on Linux, not Android)
 
+CI run 476 on `ad7f6c7`: green.
+
 - `HelloLsTest`: the IDE's LSP client with `hello-ls`: initialize, diagnostics, change, completion,
-  close, shutdown, exit code 0.
+  close, shutdown, exit code 0. The job log shows each step from the server.
 - `PluginServersTest`, `PluginLanguageServerTest`: disabled plugin, missing permission, changed
   manifest, paths, links to a shell or git, refused names.
 
 These do not cover the binder call, the socket bridge, termux-exec or the editor UI.
+
+## Review
+
+No CodeRabbit or other review yet: the pull request has not been created.
 
 ## Findings
 
