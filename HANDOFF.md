@@ -14,7 +14,7 @@ Rewritten at the end of every session (see `AGENTS.md` section 4). Written 2026-
 
 1. The owner installs the `hello-plugin-asmext` artifact with the `asm-debug-apk` build and opens a
    `.hello` file.
-2. T-015: the owner reviews ADR-0050 (branch `feat/plugin-language-servers`); build after that.
+2. T-015 is built on `feat/plugin-language-servers` (CI run 475 green). Merge when the owner says so.
 
 ## 3. Notes
 
