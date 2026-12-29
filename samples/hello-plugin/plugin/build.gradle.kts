@@ -40,6 +40,9 @@ abstract class PackAsmext : DefaultTask() {
     @get:InputDirectory
     abstract val templates: DirectoryProperty
 
+    @get:InputDirectory
+    abstract val themes: DirectoryProperty
+
     @get:OutputFile
     abstract val output: RegularFileProperty
 
@@ -57,6 +60,13 @@ abstract class PackAsmext : DefaultTask() {
             val root = templates.get().asFile
             root.walkTopDown().filter { it.isFile }.sortedBy { it.path }.forEach {
                 zip.putNextEntry(ZipEntry("templates/" + it.relativeTo(root).invariantSeparatorsPath))
+                zip.write(it.readBytes())
+                zip.closeEntry()
+            }
+
+            val themeRoot = themes.get().asFile
+            themeRoot.walkTopDown().filter { it.isFile }.sortedBy { it.path }.forEach {
+                zip.putNextEntry(ZipEntry("themes/" + it.relativeTo(themeRoot).invariantSeparatorsPath))
                 zip.write(it.readBytes())
                 zip.closeEntry()
             }
@@ -88,5 +98,6 @@ tasks.register<PackAsmext>("asmext") {
     apkDirectory.set(layout.buildDirectory.dir("outputs/apk/debug"))
     manifest.set(layout.projectDirectory.file("plugin.json"))
     templates.set(layout.projectDirectory.dir("templates"))
+    themes.set(layout.projectDirectory.dir("themes"))
     output.set(layout.buildDirectory.file("asmext/hello.asmext"))
 }

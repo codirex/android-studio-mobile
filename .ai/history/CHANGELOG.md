@@ -52,3 +52,6 @@ in this repository's Git starts on 2026-12-07; earlier work is only known from t
 ## 2026-12-07 .. 2026-12-12
 - Git support (ADR-0044), clangd and native analysis (ADR-0045, 2026-12-09), first-run setup (ADR-0043),
   device-build fixes for arm64.
+
+## 2026-12-29
+- T-013: editor themes from plugins, on `feat/plugin-themes` (unverified until CI).

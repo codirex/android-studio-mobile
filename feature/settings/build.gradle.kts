@@ -1,5 +1,7 @@
 plugins {
     id("asm.android.library")
+    // EditorSettingsFragment is an @AndroidEntryPoint (ADR-0009).
+    alias(libs.plugins.hilt)
 }
 
 android {
@@ -13,6 +15,12 @@ dependencies {
     api(libs.androidx.preference)
 
     implementation(project(":core:ui"))
+    implementation(project(":core:concurrency"))
+    // The editor page lists the added editor themes.
+    implementation(project(":domain:editor"))
+
+    implementation(libs.hilt.android)
+    annotationProcessor(libs.hilt.compiler)
 
     testImplementation(libs.junit4)
 }
