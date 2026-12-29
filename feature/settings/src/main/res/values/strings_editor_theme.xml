@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_editor_color_scheme">Colour scheme</string>
+    <string name="settings_editor_color_scheme_default">Default (follows the app theme)</string>
+</resources>

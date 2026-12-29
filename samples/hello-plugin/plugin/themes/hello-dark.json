@@ -1,0 +1,13 @@
+{
+  "name": "Hello Dracula",
+  "type": "dark",
+  "settings": [
+    { "settings": { "background": "#282A36", "foreground": "#F8F8F2", "caret": "#F8F8F0", "selection": "#44475A", "lineHighlight": "#44475A" } },
+    { "scope": "comment", "settings": { "foreground": "#6272A4" } },
+    { "scope": "string", "settings": { "foreground": "#F1FA8C" } },
+    { "scope": "constant.numeric, constant.language", "settings": { "foreground": "#BD93F9" } },
+    { "scope": "keyword, storage", "settings": { "foreground": "#FF79C6" } },
+    { "scope": "entity.name.function", "settings": { "foreground": "#50FA7B" } },
+    { "scope": "entity.name.type, support.type", "settings": { "foreground": "#8BE9FD" } }
+  ]
+}
