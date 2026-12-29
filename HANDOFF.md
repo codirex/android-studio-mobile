@@ -5,19 +5,21 @@ Rewritten at the end of every session (see `AGENTS.md` section 4). Written 2026-
 
 ## 1. State
 
-- `main` at `1aa5e99`: PR #2 merged (plugin project templates, T-004 part 1). CI was green on its last
-  branch commit `bdd89b4`; the run on the merge commit was not checked.
-- Branch `feat/sample-template`: the Hello sample (1.1.0) carries a Java library template. Its build is
-  unverified until CI. The template passes `TemplateValidator` locally.
-- Nothing about plugin templates or events has been tried on a device (owner's job).
+- `main` at `8869e5e`: PR #2 and #3 merged (plugin project templates, T-004). CI green on `2240de1`
+  (run 466) and `8869e5e` (run 467).
+- Branch `feat/plugin-themes` (T-013): plugin editor themes and an editor-theme chooser in the editor
+  settings; the Hello sample is 1.2.0 with a dark theme. CI run 468 green on `41b51b0` (all three
+  jobs). Not merged yet.
+- The one-off applier script (`tools/edit_plugin_themes.py`) ran and was removed, and so was its
+  workflow.
+- Nothing about plugin themes, templates or events has been tried on a device (owner's job).
 
 ## 2. Next
 
-1. Check CI for `feat/sample-template`; the owner merges. Then he can install the `hello-plugin-asmext`
-   artifact with the `asm-debug-apk` build and look for "Hello Java library".
-2. Rest of T-004: themes, grammars, language servers.
-3. Possible: a total size limit across plugin templates (today it is per template); a "plugin" label in
-   the template list (they show as built-in).
+1. The owner reviews and merges `feat/plugin-themes`, then tries it: install the `hello-plugin-asmext`
+   artifact with the `asm-debug-apk` build, pick the theme in the editor settings, reopen a file.
+2. After the merge mark T-013 `Completed` in `TASKS.md`.
+3. Then T-014 (languages) and T-015 (language servers; security design first).
 
 ## 3. Notes
 

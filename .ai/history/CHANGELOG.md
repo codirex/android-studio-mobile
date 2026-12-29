@@ -4,9 +4,11 @@ Append at the top when a notable change lands. Commit hashes are from `git log` 
 in this repository's Git starts on 2026-12-07; earlier work is only known from the owner and the ADRs.
 
 ## 2026-12-29
+- Editor themes from plugins and an editor-theme chooser (T-013), Hello sample 1.2.0, on
+  `feat/plugin-themes` (`68582fa`; CI run 468 green on `41b51b0`; not merged).
 - Plugin project templates (T-004 part 1): `PluginTemplates` in `data:plugin`, `AddedTemplates` in
   `domain:template` (PR #2, merge `1aa5e99`; review fixes `bdd89b4`; CI green on the branch).
-- Hello sample 1.1.0 carries a Java library template (branch `feat/sample-template`).
+- Hello sample 1.1.0 carries a Java library template (PR #3, merge `2240de1`).
 
 ## 2026-12-28
 - Plugin events delivered (T-003): `AppEvents` in `domain:common` (8 tests), saves from the editor and
@@ -52,6 +54,3 @@ in this repository's Git starts on 2026-12-07; earlier work is only known from t
 ## 2026-12-07 .. 2026-12-12
 - Git support (ADR-0044), clangd and native analysis (ADR-0045, 2026-12-09), first-run setup (ADR-0043),
   device-build fixes for arm64.
-
-## 2026-12-29
-- T-013: editor themes from plugins, on `feat/plugin-themes` (unverified until CI).
