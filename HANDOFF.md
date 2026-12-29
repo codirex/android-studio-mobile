@@ -6,7 +6,7 @@ Rewritten at the end of every session (see `AGENTS.md` section 4). Written 2026-
 ## 1. State
 
 - T-014 (plugin languages) is merged into `main` from `feat/plugin-languages`. CI run 473 was green on
-  the branch (`09b3933`); check the run on `main`.
+  the branch (`09b3933`); CI run 474 on `main` (`ba5a393`) is green.
 - The Hello sample is 1.3.0 (template, editor theme and a `.hello` language).
 - Nothing about plugin languages, themes, templates or events has been tried on a device (owner's job).
 
@@ -14,7 +14,7 @@ Rewritten at the end of every session (see `AGENTS.md` section 4). Written 2026-
 
 1. The owner installs the `hello-plugin-asmext` artifact with the `asm-debug-apk` build and opens a
    `.hello` file.
-2. Then T-015 (language servers; security design first).
+2. T-015: the owner reviews ADR-0050 (branch `feat/plugin-language-servers`); build after that.
 
 ## 3. Notes
 
