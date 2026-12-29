@@ -1,14 +1,21 @@
 {
   "id": "com.example.hello",
   "name": "Hello",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "minApi": 1,
   "author": "ASM samples",
-  "description": "A sample: a command, a panel built from the plugin's own resources, a settings page, a project template, an editor theme and a language.",
+  "description": "A sample: a command, a panel built from the plugin's own resources, a settings page, a project template, an editor theme, a language and its test language server.",
   "entry": "org.codirex.asm.sample.hello.HelloPlugin",
   "resources": "res/plugin.apk",
-  "permissions": ["commands", "panels", "settings", "templates", "themes", "languages"],
-  "provides": { "templates": ["templates/hello-java/"], "themes": ["themes/hello-dark.json"], "grammars": ["languages/hello.json"] },
+  "permissions": ["commands", "panels", "settings", "templates", "themes", "languages", "language-servers"],
+  "provides": {
+    "templates": ["templates/hello-java/"],
+    "themes": ["themes/hello-dark.json"],
+    "grammars": ["languages/hello.json"],
+    "languageServers": [
+      { "id": "hello", "scope": "source.hello", "program": "hello-ls", "args": ["--stdio"] }
+    ]
+  },
   "settings": [
     {
       "key": "name",

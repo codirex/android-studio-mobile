@@ -5,20 +5,19 @@ Rewritten at the end of every session (see `AGENTS.md` section 4). Written 2026-
 
 ## 1. State
 
-- T-014 (plugin languages) is merged into `main` from `feat/plugin-languages`. CI run 473 was green on
-  the branch (`09b3933`); check the run on `main`.
-- The Hello sample is 1.3.0 (template, editor theme and a `.hello` language).
-- Nothing about plugin languages, themes, templates or events has been tried on a device (owner's job).
+- T-015 (plugin language servers) is on `feat/plugin-language-servers`, **not merged**. The owner asked
+  for no merge before a successful test on a real Android device.
+- Added: test server `samples/hello-lsp/`, Hello sample 1.4.0 with a server, security tests, a wider
+  refused list. Test plan, results and findings: `docs/plugin-language-servers-testing.md`.
+- CI and review of this commit: see the pull request of the branch.
 
 ## 2. Next
 
-1. The owner installs the `hello-plugin-asmext` artifact with the `asm-debug-apk` build and opens a
-   `.hello` file.
-2. Then T-015 (language servers; security design first).
+1. The owner runs the device table and reports results with `server.log`.
+2. Fix findings F1 and F2; decide F4.
+3. Update `TASKS.md` (T-015 still says Planned) and `.ai/history/CHANGELOG.md`.
 
 ## 3. Notes
 
-- The catalog `codirex/asm-plugins` still has the sample 1.0.0.
-- Plugin events reach only the editor's saves (idea I-008).
-- Docs are stale in places (`README.md`, `docs/adr/README.md`): `.ai/knowledge/known-issues.md`.
-- Agents cannot run Android code; Android-side behaviour is proven only by CI.
+- Only aarch64 has a bootstrap archive, so an x86_64 CI emulator cannot run the userland.
+- Agents cannot run Android code.

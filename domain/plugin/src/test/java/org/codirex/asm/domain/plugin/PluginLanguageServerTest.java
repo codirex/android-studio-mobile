@@ -30,9 +30,20 @@ public class PluginLanguageServerTest {
   }
 
   @Test
-  public void refusesShellsInterpretersAndPaths() {
-    for (String program : new String[] {"sh", "bash", "python3.13", "node", "../x", "/bin/ls"}) {
+  public void refusesShellsInterpretersCommandRunnersAndPaths() {
+    for (String program :
+        new String[] {
+          "sh", "bash", "python3.13", "node", "coreutils", "git", "make", "apt-get", "dpkg-deb",
+          "vim", "tar", "run-parts", "setsid", "termux-open", "../x", "/bin/ls", "Bash", ""
+        }) {
       assertThrows(PluginException.class, () -> manifest("language-servers", program));
+    }
+  }
+
+  @Test
+  public void acceptsUsualServerNames() throws PluginException {
+    for (String program : new String[] {"clangd", "gopls", "rust-analyzer", "kotlin-ls", "lemminx"}) {
+      manifest("language-servers", program);
     }
   }
 }

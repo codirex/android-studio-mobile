@@ -13,4 +13,6 @@ dependencies {
     implementation(project(":terminal:bootstrap"))
 
     testImplementation(libs.junit4)
+    // The unit tests' android.jar has only stubs of org.json.
+    testImplementation("org.json:json:20240303")
 }

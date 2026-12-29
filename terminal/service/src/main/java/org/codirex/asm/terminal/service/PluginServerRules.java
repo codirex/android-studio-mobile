@@ -9,11 +9,19 @@ final class PluginServerRules {
   private static final Pattern KEY =
       Pattern.compile("plugin:([a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+)/([a-z0-9][a-z0-9_-]{0,31})");
   private static final Pattern PROGRAM = Pattern.compile("[a-z0-9][a-z0-9._+-]{0,63}");
+  // Programs that run whatever their arguments say. A deny list cannot be complete (ADR-0050).
+  // Keep in step with PluginLanguageServer in :domain:plugin.
   private static final Pattern REFUSED =
       Pattern.compile(
-          "(sh|bash|dash|zsh|fish|ash|ksh|mksh|csh|tcsh|env|busybox|toybox|coreutils|xargs|find"
-              + "|nohup|timeout|su|sudo|ssh|curl|wget|node|nodejs|deno|bun|java|jshell|awk|gawk"
-              + "|mawk|sed|(python|pypy|perl|ruby|lua|luajit|php)[0-9.]*)");
+          "sh|bash|dash|zsh|fish|ash|ksh|mksh|csh|tcsh|env|busybox|toybox|coreutils|xargs|find"
+              + "|nohup|timeout|su|sudo|scp|sftp|curl|wget|rsync|nc|ncat|netcat|socat|telnet"
+              + "|node|nodejs|deno|bun|npm|npx|pnpm|yarn|java|jshell|gradle|kotlin|kotlinc"
+              + "|awk|gawk|mawk|sed|gh|make|cmake|ninja|pkg|tar|ed|vi|vim|nvim|nano|emacs|less|more"
+              + "|setsid|nice|stdbuf|script|flock|watch|chroot|unshare|nsenter|runuser|taskset|ionice"
+              + "|chrt|prlimit|choom|run-parts|start-stop-daemon|proot|am|pm|cmd|parallel|tmux"
+              + "|screen|expect|gdb|lldb"
+              + "|(dpkg|apt|git|ssh|termux)(-[a-z0-9-]+)?|gawk-[0-9.]+"
+              + "|(python|pypy|perl|ruby|lua|luajit|php|pip|tclsh|guile)[0-9.]*");
 
   private PluginServerRules() {}
 
