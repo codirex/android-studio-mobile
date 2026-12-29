@@ -10,6 +10,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import javax.inject.Inject;
+import java.util.function.Consumer;
+import org.codirex.asm.domain.editor.AddedEditorThemes;
+import org.codirex.asm.domain.editor.EditorTheme;
 import org.codirex.asm.core.concurrency.RealmFactory;
 import org.codirex.asm.core.concurrency.RealmViewModel;
 import org.codirex.asm.core.concurrency.UiStateHolder;
@@ -59,6 +62,7 @@ final class EditorViewModel extends RealmViewModel {
 
   /** Whether the tabs of the last session are opened again with the project. */
   private final boolean reopenTabs;
+  private final AddedEditorThemes themes;
 
   @Inject
   EditorViewModel(
@@ -66,14 +70,30 @@ final class EditorViewModel extends RealmViewModel {
       ProjectDocuments documents,
       WorkspaceStore workspace,
       SavedStateHandle arguments,
+      AddedEditorThemes themes,
       @ApplicationContext Context context) {
     super(factory);
+    this.themes = themes;
     this.reopenTabs = AsmSettings.flag(context, AsmSettings.EDITOR_REOPEN_TABS, true);
     this.documents = documents;
     this.workspace = workspace;
     String name = arguments.get(ARG_PROJECT);
     this.project = ProjectName.of(name);
     restoreTabs();
+  }
+
+  /** Reads the added theme {@code id}; {@code onLoaded} gets null if there is none. */
+  void loadTheme(String id, Consumer<EditorTheme> onLoaded) {
+    this.<EditorTheme>runAsync(
+        checkpoint -> {
+          for (EditorTheme theme : themes.themes()) {
+            if (theme.id().equals(id)) {
+              return theme;
+            }
+          }
+          return null;
+        },
+        outcome -> onLoaded.accept(outcome.isSuccess() ? outcome.valueOrNull() : null));
   }
 
   LiveData<EditorState> state() {

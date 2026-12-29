@@ -53,6 +53,10 @@ against a damaged or swapped package. It does **not** protect against a catalog 
 hostile, because the owner writes the checksum. Installing therefore always shows what the plugin
 asks for, risky permissions first, and needs a yes. Packages and indexes are not signed yet.
 
+## Editor themes and project templates
+
+See [plugin-themes.md](plugin-themes.md) and [plugin-templates.md](plugin-templates.md).
+
 ## Events
 
 A plugin with the `events` permission can listen through `PluginContext.events()`. The listeners run on

@@ -14,6 +14,7 @@ dependencies {
     implementation(project(":domain:lsp"))
     implementation(project(":domain:project"))
     api(project(":domain:template"))
+    api(project(":domain:editor"))
 
     testImplementation(libs.junit4)
 }

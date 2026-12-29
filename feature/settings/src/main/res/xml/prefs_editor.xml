@@ -23,6 +23,14 @@
             app:title="@string/settings_editor_line_spacing"
             app:useSimpleSummaryProvider="true" />
         <ListPreference
+            app:defaultValue="default"
+            app:entries="@array/settings_color_scheme_entries"
+            app:entryValues="@array/settings_color_scheme_values"
+            app:iconSpaceReserved="false"
+            app:key="editor_color_scheme"
+            app:title="@string/settings_editor_color_scheme"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
             app:defaultValue="jetbrains"
             app:entries="@array/settings_font_entries"
             app:entryValues="@array/settings_font_values"

@@ -10,6 +10,10 @@ import io.github.rosemoe.sora.langs.textmate.registry.GrammarRegistry;
 import io.github.rosemoe.sora.langs.textmate.registry.ThemeRegistry;
 import io.github.rosemoe.sora.langs.textmate.registry.model.ThemeModel;
 import io.github.rosemoe.sora.langs.textmate.registry.provider.AssetsFileResolver;
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import org.codirex.asm.domain.editor.EditorTheme;
 import org.codirex.asm.domain.editor.SourceLanguage;
 import org.eclipse.tm4e.core.registry.IThemeSource;
 
@@ -57,6 +61,22 @@ final class TextMateSetup {
   /** Makes the theme of the registry the dark or the light one. */
   static void useTheme(boolean night) {
     ThemeRegistry.getInstance().setTheme(night ? DARK_THEME : LIGHT_THEME);
+  }
+
+  /** Loads and selects an added theme; false (and the current one stays) if Sora rejects it. */
+  static boolean useTheme(EditorTheme theme) {
+    // A changed file gets a new name: the registry keeps the first theme it saw under a name.
+    String name = theme.id() + "#" + theme.json().hashCode();
+    try {
+      InputStream in = new ByteArrayInputStream(theme.json().getBytes(StandardCharsets.UTF_8));
+      ThemeModel model = new ThemeModel(IThemeSource.fromInputStream(in, "theme.json", null), name);
+      model.setDark(theme.dark());
+      ThemeRegistry.getInstance().loadTheme(model);
+      return ThemeRegistry.getInstance().setTheme(name);
+    } catch (Exception | LinkageError e) {
+      Log.e(TAG, "The theme " + theme.id() + " could not be used", e);
+      return false;
+    }
   }
 
   /** The Sora language of {@code language}, or null (plain text) if it has none or it fails. */

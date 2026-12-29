@@ -277,6 +277,7 @@ public final class EditorFragment extends Fragment {
     }
     CompletionStyle.colors(requireContext(), binding.editor.getColorScheme());
     CompletionStyle.install(binding.editor);
+    applyAddedTheme(view);
     binding.editor.subscribeAlways(ContentChangeEvent.class, this::onContentChanged);
     binding.syncDismiss.setOnClickListener(v -> binding.syncBar.setVisibility(View.GONE));
     binding.syncNow.setOnClickListener(
@@ -1556,6 +1557,24 @@ public final class EditorFragment extends Fragment {
   /** Runs the Gradle sync now (the palette command), whether or not it is due. */
   public void runSync() {
     startSync(true);
+  }
+
+  /** Replaces the built-in colours with the added theme the person chose, once it was read. */
+  private void applyAddedTheme(View shown) {
+    String chosen = AsmSettings.editorColorScheme(requireContext());
+    if (AsmSettings.DEFAULT_COLOR_SCHEME.equals(chosen) || !TextMateSetup.ensure(requireContext())) {
+      return;
+    }
+    viewModel.loadTheme(
+        chosen,
+        theme -> {
+          // A plugin that was removed leaves no theme: the built-in colours stay.
+          if (getView() != shown || theme == null || !TextMateSetup.useTheme(theme)) {
+            return;
+          }
+          binding.editor.setColorScheme(TextMateColorScheme.create(ThemeRegistry.getInstance()));
+          CompletionStyle.colors(requireContext(), binding.editor.getColorScheme());
+        });
   }
 
   /** Applies the editor settings the person chose (ADR-0042); read each time the screen opens. */

@@ -29,6 +29,8 @@ public final class AsmSettings {
   public static final String EDITOR_AUTO_PAIR = "editor_auto_pair";
   public static final String EDITOR_FAST_DELETE = "editor_fast_delete";
   public static final String EDITOR_FONT = "editor_font";
+  public static final String EDITOR_COLOR_SCHEME = "editor_color_scheme";
+  public static final String DEFAULT_COLOR_SCHEME = "default";
   public static final String EDITOR_WHITESPACE = "editor_whitespace";
   public static final String EDITOR_RULER = "editor_ruler";
   public static final String EDITOR_MINIMAP = "editor_minimap";
@@ -127,6 +129,11 @@ public final class AsmSettings {
   /** Line height as a multiple of the text size: 1.0, 1.2, 1.4 or 1.6. */
   public static float editorLineSpacing(Context context) {
     return lineSpacing(preferences(context).getString(EDITOR_LINE_SPACING, null));
+  }
+
+  /** The id of an added editor theme, or {@link #DEFAULT_COLOR_SCHEME} to follow the app theme. */
+  public static String editorColorScheme(Context context) {
+    return preferences(context).getString(EDITOR_COLOR_SCHEME, DEFAULT_COLOR_SCHEME);
   }
 
   /** {@code jetbrains} (the bundled font) or {@code system} (the device's monospace font). */
