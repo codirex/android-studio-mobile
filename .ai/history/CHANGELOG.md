@@ -3,6 +3,10 @@
 Append at the top when a notable change lands. Commit hashes are from `git log` (verified). History
 in this repository's Git starts on 2026-12-07; earlier work is only known from the owner and the ADRs.
 
+## 2026-12-30
+- Language servers from plugins (T-015, ADR-0050) merged (PR #5, `9783273`; CI run 479 green on `main`).
+  The owner reported trying the server; per-step device results were not recorded.
+
 ## 2026-12-29
 - Plugin languages (T-014): TextMate grammars from plugins, Hello sample 1.3.0 (CI run 473 green on
   the branch).
