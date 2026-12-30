@@ -25,8 +25,10 @@ final class LanguageServerLauncher {
 
   private final TerminalEnvironment environment;
   private final File prefix;
+  private final File filesDirectory;
 
   LanguageServerLauncher(File filesDirectory) {
+    this.filesDirectory = filesDirectory;
     this.environment = new TerminalEnvironment(filesDirectory);
     this.prefix = org.codirex.asm.terminal.bootstrap.BootstrapInstaller.prefixOf(filesDirectory);
   }
@@ -50,6 +52,16 @@ final class LanguageServerLauncher {
 
   /** The command for a language and a workspace key; null for a language without a server. */
   List<String> command(String language, String workspaceKey) throws IOException {
+    if (language != null && language.startsWith("plugin:")) {
+      // The arguments reach the program as they are: the shell only starts it (for termux-exec).
+      List<String> command = new ArrayList<>();
+      command.add(new File(prefix, "bin/sh").getPath());
+      command.add("-c");
+      command.add("exec \"$@\"");
+      command.add("asm-plugin-server");
+      command.addAll(PluginServers.command(filesDirectory, prefix, language));
+      return command;
+    }
     String program = programOf(language);
     if (program == null) {
       return null;
@@ -90,7 +102,7 @@ final class LanguageServerLauncher {
       throw new IOException("no language server for " + language);
     }
     File home = environment.home();
-    File logs = new File(home, ".cache/" + programOf(language));
+    File logs = new File(home, ".cache/" + (language.startsWith("plugin:") ? "plugin-servers" : programOf(language)));
     if (!logs.isDirectory() && !logs.mkdirs()) {
       throw new IOException("cannot create " + logs);
     }

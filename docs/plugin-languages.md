@@ -6,4 +6,4 @@ A plugin with the `languages` permission lists descriptor files in `provides.gra
 
 The grammar is a TextMate grammar in JSON whose `scopeName` equals `scope`. Extensions are lower
 case. Files stay under 512 KB. A plugin cannot replace a built-in language or scope. Highlighting
-only: completion and diagnostics need a language server (T-015).
+only: completion and diagnostics need a language server ([plugin-language-servers.md](plugin-language-servers.md)).

@@ -73,4 +73,5 @@
     <string name="override_unavailable">زامِن مشروع Gradle أولًا.</string>
     <string name="override_none">لا توجد دوال للتجاوز.</string>
     <string name="editor_kotlin_server_missing">خادم لغة Kotlin غير مثبّت. يوفّر الإكمال التلقائي وعلامات الأخطاء لـ Kotlin.</string>
+    <string name="editor_plugin_server_missing">خادم اللغة ‏%1$s الخاص بالإضافة غير مثبّت.</string>
 </resources>

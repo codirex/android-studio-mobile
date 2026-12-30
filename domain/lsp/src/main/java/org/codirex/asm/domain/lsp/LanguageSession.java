@@ -8,6 +8,8 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Timer;
+import java.util.TimerTask;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -27,6 +29,11 @@ public final class LanguageSession {
   private final DiagnosticsListener diagnostics;
   private volatile boolean initialized;
 
+  private static final long SHUTDOWN_TIMEOUT_MILLIS = 3000;
+
+  private final InputStream input;
+  private final OutputStream output;
+
   public LanguageSession(
       InputStream in, OutputStream out, String rootUri, DiagnosticsListener diagnostics) {
     this(in, out, rootUri, null, diagnostics);
@@ -41,6 +48,8 @@ public final class LanguageSession {
       String rootUri,
       Map<String, Object> initializationOptions,
       DiagnosticsListener diagnostics) {
+    this.input = in;
+    this.output = out;
     this.rootUri = rootUri;
     this.initializationOptions = initializationOptions;
     this.diagnostics = diagnostics;
@@ -452,6 +461,20 @@ public final class LanguageSession {
 
   /** Ends the conversation politely: {@code shutdown}, then {@code exit}. */
   public CompletableFuture<Void> shutdown() {
+    return shutdown(SHUTDOWN_TIMEOUT_MILLIS);
+  }
+
+  /** As {@link #shutdown()}; a server that does not answer in time is cut off. */
+  CompletableFuture<Void> shutdown(long timeoutMillis) {
+    Timer timer = new Timer("lsp-shutdown", true);
+    timer.schedule(
+        new TimerTask() {
+          @Override
+          public void run() {
+            client.close();
+          }
+        },
+        timeoutMillis);
     return client
         .request("shutdown", null)
         .handle(
@@ -462,8 +485,20 @@ public final class LanguageSession {
                 // The server is gone already.
               }
               client.close();
+              timer.cancel();
+              closeStreams();
               return null;
             });
+  }
+
+  private void closeStreams() {
+    for (java.io.Closeable stream : new java.io.Closeable[] {output, input}) {
+      try {
+        stream.close();
+      } catch (IOException ignored) {
+        // Closed already.
+      }
+    }
   }
 
   /** Ends the conversation without waiting for the server. */

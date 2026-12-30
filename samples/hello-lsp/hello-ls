@@ -1,0 +1,74 @@
+#!/data/data/org.codirex.asm/files/usr/bin/bash
+# hello-ls: a tiny test language server for .hello files (LSP over stdio). Test tool only.
+# It marks every "oops" as an error, completes two words, and logs each step to stderr.
+# Columns are counted in bytes, so keep test lines ASCII.
+export LC_ALL=C
+shut=0
+
+log() { printf 'hello-ls[%s] %s\n' "$$" "$*" >&2; }
+send() { printf 'Content-Length: %d\r\n\r\n%s' "${#1}" "$1"; }
+reply() { send "{\"jsonrpc\":\"2.0\",\"id\":$1,\"result\":$2}"; }
+
+diagnose() { # $1 uri (as received), $2 text (still JSON escaped)
+  local t=$2 line prefix found='' n=0 col
+  t=${t//'\\'/_}
+  t=${t//'\n'/$'\n'}
+  t=${t//'\t'/ }
+  t=${t//'\r'/}
+  t=${t//'\"'/_}
+  t=${t//'\/'//}
+  while IFS= read -r line; do
+    if [[ $line == *oops* ]]; then
+      prefix=${line%%oops*}
+      col=${#prefix}
+      found+="${found:+,}{\"range\":{\"start\":{\"line\":$n,\"character\":$col},\"end\":{\"line\":$n,\"character\":$((col + 4))}},\"severity\":1,\"source\":\"hello-ls\",\"message\":\"oops is not allowed\"}"
+    fi
+    n=$((n + 1))
+  done <<<"$t"
+  send "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/publishDiagnostics\",\"params\":{\"uri\":\"$1\",\"diagnostics\":[$found]}}"
+}
+
+method_re='"method" *: *"([^"]*)"'
+id_re='"id" *: *([0-9]+|"[^"\\]*")'
+uri_re='"uri" *: *"(([^"\\]|\\.)*)"'
+text_re='"text" *: *"(([^"\\]|\\.)*)"'
+
+log "started args=$*"
+while true; do
+  len=0
+  headers=0
+  while IFS= read -r header; do
+    header=${header%$'\r'}
+    if [[ -z $header ]]; then headers=1; break; fi
+    [[ $header =~ ^Content-Length:\ *([0-9]{1,7})$ ]] && len=$((10#${BASH_REMATCH[1]}))
+  done
+  if ((!headers)); then log "stdin closed"; exit 1; fi
+  if ((len < 1 || len > 262144)); then log "bad length $len"; exit 1; fi
+  IFS= read -r -d '' -N "$len" body || { log "short body"; exit 1; }
+
+  method='' id='' uri='' text=''
+  [[ $body =~ $method_re ]] && method=${BASH_REMATCH[1]//'\/'//}
+  [[ $body =~ $id_re ]] && id=${BASH_REMATCH[1]}
+  [[ $body =~ $uri_re ]] && uri=${BASH_REMATCH[1]}
+  log "${method:-response} ${id:+id=$id}"
+
+  case $method in
+    initialize)
+      reply "$id" '{"capabilities":{"textDocumentSync":1,"completionProvider":{}},"serverInfo":{"name":"hello-ls","version":"1.0"}}' ;;
+    textDocument/didOpen | textDocument/didChange)
+      [[ $body =~ $text_re ]] && text=${BASH_REMATCH[1]}
+      diagnose "$uri" "$text" ;;
+    textDocument/didClose)
+      diagnose "$uri" '' ;;
+    textDocument/completion)
+      reply "$id" '[{"label":"asmHello","kind":1,"detail":"hello-ls"},{"label":"asmWorld","kind":1,"detail":"hello-ls"}]' ;;
+    shutdown)
+      shut=1
+      reply "$id" null ;;
+    exit)
+      log "bye"
+      exit $((1 - shut)) ;;
+    *)
+      [[ -n $id && -n $method ]] && send "{\"jsonrpc\":\"2.0\",\"id\":$id,\"error\":{\"code\":-32601,\"message\":\"not supported\"}}" ;;
+  esac
+done

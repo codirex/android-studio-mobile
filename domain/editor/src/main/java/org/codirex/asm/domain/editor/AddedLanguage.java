@@ -10,12 +10,19 @@ public final class AddedLanguage {
   private final String scope;
   private final List<String> extensions;
   private final String grammar;
+  private final String server;
 
   public AddedLanguage(String id, String scope, List<String> extensions, String grammar) {
+    this(id, scope, extensions, grammar, null);
+  }
+
+  public AddedLanguage(
+      String id, String scope, List<String> extensions, String grammar, String server) {
     this.id = id;
     this.scope = scope;
     this.extensions = extensions;
     this.grammar = grammar;
+    this.server = server;
   }
 
   public String id() {
@@ -24,6 +31,11 @@ public final class AddedLanguage {
 
   public String scope() {
     return scope;
+  }
+
+  /** The key of the language server ({@code plugin:<plugin id>/<server id>}), or null. */
+  public String server() {
+    return server;
   }
 
   /** The grammar in JSON. */

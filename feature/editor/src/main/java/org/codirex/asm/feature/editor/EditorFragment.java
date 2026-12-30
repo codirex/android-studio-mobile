@@ -233,30 +233,7 @@ public final class EditorFragment extends Fragment {
     LanguageServerHolder holder = new ViewModelProvider(this).get(LanguageServerHolder.class);
     servers.clear();
     for (final String language : LSP_LANGUAGES) {
-      JavaLanguageServer server = holder.server(language);
-      if (server == null) {
-        server =
-            new JavaLanguageServer(
-                requireContext(),
-                projectDirectory,
-                workspaceKey(requireArguments().getString(EditorViewModel.ARG_PROJECT)),
-                language);
-        holder.setServer(language, server);
-      }
-      servers.put(language, server);
-      // The server outlives the view; its reports go to the view that is there now.
-      server.setListener(
-          new JavaLanguageServer.Listener() {
-            @Override
-            public void onState(JavaLanguageServer.State state) {
-              handler.post(() -> onServerState(language, state));
-            }
-
-            @Override
-            public void onDiagnostics(String uri, List<Diagnostic> found) {
-              handler.post(() -> onServerDiagnostics(uri, found));
-            }
-          });
+      attachServer(holder, language);
     }
 
     // A new view starts empty, whatever the previous one showed. A new editor widget has no
@@ -289,6 +266,11 @@ public final class EditorFragment extends Fragment {
           }
           addedLanguages = loaded;
           applyAddedLanguage(currentPath);
+          JavaLanguageServer server = serverFor(currentPath);
+          if (server != null) {
+            server.start();
+            syncServerNow();
+          }
         });
     binding.editor.subscribeAlways(ContentChangeEvent.class, this::onContentChanged);
     binding.syncDismiss.setOnClickListener(v -> binding.syncBar.setVisibility(View.GONE));
@@ -399,6 +381,9 @@ public final class EditorFragment extends Fragment {
   }
 
   private static String languageName(@Nullable String language) {
+    if (language != null && language.startsWith("plugin:")) {
+      return language.substring(language.lastIndexOf('/') + 1);
+    }
     return "xml".equals(language)
         ? "XML"
         : "kotlin".equals(language) ? "Kotlin" : "cpp".equals(language) ? "C/C++" : "Java";
@@ -411,6 +396,10 @@ public final class EditorFragment extends Fragment {
       return null;
     }
     SourceLanguage language = SourceLanguage.forPath(path);
+    if (language == SourceLanguage.PLAIN) {
+      AddedLanguage added = AddedLanguage.forPath(addedLanguages, path);
+      return added == null ? null : added.server();
+    }
     if (language == SourceLanguage.JAVA) {
       return "java";
     }
@@ -432,11 +421,48 @@ public final class EditorFragment extends Fragment {
     return null;
   }
 
+  private JavaLanguageServer attachServer(LanguageServerHolder holder, final String language) {
+    JavaLanguageServer server = holder.server(language);
+    if (server == null) {
+      server =
+          new JavaLanguageServer(
+              requireContext(),
+              projectDirectory,
+              workspaceKey(requireArguments().getString(EditorViewModel.ARG_PROJECT)),
+              language);
+      holder.setServer(language, server);
+    }
+    servers.put(language, server);
+    // The server outlives the view; its reports go to the view that is there now.
+    server.setListener(
+        new JavaLanguageServer.Listener() {
+          @Override
+          public void onState(JavaLanguageServer.State state) {
+            handler.post(() -> onServerState(language, state));
+          }
+
+          @Override
+          public void onDiagnostics(String uri, List<Diagnostic> found) {
+            handler.post(() -> onServerDiagnostics(uri, found));
+          }
+        });
+    return server;
+  }
+
   /** The server for the language of a file, or null. */
   @Nullable
   private JavaLanguageServer serverFor(@Nullable String path) {
     String language = lspLanguage(path);
-    return language == null ? null : servers.get(language);
+    if (language == null) {
+      return null;
+    }
+    JavaLanguageServer server = servers.get(language);
+    // A plugin's server is made when a file first needs it.
+    if (server == null && language.startsWith("plugin:") && getView() != null) {
+      server =
+          attachServer(new ViewModelProvider(this).get(LanguageServerHolder.class), language);
+    }
+    return server;
   }
 
   private String uriOf(String relativePath) {
@@ -462,7 +488,15 @@ public final class EditorFragment extends Fragment {
       return;
     }
     updateStatus();
-    if (state == JavaLanguageServer.State.MISSING && installOffered.add(language)) {
+    if (state == JavaLanguageServer.State.MISSING
+        && language.startsWith("plugin:")
+        && installOffered.add(language)) {
+      Snackbar.make(
+              binding.getRoot(),
+              getString(R.string.editor_plugin_server_missing, languageName(language)),
+              Snackbar.LENGTH_LONG)
+          .show();
+    } else if (state == JavaLanguageServer.State.MISSING && installOffered.add(language)) {
       final String pack =
           "xml".equals(language)
               ? "lemminx"
@@ -2158,10 +2192,17 @@ public final class EditorFragment extends Fragment {
       return;
     }
     appliedAdded = added;
-    binding.editor.setEditorLanguage(
+    Language base =
         added != null && TextMateSetup.ensure(requireContext())
             ? TextMateSetup.languageFor(added)
-            : null);
+            : null;
+    if (base != null && added.server() != null) {
+      File filesDirectory = requireContext().getFilesDir();
+      base =
+          new ServerLanguage(
+              base, (text, line, column) -> completeAt(filesDirectory, text, line, column));
+    }
+    binding.editor.setEditorLanguage(base);
   }
 
   /**

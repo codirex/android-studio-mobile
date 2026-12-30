@@ -38,6 +38,7 @@ public final class PluginManifest {
   private final List<String> themes;
   private final List<String> templates;
   private final List<PluginSetting> settings;
+  private final List<PluginLanguageServer> languageServers;
 
   private PluginManifest(
       String id,
@@ -53,7 +54,8 @@ public final class PluginManifest {
       List<String> grammars,
       List<String> themes,
       List<String> templates,
-      List<PluginSetting> settings) {
+      List<PluginSetting> settings,
+      List<PluginLanguageServer> languageServers) {
     this.id = id;
     this.name = name;
     this.version = version;
@@ -68,6 +70,7 @@ public final class PluginManifest {
     this.themes = Collections.unmodifiableList(themes);
     this.templates = Collections.unmodifiableList(templates);
     this.settings = Collections.unmodifiableList(settings);
+    this.languageServers = Collections.unmodifiableList(languageServers);
   }
 
   /** Reads a manifest. {@code entry} may be empty for a plugin that only carries data. */
@@ -133,6 +136,7 @@ public final class PluginManifest {
     List<String> grammars = new ArrayList<>();
     List<String> themes = new ArrayList<>();
     List<String> templates = new ArrayList<>();
+    List<PluginLanguageServer> languageServers = new ArrayList<>();
     Object provides = map.get("provides");
     if (provides != null) {
       if (!(provides instanceof Map)) {
@@ -142,6 +146,23 @@ public final class PluginManifest {
       grammars.addAll(paths(p, "grammars"));
       themes.addAll(paths(p, "themes"));
       templates.addAll(paths(p, "templates"));
+      Object servers = p.get("languageServers");
+      if (servers != null) {
+        if (!(servers instanceof List) || ((List<?>) servers).size() > 8) {
+          throw new PluginException("languageServers must be a list of at most 8 entries");
+        }
+        Set<String> ids = new java.util.HashSet<>();
+        for (Object item : (List<?>) servers) {
+          if (!(item instanceof Map)) {
+            throw new PluginException("each language server must be an object");
+          }
+          PluginLanguageServer server = PluginLanguageServer.parse((Map<?, ?>) item);
+          if (!ids.add(server.id())) {
+            throw new PluginException("two language servers share the id " + server.id());
+          }
+          languageServers.add(server);
+        }
+      }
     }
     if (!grammars.isEmpty() && !permissions.contains(PluginPermission.LANGUAGES)) {
       throw new PluginException("grammars need the 'languages' permission");
@@ -151,6 +172,9 @@ public final class PluginManifest {
     }
     if (!templates.isEmpty() && !permissions.contains(PluginPermission.TEMPLATES)) {
       throw new PluginException("templates need the 'templates' permission");
+    }
+    if (!languageServers.isEmpty() && !permissions.contains(PluginPermission.LANGUAGE_SERVERS)) {
+      throw new PluginException("languageServers need the 'language-servers' permission");
     }
     List<PluginSetting> settings = new ArrayList<>();
     Object rawSettings = map.get("settings");
@@ -191,7 +215,8 @@ public final class PluginManifest {
         grammars,
         themes,
         templates,
-        settings);
+        settings,
+        languageServers);
   }
 
   private static String text(Map<?, ?> map, String key, boolean required, int max)
@@ -334,6 +359,10 @@ public final class PluginManifest {
 
   public List<String> templates() {
     return templates;
+  }
+
+  public List<PluginLanguageServer> languageServers() {
+    return languageServers;
   }
 
   /** The lines of the plugin's settings page, or none. */
