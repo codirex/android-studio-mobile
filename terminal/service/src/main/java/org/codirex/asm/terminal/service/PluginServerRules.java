@@ -23,7 +23,17 @@ final class PluginServerRules {
               + "|(dpkg|apt|git|ssh|termux)(-[a-z0-9-]+)?|gawk-[0-9.]+"
               + "|(python|pypy|perl|ruby|lua|luajit|php|pip|tclsh|guile)[0-9.]*");
 
+  // A server is recognised by its name (ADR-0051).
+  private static final Pattern SERVER =
+      Pattern.compile(
+          ".+-(ls|lsp|language-server)|clangd|gopls|rust-analyzer|lemminx|jdtls|pylsp|zls|marksman");
+
   private PluginServerRules() {}
+
+  /** True for a program that runs whatever it is told, such as a shell. */
+  static boolean isRefused(String name) {
+    return REFUSED.matcher(name).matches();
+  }
 
   /** The plugin id and server id of a key, or null if it is not one. */
   static String[] ids(String key) {
@@ -34,7 +44,8 @@ final class PluginServerRules {
   }
 
   static boolean isAllowedProgram(String name) {
-    return name != null && PROGRAM.matcher(name).matches() && !REFUSED.matcher(name).matches();
+    return name != null && PROGRAM.matcher(name).matches() && !isRefused(name)
+        && SERVER.matcher(name).matches();
   }
 
   static boolean areAllowedArguments(List<String> arguments) {

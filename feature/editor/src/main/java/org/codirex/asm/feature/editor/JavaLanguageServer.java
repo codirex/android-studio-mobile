@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import org.codirex.asm.domain.common.AppEvents;
 import org.codirex.asm.domain.lsp.CompletionItem;
 import org.codirex.asm.domain.lsp.Diagnostic;
 import org.codirex.asm.domain.lsp.DocumentSymbol;
@@ -60,6 +61,7 @@ final class JavaLanguageServer {
   private final String workspaceKey;
   private final File projectDirectory;
   private final String language;
+  private final Runnable forget;
   private volatile Listener listener;
   private final ExecutorService executor =
       Executors.newSingleThreadExecutor(
@@ -91,6 +93,37 @@ final class JavaLanguageServer {
     this.projectDirectory = projectDirectory;
     this.workspaceKey = workspaceKey;
     this.language = language;
+    this.forget =
+        AppEvents.shared()
+            .onPluginChanged(
+                id -> {
+                  if (language.startsWith("plugin:" + id + "/")) {
+                    halt();
+                  }
+                });
+  }
+
+  /** Ends the server but stays usable, so that {@link #start} can run it again. */
+  private void halt() {
+    LanguageSession ending;
+    TerminalConnection leaving;
+    synchronized (lock) {
+      ending = session;
+      leaving = connection;
+      session = null;
+      connection = null;
+      state = State.IDLE;
+    }
+    synchronized (syncLock) {
+      sent.clear();
+      versions.clear();
+    }
+    if (ending != null) {
+      ending.shutdown();
+    }
+    if (leaving != null) {
+      leaving.disconnect();
+    }
   }
 
   /** The {@code file:///...} address of a file. */
@@ -199,6 +232,7 @@ final class JavaLanguageServer {
 
   /** Ends the server and lets go of the service. */
   void stop() {
+    forget.run();
     LanguageSession ending;
     TerminalConnection leaving;
     synchronized (lock) {

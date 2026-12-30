@@ -13,6 +13,7 @@ import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import org.codirex.asm.domain.common.AppEvents;
 import org.codirex.asm.data.plugin.InstalledPlugin;
 import org.codirex.asm.data.plugin.PluginHost;
 import org.codirex.asm.data.plugin.PluginStore;
@@ -150,6 +151,7 @@ final class PluginsController implements PluginsHost {
                     // A replaced plugin is stopped first so the new code is what runs.
                     PluginHost host = support.host();
                     host.unload(plugin.manifest().id());
+                    AppEvents.shared().pluginChanged(plugin.manifest().id());
                     String notStarted = null;
                     if (plugin.enabled()) {
                       try {
@@ -169,6 +171,9 @@ final class PluginsController implements PluginsHost {
     String error = null;
     try {
       support.host().setEnabled(pluginId, enabled);
+      if (!enabled) {
+        AppEvents.shared().pluginChanged(pluginId);
+      }
     } catch (PluginException | IOException | RuntimeException e) {
       error = describe(e);
     }
@@ -180,6 +185,7 @@ final class PluginsController implements PluginsHost {
     String error = null;
     try {
       support.host().uninstall(pluginId);
+      AppEvents.shared().pluginChanged(pluginId);
     } catch (IOException | RuntimeException e) {
       error = describe(e);
     }

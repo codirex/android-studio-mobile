@@ -61,6 +61,24 @@ public final class AppEvents {
     }
   }
 
+  private final CopyOnWriteArrayList<Consumer<String>> plugins = new CopyOnWriteArrayList<>();
+
+  /** Listens for plugins that were switched off, removed or replaced; the argument is the id. */
+  public Runnable onPluginChanged(Consumer<String> listener) {
+    return add(plugins, listener);
+  }
+
+  /** A plugin was switched off, removed or replaced. */
+  public void pluginChanged(String pluginId) {
+    for (Consumer<String> listener : plugins) {
+      try {
+        listener.accept(pluginId);
+      } catch (RuntimeException ignored) {
+        // One listener's failure is its own business.
+      }
+    }
+  }
+
   private static <T> Runnable add(CopyOnWriteArrayList<Consumer<T>> list, Consumer<T> listener) {
     if (listener == null) {
       throw new IllegalArgumentException("a listener is needed");

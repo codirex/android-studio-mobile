@@ -70,7 +70,8 @@ final class PluginServers {
     }
     // A link must not lead to a program that would be refused by its own name.
     String target = file.getCanonicalFile().getName();
-    if (!target.equals(program) && !PluginServerRules.isAllowedProgram(target)) {
+    // The target may be a script of any other name, as for a Node server.
+    if (!target.equals(program) && PluginServerRules.isRefused(target)) {
       throw new IOException("the plugin's server is not allowed");
     }
     List<String> command = new ArrayList<>();

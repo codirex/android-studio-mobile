@@ -14,6 +14,10 @@ public final class PluginLanguageServer {
 
   private static final Pattern ID = Pattern.compile("[a-z0-9][a-z0-9_-]{0,31}");
   private static final Pattern PROGRAM = Pattern.compile("[a-z0-9][a-z0-9._+-]{0,63}");
+  // A server is recognised by its name (ADR-0051).
+  private static final Pattern SERVER =
+      Pattern.compile(
+          ".+-(ls|lsp|language-server)|clangd|gopls|rust-analyzer|lemminx|jdtls|pylsp|zls|marksman");
   // Keep in step with PluginServerRules in :terminal:service.
   private static final Pattern REFUSED =
       Pattern.compile(
@@ -52,7 +56,8 @@ public final class PluginLanguageServer {
     }
     if (!(program instanceof String)
         || !PROGRAM.matcher((String) program).matches()
-        || REFUSED.matcher((String) program).matches()) {
+        || REFUSED.matcher((String) program).matches()
+        || !SERVER.matcher((String) program).matches()) {
       throw new PluginException("not an allowed language server program: " + program);
     }
     List<String> arguments = new ArrayList<>();

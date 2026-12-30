@@ -23,4 +23,14 @@ public class PluginServerRulesTest {
       assertFalse(PluginServerRules.isAllowedProgram(program));
     }
   }
+
+  @Test
+  public void acceptsOnlyServerNames() {
+    for (String program : new String[] {"clangd", "kotlin-ls", "foo-language-server", "x-lsp"}) {
+      assertTrue(PluginServerRules.isAllowedProgram(program));
+    }
+    for (String program : new String[] {"ls", "openssl", "cargo", "apt-ls"}) {
+      assertFalse(PluginServerRules.isAllowedProgram(program));
+    }
+  }
 }
