@@ -1,20 +1,21 @@
 # Handoff
 
-Rewritten at the end of every session (see `AGENTS.md` section 4). Written 2026-12-29 by Claude Sonnet
+Rewritten at the end of every session (see `AGENTS.md` section 4). Written 2026-12-30 by Claude Sonnet
 5.6.
 
 ## 1. State
 
-- T-014 (plugin languages) is merged into `main` from `feat/plugin-languages`. CI run 473 was green on
-  the branch (`09b3933`); CI run 474 on `main` (`ba5a393`) is green.
-- The Hello sample is 1.3.0 (template, editor theme and a `.hello` language).
-- Nothing about plugin languages, themes, templates or events has been tried on a device (owner's job).
+- T-013 (editor themes), T-014 (languages) and T-015 (language servers) are merged into `main`.
+- PR #5 (T-015) was merged at the owner's request as `9783273`. CI run 479 on `main` is green.
+- The only conflict was `HANDOFF.md`.
+- The owner reported on 2026-12-30 that the device trial was fine. It is not recorded whether that
+  trial included the language server table in `docs/plugin-language-servers-testing.md`, which still
+  marks every step as not run.
 
 ## 2. Next
 
-1. The owner installs the `hello-plugin-asmext` artifact with the `asm-debug-apk` build and opens a
-   `.hello` file.
-2. T-015 is built on `feat/plugin-language-servers` (CI run 475 green). Merge when the owner says so.
+1. Run (or record) the device table for language servers.
+2. Update `.ai/coordination/TASKS.md` (T-013 to T-015) and `.ai/history/CHANGELOG.md`.
 
 ## 3. Notes
 
