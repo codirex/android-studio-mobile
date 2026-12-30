@@ -10,12 +10,12 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import org.junit.Test;
 
-/** The IDE's real LSP client against samples/hello-lsp/hello-ls, on the host's bash. */
+/** The IDE's real LSP client against the test server in src/test/resources, on the host's bash. */
 public class HelloLsTest {
 
   @Test(timeout = 60000)
   public void wholeLifeOfTheServer() throws Exception {
-    File script = new File("../../samples/hello-lsp/hello-ls");
+    File script = new File("src/test/resources/hello-ls");
     assertTrue(script.isFile());
     Process process =
         new ProcessBuilder("bash", script.getPath(), "--stdio")
