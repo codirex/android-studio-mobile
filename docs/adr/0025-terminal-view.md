@@ -1,6 +1,6 @@
 # ADR-0025: The terminal view
 
-Status: Proposed
+Status: Accepted
 
 ## Context
 

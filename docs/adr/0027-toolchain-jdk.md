@@ -1,6 +1,6 @@
 # ADR-0027: The toolchain and JDK management
 
-Status: Proposed
+Status: Accepted
 
 ## Context
 

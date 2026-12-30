@@ -1,6 +1,6 @@
 # ADR-0019: Moving files and folders
 
-Status: Proposed
+Status: Accepted
 
 ## Context
 

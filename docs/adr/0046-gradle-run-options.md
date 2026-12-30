@@ -1,5 +1,7 @@
 # ADR-0046: Gradle runs follow the settings of the app
 
+Status: Accepted
+
 ## Context
 The Build settings page stored the JDK, the daemon, parallel projects, offline mode and the heap,
 but nothing applied them: every build ran the same way.

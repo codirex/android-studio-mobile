@@ -1,6 +1,6 @@
 # ADR-0045: C and C++ language support with clangd
 
-Status: accepted (in progress)
+Status: Accepted
 
 ## Context
 

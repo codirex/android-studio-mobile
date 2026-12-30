@@ -1,6 +1,6 @@
 # ADR-0018: Restoring the open tabs
 
-Status: Proposed
+Status: Accepted
 
 ## Context
 

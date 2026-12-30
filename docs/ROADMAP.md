@@ -2,6 +2,9 @@
 
 A release ships only when its scope is done well. The order below was agreed and is revisited if a later step turns out to depend on an earlier one.
 
+> This is the original plan, kept for its order and reasons. Much of it is already built without
+> separate releases; what exists is listed in [STATUS](../.ai/coordination/STATUS.md).
+
 ## v1.0.0
 
 - Create projects: Android app, Android library, Java library and Gradle plugin, each with several templates.

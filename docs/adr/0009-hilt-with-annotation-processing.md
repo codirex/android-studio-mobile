@@ -1,6 +1,6 @@
 # ADR-0009: Hilt with annotation processing, Java first
 
-Status: Proposed
+Status: Accepted
 
 ## Context
 

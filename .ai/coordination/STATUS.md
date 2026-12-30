@@ -33,7 +33,7 @@ recorded, and no agent has run the app on a device.
 | Plugin project templates (T-004) | merged (PR #2, #3) | `docs/plugin-templates.md`, `data/plugin/.../PluginTemplates.java` |
 | Plugin editor themes (T-013) | merged (PR #4) | `docs/plugin-themes.md`, `data/plugin/.../PluginThemes.java` |
 | Plugin languages (T-014), highlighting only | merged | `docs/plugin-languages.md`, `data/plugin/.../PluginLanguages.java` |
-| Plugin language servers (T-015) | merged (PR #5) | ADR-0050, ADR-0051, `docs/plugin-language-servers-testing.md` |
+| Plugin language servers (T-015) | merged (PR #5) | ADR-0050, `docs/plugin-language-servers-testing.md` |
 | Plugin catalog client (browse an https `index.json`, download with checksum, install through the normal prompt) | built; default catalog `codirex/asm-plugins` | `docs/plugins.md`, `data/plugin/.../PluginCatalog.java` |
 | UI restyled to the Figma file (`waritE8A6Ff8C8TnfvUA76`) | most screens done | `knowledge/known-issues.md` for gaps |
 

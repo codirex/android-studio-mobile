@@ -1,6 +1,6 @@
 # ADR-0024: The terminal service and its protocol
 
-Status: Proposed
+Status: Accepted
 
 ## Context
 

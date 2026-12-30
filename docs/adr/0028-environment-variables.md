@@ -1,6 +1,6 @@
 # ADR-0028: Custom environment variables of the terminal
 
-Status: Proposed
+Status: Accepted
 
 ## Context
 

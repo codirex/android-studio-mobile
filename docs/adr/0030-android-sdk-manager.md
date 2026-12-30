@@ -1,6 +1,6 @@
 # ADR-0030: The Android SDK manager
 
-Status: Proposed
+Status: Accepted
 
 ## Context
 Building an Android project needs two pieces of the Android SDK: a platform (`android.jar` of an API level) and the build tools. Google publishes both as zip archives, listed in a catalog (`repository2-3.xml`) with a SHA-1 and a license for each. The IDE has no way to run Google's `sdkmanager` on the device (it is a tool for desktops), so it has to do the same job itself.

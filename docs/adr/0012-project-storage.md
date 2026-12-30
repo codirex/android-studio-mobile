@@ -1,6 +1,6 @@
 # ADR-0012: Where projects live and how they are identified
 
-Status: Proposed
+Status: Accepted
 
 ## Context
 

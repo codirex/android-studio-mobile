@@ -12,7 +12,8 @@ Rewritten at the end of every session (see `AGENTS.md` section 4). Written 2026-
 
 ## 2. Next
 
-1. The owner picks. Suggested: T-007 (stale documents), then decide on a first release.
+1. The owner picks. T-007 (stale documents) is done. Suggested next: publish the newer sample to the catalog, then
+   a first release.
 2. The catalog `codirex/asm-plugins` still has the sample 1.0.0; publishing the newer one is pending.
 
 ## 3. Notes

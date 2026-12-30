@@ -1,6 +1,6 @@
 # ADR-0029: Running Gradle tasks from the IDE
 
-Status: Proposed
+Status: Accepted
 
 ## Context
 

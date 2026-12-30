@@ -1,6 +1,6 @@
 # ADR-0022: Installing the userland from a bootstrap archive
 
-Status: Proposed
+Status: Accepted
 
 ## Context
 

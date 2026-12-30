@@ -1,6 +1,6 @@
 # ADR-0013: Opening a project and browsing its files
 
-Status: Proposed
+Status: Accepted
 
 ## Context
 

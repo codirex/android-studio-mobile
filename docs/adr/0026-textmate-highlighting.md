@@ -1,6 +1,6 @@
 # ADR-0026: Highlighting with TextMate grammars
 
-Status: Proposed
+Status: Accepted
 
 ## Context
 

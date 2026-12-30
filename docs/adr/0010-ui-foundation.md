@@ -1,6 +1,6 @@
 # ADR-0010: UI foundation
 
-Status: Proposed
+Status: Accepted
 
 ## Context
 

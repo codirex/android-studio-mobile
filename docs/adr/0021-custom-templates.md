@@ -1,6 +1,6 @@
 # ADR-0021: Custom templates
 
-Status: Proposed
+Status: Accepted
 
 ## Context
 

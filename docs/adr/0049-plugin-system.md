@@ -1,6 +1,6 @@
 # ADR-0049: The plugin system
 
-Status: proposed (the manifest and the index are built; the loader and the extension points follow)
+Status: Accepted
 
 ## Context
 

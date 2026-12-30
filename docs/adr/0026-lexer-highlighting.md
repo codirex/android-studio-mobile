@@ -1,6 +1,6 @@
 # ADR-0026: Highlighting with our own lexers
 
-Status: Proposed
+Status: Superseded by ADR-0026 (TextMate grammars; both records took the number 0026)
 
 ## Context
 

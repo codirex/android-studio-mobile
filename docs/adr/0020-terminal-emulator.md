@@ -1,6 +1,6 @@
 # ADR-0020: Our own terminal emulator
 
-Status: Proposed
+Status: Accepted
 
 ## Context
 

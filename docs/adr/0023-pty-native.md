@@ -1,6 +1,6 @@
 # ADR-0023: Pseudo-terminals in native code
 
-Status: Proposed
+Status: Accepted
 
 ## Context
 

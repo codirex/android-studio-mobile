@@ -1,6 +1,6 @@
 # ADR-0014: The editor, its tabs and the project workspace
 
-Status: Proposed
+Status: Accepted
 
 ## Context
 

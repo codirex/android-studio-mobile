@@ -1,6 +1,6 @@
 # ADR-0016: Syntax highlighting
 
-Status: Proposed
+Status: Accepted
 
 ## Context
 

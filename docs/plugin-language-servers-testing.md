@@ -49,4 +49,4 @@ These do not cover the binder call, the socket bridge, termux-exec or the editor
 | F1 | Disabling or removing a plugin did not stop its running server. | fixed in `40151c3` |
 | F2 | `shutdown` had no time limit. | fixed in `40151c3` |
 | F3 | The refused list allowed programs that run any command from arguments, and the manifest check lacked `coreutils`. | list widened, tested |
-| F4 | A deny list cannot be complete, and only names are checked: a renamed copy of a shell passes. | name rule added in `40151c3` (ADR-0051); a renamed copy with an allowed name is still recognised by name only |
+| F4 | A deny list cannot be complete, and only names are checked: a renamed copy of a shell passes. | name rule added in `40151c3`; a renamed copy with an allowed name is still recognised by name only |

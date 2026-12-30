@@ -1,6 +1,6 @@
 # ADR-0015: Creating, renaming and deleting files and folders
 
-Status: Proposed
+Status: Accepted
 
 ## Context
 

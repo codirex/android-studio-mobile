@@ -1,8 +1,12 @@
 # Android Studio Mobile (ASM)
 
-A complete Android development environment that runs on Android itself: project creation, a code editor, a real terminal, builds and, later, language servers and a visual UI designer.
+A complete Android development environment that runs on Android itself: project creation, a code editor, a real terminal, builds, language servers, layout tools, Git and plugins.
 
-> **Status: pre-alpha.** There is no release yet. The first milestone is [v1.0.0](docs/ROADMAP.md#v100). Working today (built by CI, not yet tried on every device): projects from templates, the file tree, the editor with tabs, auto save and Java highlighting, and a terminal with sessions, copy and paste, and an install flow for its userland. Still to do for v1.0.0: the template manager screens, highlighting for XML, Gradle, JSON and Markdown, and the final userland (git, gh).
+> **Status: pre-alpha, no release yet.** Built by CI and tried by the owner on a device: projects and
+> templates, the editor, the terminal and its userland, Gradle builds, the JDK and SDK managers,
+> language servers (Java, XML, Kotlin, C/C++), a layout preview and drawable editor, Git, and
+> plugins. The XML and Kotlin servers on JDK 21 are still to be published. Current state:
+> [STATUS](.ai/coordination/STATUS.md).
 
 ## Goals
 

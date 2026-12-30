@@ -1,6 +1,6 @@
 # ADR-0044: Git support with its own screens
 
-Status: accepted (in progress)
+Status: Accepted
 
 ## Context
 

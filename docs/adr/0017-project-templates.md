@@ -1,6 +1,6 @@
 # ADR-0017: Project templates
 
-Status: Proposed
+Status: Accepted
 
 ## Context
 

@@ -1,6 +1,6 @@
 # ADR-0011: Domain ports and low-level file access
 
-Status: Proposed
+Status: Accepted
 
 ## Context
 
