@@ -29,8 +29,9 @@ them, and keep this file append-only (mark old lines superseded instead of delet
   languages and language servers, templates and themes, new panels, app-wide behaviour; distribution
   by both a GitHub catalog and a manual file; panels are `Fragment`s; plugins carry their own separate
   resources.
-- Roadmap releases: v1.0.0 projects/templates/tree/editor/terminal; v1.2.0 Java LSP; v1.3.0 env vars,
+- **Superseded 2026-12-30 (see below).** Roadmap releases: v1.0.0 projects/templates/tree/editor/terminal; v1.2.0 Java LSP; v1.3.0 env vars,
   SDK manager, Gradle builds; v1.4.0 API info, log reader, XML LSP and resource completion; v1.5.0 UI
   designer; v1.6.0 string translator, asset studio; v2.0.0 Kotlin support.
 - He merges his own branches into `main` (for example the SAF documents provider and APK install/share
   work, 2026-12-18), so other people's changes can appear at any time: always pull first.
+- 2026-12-30: the project no longer follows the version roadmap; there is no approved plan yet.

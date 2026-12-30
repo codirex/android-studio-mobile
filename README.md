@@ -35,7 +35,7 @@ targetSdk 28 is deliberate: apps targeting API 29 or higher cannot execute files
 | Architecture components | AndroidX ViewModel, Lifecycle, Preferences, Startup |
 | Concurrency | [Clotho](https://github.com/codirex/clotho) |
 | Terminal | Own emulator, PTY and service; userland built from [termux-packages](https://github.com/termux/termux-packages) by [asm-packages](https://github.com/codirex/asm-packages) |
-| Log reading (v1.4.0) | [Codirex Trace](https://github.com/codirex/codirex-trace) |
+| Log reading (planned) | [Codirex Trace](https://github.com/codirex/codirex-trace) |
 
 Library versions are pinned in `gradle/libs.versions.toml` when each library is first used.
 
