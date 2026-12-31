@@ -3,11 +3,13 @@ package org.codirex.asm.feature.project;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.provider.OpenableColumns;
 import android.text.Editable;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.PopupMenu;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -41,9 +43,18 @@ public final class ProjectListFragment extends Fragment {
     "application/zip", "application/x-zip-compressed", "application/octet-stream"
   };
 
+  /** The longest the splash waits for the first list. */
+  private static final long SPLASH_LIMIT_MILLIS = 1500;
+
+  /** Only the first screen of a process is behind the splash. Main thread only. */
+  private static boolean launched;
+
   private ProjectListViewModel viewModel;
   private FragmentProjectListBinding binding;
   private ProjectAdapter adapter;
+
+  /** Whether the list was read at least once. */
+  private boolean firstLoadDone;
 
   /** Every project, before the search narrows the list. */
   private List<Project> all = Collections.emptyList();
@@ -100,6 +111,30 @@ public final class ProjectListFragment extends Fragment {
         });
 
     viewModel.state().observe(getViewLifecycleOwner(), this::render);
+
+    if (!launched && savedInstanceState == null) {
+      holdSplash();
+    }
+    launched = true;
+  }
+
+  /** Draws nothing, so the splash stays, until the first list is read or the limit passes. */
+  private void holdSplash() {
+    final View content = requireActivity().findViewById(android.R.id.content);
+    final long deadline = SystemClock.uptimeMillis() + SPLASH_LIMIT_MILLIS;
+    content
+        .getViewTreeObserver()
+        .addOnPreDrawListener(
+            new ViewTreeObserver.OnPreDrawListener() {
+              @Override
+              public boolean onPreDraw() {
+                if (!firstLoadDone && SystemClock.uptimeMillis() < deadline) {
+                  return false;
+                }
+                content.getViewTreeObserver().removeOnPreDrawListener(this);
+                return true;
+              }
+            });
   }
 
   @Override
@@ -120,6 +155,9 @@ public final class ProjectListFragment extends Fragment {
   }
 
   private void render(ProjectListState state) {
+    if (!state.isLoading()) {
+      firstLoadDone = true;
+    }
     all = state.projects();
     applyFilter();
     binding.progress.setVisibility(state.isLoading() ? View.VISIBLE : View.GONE);
