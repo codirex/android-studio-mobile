@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- The system splash: the launcher icon on the dark base of the design. -->
+    <style name="Theme.Asm.Splash" parent="Theme.Asm">
+        <item name="android:windowSplashScreenBackground">@color/asm_dark_base</item>
+    </style>
+
+</resources>

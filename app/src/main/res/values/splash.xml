@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- The launch theme. Android 12+ adds the splash attributes in values-v31. -->
+    <style name="Theme.Asm.Splash" parent="Theme.Asm" />
+
+</resources>
